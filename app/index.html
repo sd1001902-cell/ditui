@@ -239,10 +239,15 @@ details.kb-vi[open]>summary{margin-bottom:6px}
 .stat .d.up{color:var(--good)}
 .stat .d.down{color:var(--crit)}
 @media (max-width:640px){.stats.n4,.stats.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:10px 12px}.stat .v{font-size:19px}}
+@media (max-width:430px){.stats.n3 .stat{padding:10px}.stats.n3 .stat .v{font-size:17px;overflow-wrap:normal;word-break:normal}}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media (max-width:1050px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:500}
 .banner.info{background:var(--accent-soft);color:var(--accent-ink)}
+.banner.col{flex-direction:column;align-items:stretch;gap:8px}
+.banner.col .row{flex-wrap:wrap;gap:8px}
+.banner.col .btn{margin-left:0}
+.banner[hidden]{display:none}
 .banner .btn{margin-left:auto}
 /* what is still waiting on the phone to be sent (web version) */
 .chip-sync{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 10px;border-radius:999px;border:0;background:var(--warn-soft);color:var(--warn);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none}
@@ -415,7 +420,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4d8104e977';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '9e27f777db';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -423,17 +428,39 @@ const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publi
    Without signal it lets a person who was signed in on this phone back in with what the phone remembered (profile and team data
    from the last opening); the data itself then comes from the copy kept on the phone (w-sync.js).
    Phone numbers are the login: the account's e-mail is the normalised number + '@ditui.example' (never mailed to). */
+/* How the page was opened: inside another app's built-in browser (Zalo, Facebook, WeChat…), in a normal browser, or from the
+   home-screen icon. Built-in browsers are often limited (camera, location, downloads, keeping data), so the person is told to
+   move to Chrome or Safari; in a normal browser they are shown how to put the page on the home screen. Nothing is blocked:
+   the detection goes by the browser's name string and can be wrong. */
+function webEnv(){
+  const u = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), android = /Android/.test(u);
+  let pwa = false; try { pwa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+  const named = /Zalo/i.test(u) ? 'Zalo' : /FBAN|FBAV|FB_IAB|FBIOS/.test(u) ? 'Facebook' : /Instagram/i.test(u) ? 'Instagram' : /MicroMessenger/i.test(u) ? 'WeChat' : /\bLine\//.test(u) ? 'LINE'
+    : /musical_ly|BytedanceWebview|TikTok/i.test(u) ? 'TikTok' : /Telegram/i.test(u) ? 'Telegram' : null;
+  const other = (android && /; wv\)/.test(u)) || (ios && !/Safari\//.test(u));   /* a web view without a name we know */
+  const inApp = !pwa && (!!named || other);
+  return {ios, android, pwa, inApp, app: inApp ? (named || '') : '', mode: pwa ? 'pwa' : inApp ? 'inapp' : 'browser'};
+}
+const ENV = webEnv(), PAGE_URL = location.origin + location.pathname;
+/* Android: ask the system to open the page in Chrome; if Chrome is missing the page simply loads again where it is */
+const chromeIntent = () => 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(PAGE_URL) + ';end';
 const WB = {
   zh: {title:'地推工作台', sub:'tor.tow 线下团队', phone:'手机号', pass:'密码', login:'登录', logging:'正在登录…', wrong:'手机号或密码不对',
     net:'连不上服务器，检查一下网络再试', need:'请填手机号和密码', inactive:'这个账号已停用，请联系管理员', noacc:'这个账号还没开通，请联系管理员',
     logout:'退出登录', newpw:'第一次登录，请设置自己的密码', pw1:'新密码（至少 6 位）', pw2:'再输一遍', save:'保存并进入', short:'密码至少 6 位',
     diff:'两次输入的不一样', weak:'密码太简单，换一个', lang:'Tiếng Việt',
-    no_lib:'页面没有加载完整，请刷新再试', loading:'正在打开…', retry:'重试', hint:'忘了密码找管理员重置。'},
+    no_lib:'页面没有加载完整，请刷新再试', loading:'正在打开…', retry:'重试', hint:'忘了密码找管理员重置。',
+    inapp:'你现在是在 {0} 自带的浏览器里打开的。在这里拍照、定位、下载和保存记录可能不正常。请换到 Chrome 或 Safari：点右上角的菜单选“用浏览器打开”，或者复制网址过去打开。',
+    inapp_some:'别的 App', open_chrome:'用 Chrome 打开', copy_url:'复制网址', copied:'已复制，到浏览器里粘贴打开',
+    a2hs_ios:'建议：先点分享按钮，选“添加到主屏幕”，以后从主屏幕的图标打开再登录。', a2hs_and:'建议：点浏览器右上角的 ⋮，选“添加到主屏幕”或“安装应用”，以后从图标打开。'},
   vi: {title:'Đội thị trường', sub:'Đội bán hàng tor.tow', phone:'Số điện thoại', pass:'Mật khẩu', login:'Đăng nhập', logging:'Đang đăng nhập…', wrong:'Sai số điện thoại hoặc mật khẩu',
     net:'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại', need:'Nhập số điện thoại và mật khẩu', inactive:'Tài khoản này đã bị khóa, vui lòng liên hệ quản trị viên', noacc:'Tài khoản này chưa được mở, vui lòng liên hệ quản trị viên',
     logout:'Đăng xuất', newpw:'Lần đầu đăng nhập, hãy đặt mật khẩu của bạn', pw1:'Mật khẩu mới (ít nhất 6 ký tự)', pw2:'Nhập lại', save:'Lưu và vào', short:'Mật khẩu ít nhất 6 ký tự',
     diff:'Hai lần nhập không giống nhau', weak:'Mật khẩu quá dễ đoán, chọn mật khẩu khác', lang:'中文',
-    no_lib:'Trang chưa tải xong, hãy tải lại', loading:'Đang mở…', retry:'Thử lại', hint:'Quên mật khẩu thì nhờ quản trị viên đặt lại.'}
+    no_lib:'Trang chưa tải xong, hãy tải lại', loading:'Đang mở…', retry:'Thử lại', hint:'Quên mật khẩu thì nhờ quản trị viên đặt lại.',
+    inapp:'Bạn đang mở trang này trong trình duyệt có sẵn của {0}. Ở đây chụp ảnh, định vị, tải xuống và lưu dữ liệu có thể không ổn định. Hãy chuyển sang Chrome hoặc Safari: bấm menu ở góc trên bên phải rồi chọn “Mở bằng trình duyệt”, hoặc sao chép liên kết và mở ở đó.',
+    inapp_some:'một ứng dụng khác', open_chrome:'Mở bằng Chrome', copy_url:'Sao chép liên kết', copied:'Đã sao chép, hãy dán vào trình duyệt',
+    a2hs_ios:'Gợi ý: bấm nút Chia sẻ, chọn “Thêm vào Màn hình chính”, sau đó mở từ biểu tượng trên màn hình chính rồi đăng nhập.', a2hs_and:'Gợi ý: bấm ⋮ ở góc trên bên phải trình duyệt, chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”, sau đó mở từ biểu tượng.'}
 };
 const normPhone = p => { const d = String(p || '').replace(/\D/g, ''); return /^84\d{9,10}$/.test(d) ? '0' + d.slice(2) : d; };
 const phoneMail = p => normPhone(p) + '@ditui.example';
@@ -461,13 +488,19 @@ async function webBoot(){
   const isNet = e => !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /fetch|network|Failed|timeout|NetworkError|Load failed/i.test(String(e.message || e));
   const field = (label, input) => el('label', {class:'f'}, el('span', {class:'lab'}, label), input);
   const input = (id, type, extra) => el('input', Object.assign({id, type, class:'in'}, extra || {}));
+  const copyUrl = async btn => { let ok = false;
+    try { await navigator.clipboard.writeText(PAGE_URL); ok = true; } catch (e) { try { const ta = el('textarea', {style:'position:fixed;left:-999px;top:0'}); ta.value = PAGE_URL; document.body.append(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {} }
+    btn.textContent = ok ? T('copied') : PAGE_URL; };
+  const envNote = () => ENV.inApp ? el('div', {class:'banner col', id:'g-inapp', role:'note'}, el('span', null, T('inapp').replace('{0}', ENV.app || T('inapp_some'))),
+      el('div', {class:'row'}, ENV.android ? el('a', {class:'btn sm pri', id:'g-chrome', href: chromeIntent()}, T('open_chrome')) : null, el('button', {class:'btn sm', type:'button', id:'g-copy', onclick: e => copyUrl(e.currentTarget)}, T('copy_url'))))
+    : !ENV.pwa && (ENV.ios || ENV.android) ? el('p', {class:'small muted', id:'g-a2hs'}, T(ENV.ios ? 'a2hs_ios' : 'a2hs_and')) : null;
 
   function loginForm(){
     return new Promise(done => {
       redraw = () => {
         const ph = input('g-phone', 'tel', {inputmode:'tel', autocomplete:'username', placeholder:'09xx xxx xxx'}), pw = input('g-pass', 'password', {autocomplete:'current-password'});
         const m = msgLine(), btn = el('button', {class:'btn pri block', type:'submit', id:'g-login'}, T('login'));
-        frame(el('form', {class:'form', onsubmit: async e => {
+        frame(ENV.inApp ? envNote() : null, el('form', {class:'form', onsubmit: async e => {
           e.preventDefault(); say(m, '');
           if (normPhone(ph.value).length < 9 || !pw.value) return say(m, T('need'));
           btn.disabled = true; btn.textContent = T('logging');
@@ -477,7 +510,7 @@ async function webBoot(){
             else return done(data.session);
           } catch (err) { say(m, T('net')); }
           btn.disabled = false; btn.textContent = T('login');
-        }}, field(T('phone'), ph), field(T('pass'), pw), m, btn, el('p', {class:'small muted'}, T('hint'))));
+        }}, field(T('phone'), ph), field(T('pass'), pw), m, btn, el('p', {class:'small muted'}, T('hint'))), ENV.inApp ? null : envNote());
         setTimeout(() => ph.focus(), 50);
       };
       redraw();
@@ -1032,6 +1065,7 @@ function paint(){
   else if (S.offline) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('offline'))));
   else if (S.slow) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('slow'))));
   else if (S.loaded && S.me.canWrite === false) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('readonly'))));
+  if (S.web){ const eb = envBanner() || (S.loaded && S.route === 'today' ? installHint(true) : null); if (eb) kids.unshift(eb); }
   if (S.newVer) kids.unshift(h('div', {class:'banner info', id:'new-ver'}, h('span', {class:'grow'}, t('w_newver')), h('button', {class:'btn sm pri', id:'new-ver-go', type:'button', onclick: applyUpdate}, t('w_update'))));
   if (!S.loaded) kids.push(h('p', {class:'muted'}, t('loading')), h('div', {class:'skeleton'}), h('div', {class:'skeleton'}));
   else kids.push((VIEWS[S.route] || VIEWS.today)());
@@ -1230,20 +1264,39 @@ function afterVisit(storeId){
       h('button', {class:'btn pri block', type:'button', onclick: closeSheet}, t('done'))]);
   });
 }
+/* a second look at amounts that are probably typing mistakes (a digit too many or too few; boss, 12/6): the first tap on Save
+   shows why and changes the button, the second tap saves; changing the amount or the store starts over */
+Object.assign(D, {
+  amt_small:['金额只有 {0}，是不是少打了几位？没错就再点一次保存。','Số tiền chỉ có {0}, có gõ thiếu số không? Nếu đúng thì bấm lưu lần nữa.'],
+  amt_none:['系统里这家店现在没有欠款，还要记这笔 {0} 吗？没错就再点一次保存。','Trên hệ thống tiệm này hiện không còn nợ, vẫn ghi khoản {0} này chứ? Nếu đúng thì bấm lưu lần nữa.'],
+  amt_over:['这笔回款 {0}，比这家店现在欠的 {1} 多出 {2}。是不是多打了一位？没错就再点一次保存。','Khoản thu {0} nhiều hơn số tiệm đang nợ ({1}) là {2}. Có gõ thừa số không? Nếu đúng thì bấm lưu lần nữa.'],
+  amt_diff:['金额 {0} 和上面数量算出来的 {1} 不一样。没错就再点一次保存。','Số tiền {0} khác với số tính từ số lượng ở trên ({1}). Nếu đúng thì bấm lưu lần nữa.'],
+  amt_big:['这张订单 {0}，金额很大，是不是多打了一位？没错就再点一次保存。','Đơn này {0}, số tiền rất lớn, có gõ thừa số không? Nếu đúng thì bấm lưu lần nữa.'],
+  amt_sure:['没错，保存','Đúng rồi, lưu']
+});
+const AMT_MIN = 10000, AMT_BIG = 30000000;
+function amtGuard(btn){
+  let okFor = null; const box = h('div', {class:'banner', id:'amt-warn', role:'alert', hidden: true});
+  return {box,
+    reset(){ if (okFor == null) return; okFor = null; box.hidden = true; btn.textContent = t('save'); },
+    pass(key, why){ if (!why || okFor === key) return true; okFor = key; fill(box, icon('alert'), h('span', {class:'grow'}, why)); box.hidden = false; btn.textContent = t('amt_sure'); try { box.scrollIntoView({block:'nearest'}); } catch (e) {} return false; }};
+}
 function orderSheet(storeId){
   let store = storeId || '';
   openSheet(t('new_order'), body => {
-    const amt = moneyInput('o-amt'), items = h('textarea', {id:'o-items', rows:'3', placeholder: t('items_ph')}), qty = {};
-    const recalc = () => { let sum = 0; const parts = []; CATALOG.forEach(p => { const n = qty[p.id] || 0; if (n){ sum += n * p.price * RATE; parts.push(p.vi + ' ×' + n); } }); amt.value = sum ? nf.format(Math.round(sum)) : ''; items.value = parts.join(', '); };
+    const amt = moneyInput('o-amt'), items = h('textarea', {id:'o-items', rows:'3', placeholder: t('items_ph')}), qty = {}; let auto = 0;
+    const recalc = () => { g.reset(); let sum = 0; const parts = []; CATALOG.forEach(p => { const n = qty[p.id] || 0; if (n){ sum += n * p.price * RATE; parts.push(p.vi + ' ×' + n); } }); auto = Math.round(sum); amt.value = sum ? nf.format(auto) : ''; items.value = parts.join(', '); };
     const grid = h('div', {class:'f'}, h('span', {class:'lab'}, t('sold_qty')), CATALOG.map(p => h('div', {class:'row small'}, h('label', {class:'grow', for:'o-q-' + p.id}, (lang === 'zh' ? p.zh : p.vi) + ' · ' + p.shades[0] + '–' + p.shades[p.shades.length - 1] + ' · ' + nf.format(p.price)), h('input', {id:'o-q-' + p.id, type:'text', inputmode:'numeric', autocomplete:'off', placeholder:'0', style:'width:64px;min-height:34px;text-align:right', oninput: e => { qty[p.id] = digits(e.target.value); recalc(); }}))), h('span', {class:'hint'}, t('sold_hint')));
-    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), g = amtGuard(btn);
+    amt.addEventListener('input', g.reset);
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault();
       if (!store) return toast(t('pick_store'), 'crit');
       const n = digits(amt.value); if (!n) return toast(t('need_amount'), 'crit');
+      if (!g.pass(store + '|' + n, n < AMT_MIN ? t('amt_small', vnd(n)) : auto && n !== auto ? t('amt_diff', vnd(n), vnd(auto)) : n >= AMT_BIG ? t('amt_big', vnd(n)) : '')) return;
       btn.disabled = true; const at = new Date();
       if (await W(col('orders').doc(newId()).set({store, by: myId(), date: ymd(at), at: at.toISOString(), amount: n, items: items.value.trim(), status:'new'}), t('saved'))) closeSheet(); else btn.disabled = false;
-    }}, field(t('store'), storeSelect('o-store', store, v => { store = v; })), grid, field(t('amount'), amt), field(t('items'), items), btn));
+    }}, field(t('store'), storeSelect('o-store', store, v => { store = v; g.reset(); })), grid, field(t('amount'), amt), field(t('items'), items), g.box, btn));
   });
 }
 /* cash is allowed but not encouraged (boss, 12-05): transfer is the default; a cash payment stays "held" until the rep (or a manager)
@@ -1259,17 +1312,20 @@ function paySheet(storeId, m0){
     const showRecv = () => { hint.textContent = store ? t('cur_recv', vnd(Math.max(0, IX().recv.get(store) || 0))) : ''; };
     showRecv();
     const rule = h('div', {class:'banner', id:'p-cash-rule', hidden: method !== 'cash'}, icon('alert'), h('span', {class:'grow'}, t('cash_rule')));
-    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), g = amtGuard(btn);
+    amt.addEventListener('input', g.reset);
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault();
       if (!store) return toast(t('pick_store'), 'crit');
       const n = digits(amt.value); if (!n) return toast(t('need_amount'), 'crit');
+      const owe = Math.max(0, IX().recv.get(store) || 0);
+      if (!g.pass(store + '|' + n, n < AMT_MIN ? t('amt_small', vnd(n)) : owe <= 0 ? t('amt_none', vnd(n)) : n > owe ? t('amt_over', vnd(n), vnd(owe), vnd(n - owe)) : '')) return;
       btn.disabled = true; const at = new Date(), id = newId();
       if (await W(col('payments').doc(id).set({store, by: myId(), date: ymd(at), at: at.toISOString(), amount: n, method, note: note.value.trim()}), t('saved'))){
         if (method === 'cash') cashNext(body, {id, store, amount: n, date: ymd(at)}); else closeSheet();
       } else btn.disabled = false;
-    }}, field(t('store'), storeSelect('p-store', store, v => { store = v; showRecv(); })), hint, field(t('amount'), amt),
-      field(t('method'), selectEl('p-method', METHODS.map(m => [m, t('me_' + m)]), method, v => { method = v; rule.hidden = v !== 'cash'; })), rule, field(t('note'), note), btn));
+    }}, field(t('store'), storeSelect('p-store', store, v => { store = v; showRecv(); g.reset(); })), hint, field(t('amount'), amt),
+      field(t('method'), selectEl('p-method', METHODS.map(m => [m, t('me_' + m)]), method, v => { method = v; rule.hidden = v !== 'cash'; })), rule, field(t('note'), note), g.box, btn));
   });
 }
 /* after a cash payment: the Zalo receipt for the owner, then the same-day transfer into the company's account */
@@ -2790,6 +2846,7 @@ function vBoard(){
     h('div', {class:'grid2'},
       h('div', {class:'card'}, h('h2', null, t('c_visits')), chartHost((el, W) => colChart(el, W, series, t('c_visits'))), dataTable([t('date'), t('k_visits')], series.map(x => [x.full, String(x.v)]))),
       h('div', {class:'card'}, h('h2', null, t('c_money')), h('div', {class:'legend'}, SER.map(s => h('span', null, h('i', {style:'background:' + s.color}), s.label))), chartHost((el, W) => lineChart(el, W, series, SER, t('c_money'))), dataTable([t('date'), t('k_orders'), t('k_paid')], series.map(x => [x.full, vnd(x.o), vnd(x.p)])))),
+    devCard(),
     h('div', {class:'grid2'},
       sec(t('team'), null, team.length ? h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, h('th', null, t('who')), h('th', {class:'n'}, t('k_visits')), h('th', {class:'n'}, t('k_new')), h('th', {class:'n'}, t('k_orders')), h('th', {class:'n'}, t('k_paid')), h('th', {class:'n'}, t('tasks_today')))),
         h('tbody', null, team.map(r => h('tr', null, h('td', null, r.name), h('td', {class:'n'}, String(r.v)), h('td', {class:'n'}, String(r.n)), h('td', {class:'n'}, vndShort(r.o)), h('td', {class:'n'}, vndShort(r.p)), h('td', {class:'n'}, r.tt ? r.td + '/' + r.tt : '—')))))) : empty(t('no_data'))),
@@ -3978,6 +4035,7 @@ async function webVerify(sb){
   }
 }
 function webRefused(op, r){
+  logClient('refused', {t: op.t, op: op.kind, id: op.id, code: r.code || '', msg: String(r.msg || '').slice(0, 300)});
   if (op.kind === 'photo') return toast(t('e_photo'), 'crit');
   toast(t('w_refused', refuseText({err: r.msg, code: r.code})), 'crit'); render();
 }
@@ -4006,6 +4064,167 @@ function versionWatch(){
   setTimeout(checkVersion, 2500); setInterval(checkVersion, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   window.addEventListener('online', checkVersion);
+}
+/* ---- opened inside another app's browser, or not yet on the home screen (ENV, PAGE_URL, chromeIntent: src/w-boot.js) ---- */
+Object.assign(D, {
+  w_inapp:['你现在是在 {0} 自带的浏览器里打开的。在这里拍照、定位、下载和保存记录可能不正常。请换到 Chrome 或 Safari：点右上角的菜单选“用浏览器打开”，或者复制网址过去打开。','Bạn đang mở trang này trong trình duyệt có sẵn của {0}. Ở đây chụp ảnh, định vị, tải xuống và lưu dữ liệu có thể không ổn định. Hãy chuyển sang Chrome hoặc Safari: bấm menu ở góc trên bên phải rồi chọn “Mở bằng trình duyệt”, hoặc sao chép liên kết và mở ở đó.'],
+  w_inapp_some:['别的 App','một ứng dụng khác'], w_open_chrome:['用 Chrome 打开','Mở bằng Chrome'], w_copy_url:['复制网址','Sao chép liên kết'],
+  w_a2hs:['把工作台放到主屏幕，像 App 一样从图标打开，手机里存的记录也不容易被系统清掉。','Đưa trang này ra màn hình chính để mở như một ứng dụng; dữ liệu lưu trên máy cũng khó bị hệ thống xóa hơn.'],
+  w_a2hs_ios:['做法：点分享按钮，选“添加到主屏幕”。添加后从图标打开，要重新登录一次；还有没传完的记录就先等它传完。','Cách làm: bấm nút Chia sẻ, chọn “Thêm vào Màn hình chính”. Sau đó mở từ biểu tượng và đăng nhập lại một lần; nếu còn bản ghi chưa gửi thì chờ gửi xong đã.'],
+  w_a2hs_and:['做法：点浏览器右上角的 ⋮，选“添加到主屏幕”或“安装应用”。','Cách làm: bấm ⋮ ở góc trên bên phải trình duyệt, chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”.'],
+  w_a2hs_go:['添加到主屏幕','Thêm vào màn hình chính'],
+  dv_title:['手机同步','Đồng bộ trên điện thoại'], dv_all:['每个人的手机','Điện thoại từng người'], dv_ok:['所有手机上的记录都传上来了。','Mọi điện thoại đã gửi hết dữ liệu.'],
+  dv_none:['还没有手机上报过。同事用新版打开一次就有了。','Chưa có điện thoại nào báo về. Đồng nghiệp mở bản mới một lần là có.'], dv_need_net:['要有网才能看。','Cần có mạng để xem.'],
+  dv_failed:['{0} 条被拒收','{0} bản ghi bị từ chối'], dv_stuck:['{0} 条没传上来','{0} bản ghi chưa gửi'], dv_inapp:['在 {0} 里打开的','Đang mở trong {0}'], dv_silent:['{0} 天没打开过','{0} ngày chưa mở'],
+  dv_seen:['上次联系：{0}','Liên lạc lần cuối: {0}'], dv_oldest:['最早一条：{0}','Bản cũ nhất: {0}'],
+  dv_now:['刚刚','vừa xong'], dv_min:['{0} 分钟前','{0} phút trước'], dv_hr:['{0} 小时前','{0} giờ trước'], dv_day:['{0} 天前','{0} ngày trước'],
+  dv_sheet_d:['每台手机打开工作台时会报一次：还有几条记录没传上来、被拒收几条、用的是哪个版本。这里的数字是那台手机上次联系时的情况；手机一直没信号，这里只会看到“上次联系”越来越久。','Mỗi điện thoại khi mở trang sẽ báo về: còn bao nhiêu bản ghi chưa gửi, bao nhiêu bị từ chối, đang dùng phiên bản nào. Số liệu là tình trạng tại lần liên lạc gần nhất; nếu máy mất mạng lâu, ở đây chỉ thấy “liên lạc lần cuối” ngày càng xa.'],
+  dv_who:['谁','Ai'], dv_how:['怎么打开的','Mở bằng'], dv_ver:['版本','Phiên bản'], dv_last:['上次联系','Liên lạc lần cuối'], dv_wait:['没传','Chưa gửi'], dv_bad:['被拒','Bị từ chối'],
+  dv_never:['还没用新版打开过','Chưa mở bản mới lần nào'], dv_m_pwa:['主屏幕图标','Biểu tượng màn hình chính'], dv_m_browser:['浏览器','Trình duyệt'], dv_m_inapp:['{0} 自带的浏览器','Trình duyệt trong {0}'],
+  dv_old:['旧版','Bản cũ'], dv_errs:['最近的页面报错和被拒收的保存','Lỗi trang và bản ghi bị từ chối gần đây'], dv_no_errs:['最近没有。','Gần đây không có.'], dv_copy:['复制，发给技术','Sao chép gửi kỹ thuật'],
+  dv_k_error:['页面报错','Lỗi trang'], dv_k_refused:['保存被拒收','Lưu bị từ chối'], dv_k_note:['备注','Ghi chú']
+});
+function envBanner(){
+  if (!WEB || !ENV.inApp || S.inappOk) return null;
+  return h('div', {class:'banner col', id:'in-app'}, h('span', null, t('w_inapp', ENV.app || t('w_inapp_some'))),
+    h('div', {class:'row'}, ENV.android ? h('a', {class:'btn sm pri', id:'in-app-chrome', href: chromeIntent()}, t('w_open_chrome')) : null,
+      h('button', {class:'btn sm', type:'button', id:'in-app-copy', onclick: () => copyText(PAGE_URL)}, icon('copy'), t('w_copy_url')),
+      h('button', {class:'btn sm ghost', type:'button', id:'in-app-ok', onclick: () => { S.inappOk = true; render(); }}, t('got_it'))));
+}
+/* Android Chrome hands over its own "install" prompt; elsewhere the person is told where the menu entry is */
+let INSTALL = null;
+if (WEB){
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; render(); });
+  window.addEventListener('appinstalled', () => { INSTALL = null; LS.set('dt.a2hs', 'done'); render(); });
+}
+function installHint(top){
+  if (!WEB || ENV.pwa || ENV.inApp || !(ENV.ios || ENV.android || INSTALL)) return null;
+  if (LS.get('dt.a2hs') === 'done' || (top && LS.get('dt.a2hs'))) return null;
+  return h('div', {class:'banner info col', id: top ? 'a2hs-top' : 'a2hs'}, h('span', null, t('w_a2hs') + (INSTALL ? '' : ' ' + t(ENV.ios ? 'w_a2hs_ios' : 'w_a2hs_and'))),
+    INSTALL || top ? h('div', {class:'row'},
+      INSTALL ? h('button', {class:'btn sm pri', id:'a2hs-go', type:'button', onclick: async () => { const e = INSTALL; INSTALL = null; try { e.prompt(); await e.userChoice; } catch (x) {} render(); }}, t('w_a2hs_go')) : null,
+      top ? h('button', {class:'btn sm ghost', id:'a2hs-no', type:'button', onclick: () => { LS.set('dt.a2hs', 'no'); render(); }}, t('got_it')) : null) : null);
+}
+/* ---- what this phone still holds, reported to the server so that managers can see whose records never arrived (table devices),
+        and page errors / refused saves (table client_log). Best effort: nothing waits for either, and a database without
+        these tables switches them off for the session. ---- */
+const DEV = {key: null, sent: '', at: 0, off: false, logOff: false, busy: false, tm: 0, keep: null, log: [], logN: 0, seen: {}};
+const gone404 = r => !!(r && r.error && (r.status === 404 || /PGRST205|42P01/.test(String(r.error.code || ''))));
+function devKey(){ if (!DEV.key){ let k = LS.get('dt.dev'); if (!k){ k = Math.random().toString(36).slice(2, 10); LS.set('dt.dev', k); } DEV.key = myId() + ':' + k; } return DEV.key; }
+function devState(){
+  const st = syncState(), wait = (db && db.outbox ? db.outbox() : []).filter(o => !o.err), first = wait.length ? Math.min(...wait.map(o => o.at || Date.now())) : 0;
+  return {pending: st ? st.pending : 0, failed: st ? st.failed : 0, oldest: first ? new Date(first).toISOString() : null, lastSync: st && st.lastSync ? new Date(st.lastSync).toISOString() : null,
+    ver: BUILD || '', mode: ENV.mode, app: ENV.app || '', os: ENV.ios ? 'ios' : ENV.android ? 'android' : 'other', keep: DEV.keep, direct: !st, lang};
+}
+async function devBeat(force){
+  if (!WEB || !db || DEV.busy || navigator.onLine === false) return;
+  const st = syncState(); if (st && !st.net) return;
+  DEV.busy = true;
+  try {
+    if (!DEV.off){
+      const d = devState(), sig = [d.pending, d.failed, d.ver, d.mode, d.keep].join('|');
+      if (force === true || sig !== DEV.sent || Date.now() - DEV.at > 10 * 60000){
+        const r = await BOOT.sb.from('devices').upsert({id: devKey(), data: d});
+        if (!r.error){ DEV.sent = sig; DEV.at = Date.now(); } else if (gone404(r)) DEV.off = true;
+      }
+    }
+    if (!DEV.logOff && DEV.log.length){
+      const batch = DEV.log.slice(0, 10), r = await BOOT.sb.from('client_log').insert(batch.map(x => ({kind: x.kind, data: x.data})));
+      if (!r.error){ DEV.log = DEV.log.slice(batch.length); LS.set('dt.elog', JSON.stringify(DEV.log)); } else if (gone404(r)) DEV.logOff = true;
+    }
+  } catch (e) {}
+  DEV.busy = false;
+}
+function devSoon(ms){ if (DEV.tm) return; DEV.tm = setTimeout(() => { DEV.tm = 0; devBeat(); }, ms || 8000); }
+/* one line for the log: at most 30 a session, the same thing only once, kept on the phone until it can be sent */
+function logClient(kind, data){
+  if (!WEB || DEV.logOff || DEV.logN >= 30) return;
+  const key = kind + '|' + String(data.msg || data.code || '').slice(0, 120) + '|' + (data.src || data.id || '');
+  if (DEV.seen[key]) return; DEV.seen[key] = 1; DEV.logN++;
+  DEV.log.push({kind, data: Object.assign({ver: BUILD || '', route: S.route, mode: ENV.mode, os: ENV.ios ? 'ios' : ENV.android ? 'android' : 'other', dev: LS.get('dt.dev') || '', when: new Date().toISOString()}, data)});
+  if (DEV.log.length > 20) DEV.log.shift();
+  LS.set('dt.elog', JSON.stringify(DEV.log)); devSoon();
+}
+function devWatch(){
+  try { const old = JSON.parse(LS.get('dt.elog') || '[]'); DEV.log = Array.isArray(old) ? old.slice(-20) : []; } catch (e) { DEV.log = []; }
+  /* ask the browser not to clear what the phone keeps (records not uploaded yet) when it runs short of space */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(v => { DEV.keep = !!v; }).catch(() => {}); } catch (e) {}
+  window.addEventListener('error', e => { const m = String(e.message || ''); if (!m || /ResizeObserver|^Script error/i.test(m)) return;
+    logClient('error', {msg: m.slice(0, 300), src: String(e.filename || '').split('/').pop().split('?')[0] + ':' + (e.lineno || 0) + ':' + (e.colno || 0), stack: e.error && e.error.stack ? String(e.error.stack).slice(0, 1500) : ''}); });
+  window.addEventListener('unhandledrejection', e => { const r = e.reason, m = String((r && r.message) || r || ''); if (!m || /abort|Failed to fetch|NetworkError|Load failed|timeout/i.test(m)) return;
+    logClient('error', {msg: ('promise: ' + m).slice(0, 300), stack: r && r.stack ? String(r.stack).slice(0, 1500) : ''}); });
+  devSoon(4000); setInterval(devBeat, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) devSoon(3000); });
+  window.addEventListener('online', () => devSoon(5000));
+}
+/* ---- managers: everyone's phones ---- */
+const agoText = iso => { const ms = Date.now() - Date.parse(iso), m = Math.floor(ms / 60000); return !(m >= 1) ? t('dv_now') : m < 60 ? t('dv_min', m) : m < 48 * 60 ? t('dv_hr', Math.floor(m / 60)) : t('dv_day', Math.floor(m / 1440)); };
+async function devLoad(force){
+  if (!WEB || !isMgr() || DEV.off || navigator.onLine === false) return;
+  if (force !== true && S.devAt && Date.now() - S.devAt < 120000) return;
+  S.devAt = Date.now();
+  try { const r = await BOOT.sb.from('devices').select('id,uid,data,updated_at'); if (!r.error){ S.devs = r.data || []; render(); } else if (gone404(r)){ DEV.off = true; render(); } } catch (e) {}
+}
+/* what a manager should look at, worst first: refused saves; records that have been waiting for more than half an hour;
+   the page opened inside another app; a rep who has not opened the page for three days */
+function devIssues(){
+  const now = Date.now(), out = [], seenBy = {}, ppl = S.people || [], on = uid => { const p = ppl.find(x => x.id === uid); return !p || p.active; };
+  for (const d of S.devs || []){
+    if (!on(d.uid)) continue;
+    const x = d.data || {}, age = now - Date.parse(d.updated_at), old = x.oldest ? now - Date.parse(x.oldest) : 0;
+    seenBy[d.uid] = Math.min(seenBy[d.uid] == null ? Infinity : seenBy[d.uid], age);
+    if (x.failed > 0) out.push({d, k:'failed', n: x.failed, w: 4});
+    else if (x.pending > 0 && (age > 30 * 60000 || old > 30 * 60000)) out.push({d, k:'stuck', n: x.pending, w: 3});
+    else if (x.mode === 'inapp' && age < 7 * 864e5) out.push({d, k:'inapp', w: 2});
+  }
+  for (const p of ppl){ const age = seenBy[p.id]; if (p.active && p.role === 'rep' && age != null && age > 3 * 864e5 && !out.some(o => o.d.uid === p.id)) out.push({d: (S.devs || []).filter(d => d.uid === p.id).sort((a, b) => a.updated_at < b.updated_at ? 1 : -1)[0], k:'silent', n: Math.floor(age / 864e5), w: 1}); }
+  return out.sort((a, b) => b.w - a.w || (a.d.updated_at < b.d.updated_at ? 1 : -1));
+}
+const devIssueText = o => o.k === 'failed' ? t('dv_failed', o.n) : o.k === 'stuck' ? t('dv_stuck', o.n) : o.k === 'silent' ? t('dv_silent', o.n) : t('dv_inapp', (o.d.data || {}).app || t('w_inapp_some'));
+const devLine = d => { const x = d.data || {}; return [t('dv_seen', agoText(d.updated_at)), x.pending > 0 && x.oldest ? t('dv_oldest', agoText(x.oldest)) : null].filter(Boolean).join(' · '); };
+function devCard(){
+  if (!WEB || !isMgr() || DEV.off) return null;
+  S.after.push(() => { devLoad(); });
+  const all = h('button', {class:'btn sm', type:'button', id:'dv-all', onclick: devSheet}, t('dv_all'));
+  if (!S.devs) return sec(t('dv_title'), all, h('p', {class:'small muted', id:'dv-wait'}, navigator.onLine === false ? t('dv_need_net') : t('loading')));
+  const iss = devIssues();
+  return sec(t('dv_title'), all, !S.devs.length ? h('p', {class:'small muted', id:'dv-none'}, t('dv_none')) : !iss.length ? h('p', {class:'small', id:'dv-ok'}, t('dv_ok')) :
+    h('div', {class:'list', id:'dv-list'}, iss.slice(0, 8).map(o => h('button', {class:'item', type:'button', onclick: devSheet}, h('div', {class:'stack grow'},
+      h('div', {class:'row'}, h('span', {class:'t'}, nameOf(o.d.uid)), h('span', {class:'pill ' + (o.k === 'failed' ? 'crit' : 'warn')}, devIssueText(o))), h('span', {class:'s'}, devLine(o.d)))))));
+}
+function devSheet(){
+  let body = null, logs = null;
+  const mode = x => x.mode === 'pwa' ? t('dv_m_pwa') : x.mode === 'inapp' ? t('dv_m_inapp', x.app || t('w_inapp_some')) : t('dv_m_browser');
+  const logLine = l => { const d = l.data || {}; return (l.kind === 'refused' ? [D['ok_' + d.t] ? t('ok_' + d.t) : d.t, refuseText({err: d.msg, code: d.code})] : [d.msg, d.src]).concat([d.route, d.ver]).filter(Boolean).join(' · '); };
+  const draw = () => {
+    if (!body || !body.isConnected) return;
+    const by = {}; (S.devs || []).forEach(d => { (by[d.uid] || (by[d.uid] = [])).push(d); });
+    const rows = [], cur = S.newVer || BUILD;
+    (S.people || []).filter(p => p.active).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).forEach(p => {
+      const ds = (by[p.id] || []).sort((a, b) => a.updated_at < b.updated_at ? 1 : -1);
+      if (!ds.length) rows.push(h('tr', null, h('td', null, p.name || '—'), h('td', {colspan:'5', class:'muted'}, t('dv_never'))));
+      ds.forEach((d, i) => { const x = d.data || {};
+        rows.push(h('tr', null, h('td', null, i ? '' : (p.name || '—')),
+          h('td', {class:'n'}, x.pending > 0 ? h('strong', null, String(x.pending)) : '0'), h('td', {class:'n'}, x.failed > 0 ? h('span', {class:'pill crit'}, String(x.failed)) : '0'), h('td', null, agoText(d.updated_at)),
+          h('td', null, mode(x) + (x.os === 'ios' ? ' · iPhone' : x.os === 'android' ? ' · Android' : '')),
+          h('td', null, x.ver || '—', cur && x.ver && x.ver !== cur ? [' ', h('span', {class:'pill warn'}, t('dv_old'))] : null))); });
+    });
+    fill(body, h('p', {class:'small muted'}, t('dv_sheet_d')),
+      S.devs == null ? h('div', {class:'skeleton'}) : h('div', {class:'table-wrap'}, h('table', {id:'dv-table'},
+        h('thead', null, h('tr', null, [t('dv_who'), t('dv_wait'), t('dv_bad'), t('dv_last'), t('dv_how'), t('dv_ver')].map((x, i) => h('th', {class: i === 1 || i === 2 ? 'n' : null}, x)))), h('tbody', null, rows))),
+      h('h3', null, t('dv_errs')),
+      logs == null ? h('div', {class:'skeleton'}) : !logs.length ? h('p', {class:'small muted', id:'dv-nolog'}, t('dv_no_errs')) : [
+        h('div', {class:'list', id:'dv-logs'}, logs.map(l => h('div', {class:'item'}, h('div', {class:'stack grow'},
+          h('div', {class:'row'}, h('span', {class:'t'}, nameOf(l.uid)), h('span', {class:'pill ' + (l.kind === 'error' ? 'crit' : 'warn')}, t('dv_k_' + (['error', 'refused'].includes(l.kind) ? l.kind : 'note'))), h('span', {class:'small muted'}, agoText(l.at))),
+          h('span', {class:'s'}, logLine(l)))))),
+        h('button', {class:'btn', type:'button', id:'dv-copy', onclick: () => copyText(JSON.stringify(logs, null, 1))}, icon('copy'), t('dv_copy'))]);
+  };
+  const load = async () => {
+    await devLoad(true);
+    try { const r = await BOOT.sb.from('client_log').select('id,at,uid,kind,data').order('at', {ascending: false}).limit(40); logs = r.error ? [] : (r.data || []); } catch (e) { logs = []; }
+    draw();
+  };
+  openSheet(t('dv_all'), b => { body = b; draw(); load(); }, true);
 }
 const roleName = r => t('r_' + (WROLES.includes(r) ? r : 'rep'));
 const wErr = e => { const m = String((e && e.message) || ''); const k = ['phone_taken', 'bad_phone', 'no_name', 'self', 'not_admin'].find(x => m.includes(x)); return k ? t('e_' + k) : errMsg(e); };
@@ -4094,7 +4313,8 @@ function webMeCard(){
     h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'w-pw', onclick: pwSheet}, icon('lock'), t('w_pw')),
       h('button', {class:'btn grow', type:'button', id:'w-out', onclick: () => { const st = syncState(), n = st ? st.pending + st.failed : 0; confirmSheet(t('w_out'), (n ? t('w_out_keep', n) + ' ' : '') + t('w_out_q'), t('w_out'), signOut); }}, t('w_out'))),
     db && db.wipe ? h('div', {class:'row'}, h('span', {class:'small muted grow', id:'w-sync'}, statusText() + (BUILD ? ' · ' + t('w_ver', BUILD) : '')),
-      h('button', {class:'btn sm ghost', type:'button', id:'w-resync', onclick: () => confirmSheet(t('w_resync'), t('w_resync_q'), t('w_resync'), async () => { await db.wipe(); location.reload(); })}, t('w_resync'))) : null);
+      h('button', {class:'btn sm ghost', type:'button', id:'w-resync', onclick: () => confirmSheet(t('w_resync'), t('w_resync_q'), t('w_resync'), async () => { await db.wipe(); location.reload(); })}, t('w_resync'))) : null,
+    installHint(false));
 }
 
 /* ================= onboarding training ================= */
@@ -4494,9 +4714,9 @@ const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, train
     /* a copy of the data on the phone plus an outbox (w-sync.js) when the browser allows it, otherwise straight to the server */
     webDb2(sb, {id: P.id, role: P.role}).catch(() => null).then(d2 => {
       db = d2 || webDb(sb); assets = d2 ? d2.assets : webAssets(sb, P.id);
-      if (d2){ d2.onState(render); d2.onRefused(webRefused); }
-      subscribe(); webPeople(sb); versionWatch(); if (BOOT.offline) webVerify(sb);
-      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, dupMap};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
+      if (d2){ d2.onState(() => { render(); devSoon(); }); d2.onRefused(webRefused); }
+      subscribe(); webPeople(sb); versionWatch(); devWatch(); if (BOOT.offline) webVerify(sb);
+      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, dupMap, DEV, ENV, devBeat, devLoad, logClient};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
       render();
     });
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
