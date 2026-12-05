@@ -91,7 +91,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
   .mtop{display:flex;align-items:center;gap:8px;background:var(--rail);color:var(--rail-ink);padding:9px 14px;padding-top:max(9px,env(safe-area-inset-top,0px))}
   .mtop-title{font-size:15px;font-weight:700;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px max(10px,calc(env(safe-area-inset-bottom,0px) + 6px));overflow-x:auto}
-  .tabs .nav-btn{flex:1 0 auto;min-width:56px;min-height:52px;width:auto;flex-direction:column;justify-content:center;gap:3px;font-size:11.5px;padding:7px 4px;color:var(--muted);text-align:center;white-space:nowrap}
+  .tabs .nav-btn{flex:1 0 auto;min-width:48px;min-height:52px;width:auto;flex-direction:column;justify-content:center;gap:3px;font-size:11.5px;padding:7px 4px;color:var(--muted);text-align:center;white-space:nowrap}
   .tabs .nav-btn svg.ic{width:22px;height:22px}
   .tabs .nav-btn:hover{background:transparent;color:var(--ink)}
   .tabs .nav-btn[aria-current="page"]{background:transparent;color:var(--accent-ink)}
@@ -116,6 +116,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .btn.ghost{border-color:transparent;background:transparent;color:var(--accent-ink)}
 .btn.ghost:hover{background:var(--accent-soft)}
 .btn.danger{color:var(--crit)}
+.btn.pri.danger{background:var(--crit);border-color:var(--crit);color:#fff}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.55;cursor:default}
 .btn svg.ic{width:16px;height:16px}
@@ -243,6 +244,14 @@ details.kb-vi[open]>summary{margin-bottom:6px}
 .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:500}
 .banner.info{background:var(--accent-soft);color:var(--accent-ink)}
 .banner .btn{margin-left:auto}
+/* what is still waiting on the phone to be sent (web version) */
+.chip-sync{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 10px;border-radius:999px;border:0;background:var(--warn-soft);color:var(--warn);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none}
+.chip-sync.crit{background:var(--crit-soft);color:var(--crit)}
+.chip-sync .ic{width:15px;height:15px}
+.side-foot .chip-sync{align-self:flex-start}
+.void{opacity:.62}.void .t,.void .amt{text-decoration:line-through}
+.meter{height:8px;border-radius:999px;background:var(--sunken);overflow:hidden}.meter>span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+tr.sum td{border-top:2px solid var(--line);background:var(--sunken)}tr.grp td{background:var(--sunken);font-size:13px;padding-top:6px;padding-bottom:6px}
 .empty{padding:22px 16px;text-align:center;color:var(--muted);font-size:14px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
 
 /* route: numbered stops on a rail */
@@ -406,24 +415,24 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"};
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4d8104e977';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
    the client, the person's profile and the team-only data (payment account, contacts, company rules).
+   Without signal it lets a person who was signed in on this phone back in with what the phone remembered (profile and team data
+   from the last opening); the data itself then comes from the copy kept on the phone (w-sync.js).
    Phone numbers are the login: the account's e-mail is the normalised number + '@ditui.example' (never mailed to). */
 const WB = {
   zh: {title:'地推工作台', sub:'tor.tow 线下团队', phone:'手机号', pass:'密码', login:'登录', logging:'正在登录…', wrong:'手机号或密码不对',
     net:'连不上服务器，检查一下网络再试', need:'请填手机号和密码', inactive:'这个账号已停用，请联系管理员', noacc:'这个账号还没开通，请联系管理员',
     logout:'退出登录', newpw:'第一次登录，请设置自己的密码', pw1:'新密码（至少 6 位）', pw2:'再输一遍', save:'保存并进入', short:'密码至少 6 位',
-    diff:'两次输入的不一样', weak:'密码太简单，换一个', first:'第一次用？设置管理员账号', code:'设置码', name:'你的名字', make:'创建管理员账号',
-    bad_code:'设置码不对', already:'管理员账号已经有了，请直接登录', bad_phone:'手机号格式不对', back:'返回登录', lang:'Tiếng Việt',
+    diff:'两次输入的不一样', weak:'密码太简单，换一个', lang:'Tiếng Việt',
     no_lib:'页面没有加载完整，请刷新再试', loading:'正在打开…', retry:'重试', hint:'忘了密码找管理员重置。'},
   vi: {title:'Đội thị trường', sub:'Đội bán hàng tor.tow', phone:'Số điện thoại', pass:'Mật khẩu', login:'Đăng nhập', logging:'Đang đăng nhập…', wrong:'Sai số điện thoại hoặc mật khẩu',
     net:'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại', need:'Nhập số điện thoại và mật khẩu', inactive:'Tài khoản này đã bị khóa, vui lòng liên hệ quản trị viên', noacc:'Tài khoản này chưa được mở, vui lòng liên hệ quản trị viên',
     logout:'Đăng xuất', newpw:'Lần đầu đăng nhập, hãy đặt mật khẩu của bạn', pw1:'Mật khẩu mới (ít nhất 6 ký tự)', pw2:'Nhập lại', save:'Lưu và vào', short:'Mật khẩu ít nhất 6 ký tự',
-    diff:'Hai lần nhập không giống nhau', weak:'Mật khẩu quá dễ đoán, chọn mật khẩu khác', first:'Lần đầu dùng? Tạo tài khoản quản trị', code:'Mã thiết lập', name:'Tên của bạn', make:'Tạo tài khoản quản trị',
-    bad_code:'Mã thiết lập không đúng', already:'Đã có tài khoản quản trị, hãy đăng nhập', bad_phone:'Số điện thoại không đúng', back:'Quay lại đăng nhập', lang:'中文',
+    diff:'Hai lần nhập không giống nhau', weak:'Mật khẩu quá dễ đoán, chọn mật khẩu khác', lang:'中文',
     no_lib:'Trang chưa tải xong, hãy tải lại', loading:'Đang mở…', retry:'Thử lại', hint:'Quên mật khẩu thì nhờ quản trị viên đặt lại.'}
 };
 const normPhone = p => { const d = String(p || '').replace(/\D/g, ''); return /^84\d{9,10}$/.test(d) ? '0' + d.slice(2) : d; };
@@ -437,7 +446,11 @@ async function webBoot(){
   document.body.append(gate);
   const fail = msg => gate.replaceChildren(el('div', {class:'gate-card card'}, el('p', null, msg), el('button', {class:'btn pri block', type:'button', onclick: () => location.reload()}, T('retry'))));
   if (!window.supabase || typeof window.supabase.createClient !== 'function'){ fail(T('no_lib')); return null; }
-  const sb = window.supabase.createClient(WEB.url, WEB.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'dt.web.auth'}});
+  /* a request that gets no answer on a weak signal is given up after a while, so the app can fall back on what the phone has */
+  const tfetch = (input, init) => { const ctl = new AbortController(), ms = /\/storage\/v1\//.test(String((input && input.url) || input)) ? 90000 : 25000, tm = setTimeout(() => ctl.abort(), ms);
+    const sig = init && init.signal; if (sig){ if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', () => ctl.abort()); }
+    return fetch(input, Object.assign({}, init, {signal: ctl.signal})).finally(() => clearTimeout(tm)); };
+  const sb = window.supabase.createClient(WEB.url, WEB.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'dt.web.auth'}, global: {fetch: tfetch}});
   const frame = (...kids) => gate.replaceChildren(el('div', {class:'gate-card card'},
     el('div', {class:'gate-head'}, el('div', null, el('strong', {class:'gate-title'}, T('title')), el('small', {class:'muted'}, T('sub'))),
       el('button', {class:'btn sm ghost', type:'button', id:'g-lang', onclick: () => { L = L === 'zh' ? 'vi' : 'zh'; try { localStorage.setItem('dt.lang', L); } catch (e) {} redraw(); }}, T('lang'))),
@@ -445,7 +458,7 @@ async function webBoot(){
   let redraw = () => {};
   const msgLine = () => el('p', {class:'gate-msg', role:'alert', hidden: true});
   const say = (m, text) => { m.textContent = text; m.hidden = !text; };
-  const isNet = e => !e || /fetch|network|Failed|timeout|NetworkError|Load failed/i.test(String(e.message || e));
+  const isNet = e => !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /fetch|network|Failed|timeout|NetworkError|Load failed/i.test(String(e.message || e));
   const field = (label, input) => el('label', {class:'f'}, el('span', {class:'lab'}, label), input);
   const input = (id, type, extra) => el('input', Object.assign({id, type, class:'in'}, extra || {}));
 
@@ -454,7 +467,6 @@ async function webBoot(){
       redraw = () => {
         const ph = input('g-phone', 'tel', {inputmode:'tel', autocomplete:'username', placeholder:'09xx xxx xxx'}), pw = input('g-pass', 'password', {autocomplete:'current-password'});
         const m = msgLine(), btn = el('button', {class:'btn pri block', type:'submit', id:'g-login'}, T('login'));
-        const firstLink = el('button', {class:'linkish small', type:'button', id:'g-first', hidden: true, onclick: () => bootForm(done)}, T('first'));
         frame(el('form', {class:'form', onsubmit: async e => {
           e.preventDefault(); say(m, '');
           if (normPhone(ph.value).length < 9 || !pw.value) return say(m, T('need'));
@@ -465,33 +477,11 @@ async function webBoot(){
             else return done(data.session);
           } catch (err) { say(m, T('net')); }
           btn.disabled = false; btn.textContent = T('login');
-        }}, field(T('phone'), ph), field(T('pass'), pw), m, btn, el('p', {class:'small muted'}, T('hint')), firstLink));
-        sb.rpc('app_has_admin').then(r => { if (r && r.data === false) firstLink.hidden = false; }, () => {});
+        }}, field(T('phone'), ph), field(T('pass'), pw), m, btn, el('p', {class:'small muted'}, T('hint'))));
         setTimeout(() => ph.focus(), 50);
       };
       redraw();
     });
-  }
-  /* the very first admin: one-time code from the person who set the system up */
-  function bootForm(done){
-    redraw = () => {
-      const code = input('g-code', 'text', {autocomplete:'off'}), nm = input('g-name', 'text', {autocomplete:'name'}), ph = input('g-phone', 'tel', {inputmode:'tel', autocomplete:'username'});
-      const p1 = input('g-pw1', 'password', {autocomplete:'new-password'}), p2 = input('g-pw2', 'password', {autocomplete:'new-password'}), m = msgLine();
-      const btn = el('button', {class:'btn pri block', type:'submit', id:'g-make'}, T('make'));
-      frame(el('form', {class:'form', onsubmit: async e => {
-        e.preventDefault(); say(m, '');
-        if (p1.value.length < 6) return say(m, T('short'));
-        if (p1.value !== p2.value) return say(m, T('diff'));
-        btn.disabled = true;
-        const {error} = await sb.rpc('app_bootstrap', {p_code: code.value, p_phone: ph.value, p_name: nm.value, p_password: p1.value});
-        if (error){ btn.disabled = false; const c = String(error.message || ''); return say(m, T(['bad_code', 'already', 'bad_phone', 'short'].find(k => c.includes(k)) || (c.includes('no_name') ? 'need' : 'net'))); }
-        const r = await sb.auth.signInWithPassword({email: phoneMail(ph.value), password: p1.value});
-        if (r.error){ btn.disabled = false; return say(m, T('net')); }
-        done(r.data.session);
-      }}, field(T('code'), code), field(T('name'), nm), field(T('phone'), ph), field(T('pw1'), p1), field(T('pw2'), p2), m, btn,
-        el('button', {class:'linkish small', type:'button', onclick: () => loginForm().then(done)}, T('back'))));
-    };
-    redraw();
   }
   function newPassword(){
     return new Promise(done => {
@@ -513,24 +503,43 @@ async function webBoot(){
       redraw();
     });
   }
-  const stop = text => new Promise(() => { redraw = () => frame(el('p', {class:'gate-lead'}, text), el('button', {class:'btn block', type:'button', id:'g-out', onclick: async () => { await sb.auth.signOut().catch(() => {}); location.reload(); }}, T('logout'))); redraw(); });
+  /* what the phone remembers of the last opening, for an opening without signal: {uid, profile, team} */
+  const BKEY = 'dt.web.boot';
+  const remembered = uid => { try { const c = JSON.parse(localStorage.getItem(BKEY) || 'null'); return c && uid && c.uid === uid && c.profile && c.profile.active ? c : null; } catch (e) { return null; } };
+  const forget = uid => { try { localStorage.removeItem(BKEY); if (uid && window.indexedDB) indexedDB.deleteDatabase('dt-web-' + uid); } catch (e) {} };
+  const stop = (text, uid) => new Promise(() => { forget(uid); redraw = () => frame(el('p', {class:'gate-lead'}, text), el('button', {class:'btn block', type:'button', id:'g-out', onclick: async () => { await sb.auth.signOut().catch(() => {}); try { localStorage.removeItem('dt.web.auth'); } catch (e) {} location.reload(); }}, T('logout'))); redraw(); });
 
   gate.replaceChildren(el('div', {class:'gate-card card'}, el('p', {class:'muted'}, T('loading'))));
-  let session = null;
-  try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
+  let session = null, offUid = null;
+  try {
+    const r = await sb.auth.getSession(); session = r.data.session;
+    /* the sign-in could not be renewed because there is no signal: it is still on the phone */
+    if (!session && r.error && isNet(r.error)){ const raw = JSON.parse(localStorage.getItem('dt.web.auth') || 'null'); offUid = (raw && raw.user && raw.user.id) || null; }
+  } catch (e) {}
+  if (!session && offUid && remembered(offUid)){ const c = remembered(offUid); gate.remove(); return {sb, profile: c.profile, team: c.team, phone: c.profile.phone, offline: true}; }
   if (!session) session = await loginForm();
-  let prof = null;
+  let prof = null, netFail = false;
   for (let i = 0; i < 3 && !prof; i++){
-    const r = await sb.rpc('my_profile');
+    let r = null; try { r = await Promise.race([sb.rpc('my_profile'), new Promise(res => setTimeout(() => res({error: {message: 'timeout'}, status: 0}), remembered(session.user.id) ? 6000 : 20000))]); } catch (e) { r = {error: e, status: 0}; }
+    netFail = false;
     if (!r.error){ prof = r.data; if (!prof) break; }
+    else if (r.status === 0 || isNet(r.error)){ netFail = true; if (remembered(session.user.id)) break; await new Promise(res => setTimeout(res, 800)); }
     else if (/JWT|token|auth/i.test(String(r.error.message || ''))){ await sb.auth.signOut().catch(() => {}); session = await loginForm(); }
     else await new Promise(res => setTimeout(res, 800));
   }
-  if (!prof) await stop(T('noacc'));
-  if (!prof.active) await stop(T('inactive'));
+  const uid = session.user.id;
+  if (!prof && netFail){
+    const c = remembered(uid);
+    if (c){ gate.remove(); return {sb, profile: c.profile, team: c.team, phone: c.profile.phone, offline: true}; }
+    fail(T('net')); return null;
+  }
+  if (!prof) await stop(T('noacc'), uid);
+  if (!prof.active) await stop(T('inactive'), uid);
   if (prof.must_change){ await newPassword(); prof.must_change = false; }
-  let team = null;
-  try { const r = await sb.from('meta').select('data').eq('id', 'team').maybeSingle(); team = r.data ? r.data.data : null; } catch (e) {}
+  let team = null, teamOk = false;
+  try { const r = await Promise.race([sb.from('meta').select('data').eq('id', 'team').maybeSingle(), new Promise(res => setTimeout(() => res({error: {message: 'timeout'}}), 8000))]); if (!r.error){ team = r.data ? r.data.data : null; teamOk = true; } } catch (e) {}
+  if (!teamOk){ const c = remembered(uid); if (c) team = c.team; }
+  try { localStorage.setItem(BKEY, JSON.stringify({uid, profile: prof, team, at: Date.now()})); } catch (e) {}
   gate.remove();
   return {sb, profile: prof, team, phone: prof.phone};
 }
@@ -555,6 +564,7 @@ const D = {
   nav_today:['今日','Hôm nay'], nav_stores:['门店','Điểm bán'], nav_orders:['订单回款','Đơn & thu tiền'], nav_training:['培训','Đào tạo'], nav_me:['我的','Cá nhân'],
   'nav_m-board':['看板','Tổng quan'], 'nav_m-tasks':['任务','Nhiệm vụ'], 'nav_m-stores':['门店','Điểm bán'], 'nav_m-orders':['订单回款','Đơn & công nợ'], 'nav_m-report':['日报','Báo cáo ngày'], 'nav_m-training':['培训','Đào tạo'],
   me:['我','Tôi'], someone:['同事','Đồng nghiệp'], demo:['示例','Mẫu'], gone_store:['（门店已删除）','(Điểm bán đã xóa)'],
+  more_n:['再显示 {0} 条（共 {1} 条）','Hiện thêm {0} mục (tổng {1})'],
   close:['关闭','Đóng'], save:['保存','Lưu'], cancel:['取消','Hủy'], edit:['编辑','Sửa'], del:['删除','Xóa'], add:['新增','Thêm'], done:['完成','Xong'], all:['全部','Tất cả'], confirm:['确认','Xác nhận'],
   loading:['正在加载数据…','Đang tải dữ liệu…'],
   offline:['数据未连接，现在的改动不会保存。请从 Claude 里打开此页面。','Chưa kết nối dữ liệu, thay đổi lúc này sẽ không được lưu. Hãy mở trang này trong Claude.'],
@@ -770,6 +780,7 @@ const S = {
   route:'today', loaded:false, offline:false, slow:false, userDone:false,
   me:{id:null, name:'', isOwner:false, canEdit:false, canWrite:null},
   c:{stores:[], visits:[], tasks:[], orders:[], payments:[], lessons:[], qa:[], progress:[], handovers:[], moves:[], asks:[]},
+  all:{visits:[], orders:[], payments:[], moves:[]},   /* the same four lists with voided entries still in them (S.c leaves those out) */
   demo:null, names:{}, extra:{}, after:[], sheetLive:null,
   ui:{q:'', stage:'all', mine:true, otab:'orders', period:'week', taskDate:today(), repDate:today(), fstage:null, ttab:'progress',
       mq:'', mstage:'all', mowner:'all', motab:'orders', mview:'list', mapMetric:'active', mapView:'city', mapSel:null}
@@ -896,12 +907,13 @@ function persist(dump){
 }
 const col = n => db.collection(n);
 function errMsg(e){
-  const c = e && e.code;
+  const c = e && e.code, m = String((e && e.message) || '');
+  if (/too_late/.test(m)) return t('e_too_late'); if (/locked/.test(m)) return t('e_locked');
   return c === 'invalid_argument' ? t('e_perm') : c === 'quota_exceeded' ? t('e_quota') : c === 'resource_exhausted' ? t('e_busy') : (c === 'revoked' || c === 'not_granted') ? t('e_revoked') : t('e_net');
 }
 /* run a write; toast on failure; resolves true/false */
 async function W(promise, okMsg){
-  try { await promise; if (okMsg) toast(okMsg, 'good'); return true; }
+  try { await promise; const st = syncState(); if (okMsg) toast(st && !st.net ? t('w_queued') : okMsg, 'good'); return true; }
   catch (e) { toast(errMsg(e), 'crit'); return false; }
 }
 function subscribe(){
@@ -913,15 +925,24 @@ function subscribe(){
   const all = Object.keys(defs), pending = new Set(all), seen = new Set();
   const timer = setTimeout(() => { if (pending.size){ S.slow = true; S.loaded = true; render(); } }, 10000);
   const settle = n => { pending.delete(n); if (!pending.size){ clearTimeout(timer); S.slow = false; S.loaded = true; } };
+  const revSeen = {};
   for (const n of all) defs[n].onSnapshot(snap => {
-    S.c[n] = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})); V++;
+    /* the web version says when a table is unchanged (a sync that brought nothing): then the lists are kept as they are */
+    const rev = snap.metadata ? snap.metadata.rev : null;
+    if (rev == null || rev !== revSeen[n]){
+      revSeen[n] = rev;
+      const rows = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id}));
+      /* a voided check-in, order, payment or stock entry stays in the history but counts for nothing */
+      if (n in S.all){ S.all[n] = rows; S.c[n] = rows.filter(x => !x.void); } else S.c[n] = rows;
+      V++;
+    }
     seen.add(n); if (seen.size === all.length) S.loaded = true;
     if (!snap.metadata || !snap.metadata.fromCache) settle(n);
     resolveNames(); render();
   }, () => { seen.add(n); settle(n); render(); });
   db.doc('meta/demo').onSnapshot(d => { S.demo = d.exists ? d.data() : null; render(); }, () => {});
   db.doc('meta/pack').onSnapshot(d => { S.pack = d.exists ? d.data() : null; S.packSeen = true; render(); setTimeout(autoPack, 600); }, () => {});
-  col('meta').onSnapshot(snap => { const ds = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})); S.kit = ds.filter(x => x.id.indexOf('kit_') === 0); S.org = ds.find(x => x.id === 'org') || null; render(); }, () => {});
+  col('meta').onSnapshot(snap => { const ds = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})); S.kit = ds.filter(x => x.id.indexOf('kit_') === 0); S.org = ds.find(x => x.id === 'org') || null; S.comm = ds.find(x => x.id === 'comm') || null; render(); }, () => {});
   db.doc('meta/rules').onSnapshot(d => { S.rules = d.exists ? d.data() : null; V++; render(); }, () => {});
   db.doc('meta/notice').onSnapshot(d => { S.notice = d.exists ? d.data() : null; render(); }, () => {});
 }
@@ -954,6 +975,9 @@ const sec = (title, right, ...kids) => h('section', {class:'sec'}, h('div', {cla
 const stat = (k, v, d, dcls) => h('div', {class:'stat'}, h('span', {class:'k'}, k), h('span', {class:'v'}, v), d ? h('span', {class:'d ' + (dcls || '')}, d) : null);
 const statsRow = (...tiles) => h('div', {class:'stats n' + tiles.length}, tiles);
 const empty = msg => h('div', {class:'empty'}, msg);
+/* long lists are drawn a hundred at a time: a page with thousands of rows is slow to draw on a phone */
+const LIST_N = 100;
+const moreBtn = (total, shown, on) => total > shown ? h('button', {class:'btn block', id:'more', type:'button', onclick: on}, t('more_n', Math.min(LIST_N, total - shown), total)) : null;
 const demoTag = x => x && x.demo ? h('span', {class:'pill demo'}, t('demo')) : null;
 const stagePill = s => h('span', {class:'pill ' + ({talk:'warn', active:'good'}[s] || '')}, t('st_' + (STAGES.includes(s) ? s : 'lead')));
 const purposePill = p => h('span', {class:'pill acc'}, t('pu_' + (PURPOSES.includes(p) ? p : 'care')));
@@ -978,7 +1002,7 @@ window.addEventListener('hashchange', () => { const r = hashRoute(); if (r && r 
 function setLang(l){ lang = l; LS.set('dt.lang', l); render(); }
 const langSwitch = short => seg(short ? [['zh', '中'], ['vi', 'VI']] : [['zh', '中文'], ['vi', 'Tiếng Việt']], lang, setLang, t('language'));
 const modeSwitch = mgr => seg([['f', t('mode_field')], ['m', t('mode_mgr')]], mgr ? 'm' : 'f', v => go(v === 'm' ? 'm-board' : 'today'), t('role'));
-function statusText(){ return S.standalone ? t('local_only') : S.offline ? t('offline') : S.slow ? t('slow') : S.loaded ? t('synced') : t('loading'); }
+function statusText(){ const st = syncState(); return S.standalone ? t('local_only') : st && st.failed ? t('w_failed', st.failed) : st && !st.net ? t('w_off_short') : st && st.pending ? t('w_pending', st.pending) : S.offline ? t('offline') : S.slow ? t('slow') : S.loaded ? t('synced') : t('loading'); }
 function paintChrome(){
   const mgr = S.route.startsWith('m-');
   $('#app').className = 'app ' + (mgr ? 'mgr' : 'field');
@@ -988,8 +1012,8 @@ function paintChrome(){
     h('div', {class:'brand'}, h('span', {class:'brand-mark'}, icon('route')), h('div', null, h('strong', null, t('app')), h('small', null, mgr ? t('mode_mgr') : t('mode_field')))),
     ...(showMgr() ? [modeSwitch(mgr)] : []),
     h('nav', {class:'side-nav', 'aria-label': t('app')}, items.map(r => navBtn(r))),
-    h('div', {class:'side-foot'}, langSwitch(), h('div', {class:'status'}, statusText())));
-  $('#mtop').replaceChildren(h('span', {class:'mtop-title'}, t('app')), ...(showMgr() ? [modeSwitch(mgr)] : []), langSwitch(true));
+    h('div', {class:'side-foot'}, langSwitch(), syncChip() || h('div', {class:'status'}, statusText())));
+  fill($('#mtop'), h('span', {class:'mtop-title'}, t('app')), syncChip(true), showMgr() ? modeSwitch(mgr) : null, langSwitch(true));
   $('#tabs').replaceChildren(...items.map(r => navBtn(r, true)));
 }
 let raf = 0;
@@ -1004,9 +1028,11 @@ function paint(){
   const kids = [];
   if (S.standalone && S.noSave) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('no_save'))));
   else if (S.standalone && !S.shareOk && !LS.get('dt.share.ok')) kids.push(h('div', {class:'banner info'}, h('span', null, t('share_note')), h('button', {class:'btn sm', type:'button', onclick: () => { S.shareOk = true; LS.set('dt.share.ok', '1'); render(); }}, t('got_it'))));
+  else if (S.web && syncState() && !syncState().net) kids.push(h('div', {class:'banner info', id:'net-off'}, h('span', null, t('w_offline'))));
   else if (S.offline) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('offline'))));
   else if (S.slow) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('slow'))));
   else if (S.loaded && S.me.canWrite === false) kids.push(h('div', {class:'banner'}, icon('alert'), h('span', null, t('readonly'))));
+  if (S.newVer) kids.unshift(h('div', {class:'banner info', id:'new-ver'}, h('span', {class:'grow'}, t('w_newver')), h('button', {class:'btn sm pri', id:'new-ver-go', type:'button', onclick: applyUpdate}, t('w_update'))));
   if (!S.loaded) kids.push(h('p', {class:'muted'}, t('loading')), h('div', {class:'skeleton'}), h('div', {class:'skeleton'}));
   else kids.push((VIEWS[S.route] || VIEWS.today)());
   view.replaceChildren(); add(view, kids);
@@ -1164,6 +1190,7 @@ function visitSheet(pre){
       btn.disabled = true;
       const id = newId(), at = new Date(), shelfOn = ['care','order'].includes(f.purpose);
       if (next.value && !f.steps.includes('appt')) f.steps.push('appt');
+      const ok = await grouped(async () => {
       let photoId = null, photoData = null, pm = null;
       if (f.file && canPhoto){
         if (!f.meta) f.meta = {gps: null, shotAt: await exifTime(f.file), shot: null};
@@ -1171,13 +1198,16 @@ function visitSheet(pre){
         try { if (assets){ const r = await assets.upload(out.blob); photoId = r && r.id || null; } else photoData = await blobUrl(out.blob); } catch (err) { toast(t('e_photo')); }
         if (photoId || photoData) pm = {wm: out.ok, gps: m.gps || null, dist: out.dist, shot: m.shot || null, shotAt: m.shotAt ? m.shotAt.toISOString() : null};
       }
-      const ok = await W(col('visits').doc(id).set(clean(Object.assign({store: f.store, by: myId(), date: ymd(at), at: at.toISOString(), purpose: f.purpose, result: f.result,
+      const okV = await W(col('visits').doc(id).set(clean(Object.assign({store: f.store, by: myId(), date: ymd(at), at: at.toISOString(), purpose: f.purpose, result: f.result,
         note: note.value.trim(), stock: shelfOn && f.stock !== 'none' ? f.stock : null, display: shelfOn ? f.display : null, next: next.value || null, photo: photoId, photoData, task: pre.taskId || null, steps: f.steps.filter(k => stepsFor(f.purpose).includes(k))}, pm || {}))));
-      if (!ok){ btn.disabled = false; return; }
+      if (!okV) return false;
       if (photoData) for (const v of S.c.visits.filter(v => v.photoData && v.id !== id).sort((x, y) => x.at < y.at ? 1 : -1).slice(KEEP_LOCAL - 1)) await col('visits').doc(v.id).update({photoData: null}).catch(() => {});
       const s = storeOf(f.store);
       if (s){ const up = {}; if (f.stage !== s.stage){ up.stage = f.stage; if (f.stage === 'active' && !s.activeAt) up.activeAt = ymd(at); } if (!L.empty) Object.assign(up, locFields(L)); if (Object.keys(up).length) await W(col('stores').doc(s.id).update(up)); }
       if (pre.taskId) await W(col('tasks').doc(pre.taskId).update({status:'done', doneAt: at.toISOString(), visit: id}));
+      return true;
+      });
+      if (!ok){ btn.disabled = false; return; }
       afterVisit(f.store);
     }},
       pre.storeId ? h('div', {class:'stack'}, h('strong', null, st0 ? st0.name : t('gone_store')), h('span', {class:'small muted'}, [st0 && st0.addr, st0 && st0.district].filter(Boolean).join(' · ')))
@@ -1286,14 +1316,18 @@ function stockSheet(storeId, kind){
       btn.disabled = true;
       const id = newId(), move = Object.assign({}, base, {kind: kind === 'count' ? 'sold' : kind, items});
       if (kind === 'in'){ move.testers = tick.checked ? Object.keys(items).length : 0; move.batch = batch; }
-      if (!(await W(col('moves').doc(id).set(move)))){ btn.disabled = false; return; }
+      const saved = await grouped(async () => {
+      if (!(await W(col('moves').doc(id).set(move)))) return false;
       if (kind === 'count'){
         const amount = Math.round(SHADES.reduce((a, o) => a + (items[o.s] || 0) * o.p.price * RATE, 0));
         await W(col('orders').doc(newId()).set({store: storeId, by: base.by, date: base.date, at: base.at, amount, items: t('settle_items') + ': ' + Object.keys(items).map(k => k + '×' + items[k]).join(', '), status:'done', move: id}));
       }
       const s = storeOf(storeId);
       if (kind === 'in' && s && s.stage !== 'active') await W(col('stores').doc(storeId).update(clean({stage:'active', activeAt: s.activeAt || base.date})));
-      toast(t('saved'), 'good'); if (kind === 'count') settleSheet(storeId, items); else storeSheet(storeId);
+      return true;
+      });
+      if (!saved){ btn.disabled = false; return; }
+      toast(syncState() && !syncState().net ? t('w_queued') : t('saved'), 'good'); if (kind === 'count') settleSheet(storeId, items); else storeSheet(storeId);
     }},
       kind === 'in' ? h('div', {class:'row'}, h('button', {class:'btn sm', id:'sk-f3', type:'button', onclick: () => fill(3)}, t('st_fill', 3)), h('button', {class:'btn sm', id:'sk-f7', type:'button', onclick: () => fill(7)}, t('st_fill', 7)), batch > 1 ? h('button', {class:'btn sm', id:'sk-par', type:'button', onclick: fillPar}, t('st_par')) : null, h('button', {class:'btn sm ghost', type:'button', onclick: () => fill(0)}, t('st_clear')), h('button', {class:'btn sm ghost', id:'sk-copy', type:'button', onclick: copySlip}, icon('copy'), t('st_copy')))
         : h('p', {class:'small muted'}, t(kind === 'count' ? 'st_count_hint' : 'st_back_hint')),
@@ -1309,16 +1343,21 @@ function storeForm(id){
   const s = id ? storeOf(id) : null, f = Object.assign({name:'', type:'nail', district:'', addr:'', contact:'', phone:'', stage:'lead', owner: myId(), note:'', callAs:'', bestTime:'', tier:''}, s || {});
   openSheet(s ? t('edit_store') : t('new_store'), body => {
     const el = {name: inputEl('s-name', f.name, {required:true, autocomplete:'off'}), district: inputEl('s-district', f.district), addr: inputEl('s-addr', f.addr), contact: inputEl('s-contact', f.contact), phone: inputEl('s-phone', f.phone, {type:'tel', inputmode:'tel'}), callAs: inputEl('s-call', f.callAs, {placeholder: t('s_call_ph'), autocomplete:'off'}), bestTime: inputEl('s-best', f.bestTime, {placeholder: t('s_best_ph'), autocomplete:'off'}), loc: inputEl('s-loc', locText(s), {placeholder: t('loc_ph'), autocomplete:'off'}), note: h('textarea', {id:'s-note', rows:'2'}, f.note || '')};
-    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), dupBox = h('div', {class:'form', id:'s-dups', hidden: true});
+    const showDups = list => { fill(dupBox, h('div', {class:'banner'}, icon('alert'), h('strong', {class:'grow'}, t('dup_title'))), h('p', {class:'small'}, t('dup_d')), h('div', {class:'list'}, list.map(dupLine)),
+      h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'dup-back', onclick: () => { dupBox.hidden = true; }}, t('dup_back')), h('button', {class:'btn grow', type:'button', id:'dup-go', onclick: () => { f.dupOk = true; f.dupOf = list[0].id; dupBox.hidden = true; btn.click(); }}, t('dup_go'))));
+      dupBox.hidden = false; try { dupBox.scrollIntoView({block:'nearest'}); } catch (e) {} };
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault();
       const name = el.name.value.trim(); if (!name) return toast(t('need_name'), 'crit');
       const L = parseLoc(el.loc.value); if (L.bad) return toast(t('loc_bad'), 'crit');
       btn.disabled = true;
+      if (!s && !f.dupOk){ const dups = await findDups(el.phone.value, L, null); if (dups.length){ btn.disabled = false; showDups(dups); return; } }
       const data = {name, type: f.type, district: el.district.value.trim(), addr: el.addr.value.trim(), contact: el.contact.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), callAs: el.callAs.value.trim(), bestTime: el.bestTime.value.trim()};
       if (isMgr()) data.tier = TIERS.includes(f.tier) ? f.tier : '';
       if (s || !L.empty) Object.assign(data, locFields(L));
       if (data.stage === 'active' && !(s && s.activeAt)) data.activeAt = today();
+      if (!s && f.dupOf) data.dupOf = f.dupOf;
       const p = s ? col('stores').doc(s.id).update(data) : col('stores').doc(newId()).set(Object.assign(data, {createdAt: new Date().toISOString(), createdBy: myId()}));
       if (await W(p, t('saved'))){ if (s) storeSheet(s.id); else closeSheet(); } else btn.disabled = false;
     }},
@@ -1329,7 +1368,44 @@ function storeForm(id){
       h('div', {class:'f2'}, field(t('s_contact'), el.contact), field(t('s_phone'), el.phone)),
       h('div', {class:'f2'}, field(t('s_call'), el.callAs), field(t('s_best'), el.bestTime)),
       isMgr() ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
-      field(t('note'), el.note), btn));
+      field(t('note'), el.note), dupBox, btn));
+  });
+}
+/* ---- voiding (2026-12-06): money, stock and check-in entries are never edited or deleted from the app. A wrong entry is voided with a
+   reason and entered again; it stays in the history, struck through, and counts for nothing. The rep who made it can void it for
+   24 hours, managers at any time (the database enforces the same: web-src/sql/004). ---- */
+Object.assign(D, {
+  void:['作废','Hủy bản ghi'], voided:['已作废','Đã hủy'], void_title:['作废这条记录','Hủy bản ghi này'], void_why:['作废原因（必填）','Lý do hủy (bắt buộc)'],
+  void_why_ph:['例如：金额录错、选错了门店','VD: nhập sai số tiền, chọn nhầm tiệm'],
+  void_d:['作废后，这条记录不再计入库存、欠款和业绩，但会留在历史里，主管看得到。录错了就作废，再重新录一条。','Sau khi hủy, bản ghi này không còn được tính vào tồn kho, công nợ và thành tích, nhưng vẫn nằm trong lịch sử và quản lý xem được. Nhập sai thì hủy rồi nhập lại.'],
+  void_need:['请写作废原因','Hãy ghi lý do hủy'], void_ok:['已作废','Đã hủy bản ghi'], void_by:['作废原因：{0}｜{1} {2}','Lý do hủy: {0}｜{1} {2}'],
+  void_neg:['这批货里的 {0} 已经有卖出或退回的记录，不能直接作废。请先作废后面的对账、退货记录，或者找主管。','{0} trong đợt hàng này đã có bản ghi bán hoặc trả nên không hủy trực tiếp được. Hãy hủy bản ghi đối chiếu, trả hàng phía sau trước, hoặc nhờ quản lý.'],
+  void_settle:['这次对账生成的订单（{0}）会一起作废。','Đơn hàng sinh ra từ lần đối chiếu này ({0}) sẽ bị hủy cùng.'], void_go:['确认作废','Xác nhận hủy']
+});
+const HTBL = {visit:'visits', order:'orders', pay:'payments', move:'moves'}, VOID_H = 24;
+const canVoid = (tb, x) => !!x && !x.void && canWrite() && (isMgr() || (x.by === myId() && Date.now() - Date.parse(x.at) < VOID_H * 3600e3));
+function voidSheet(tb, x){
+  const sid = x.store, linked = tb === 'moves' && x.kind === 'sold' ? S.all.orders.find(o => o.move === x.id && !o.void) : null;
+  openSheet(t('void_title'), body => {
+    /* taking back a delivery must not leave the store with less than nothing of a shade */
+    const sk = IX().stock.get(sid), neg = tb === 'moves' && x.kind === 'in' && sk ? Object.keys(x.items || {}).filter(sh => (sk.on[sh] || 0) - (Number(x.items[sh]) || 0) < 0) : [];
+    const why = inputEl('void-why', '', {placeholder: t('void_why_ph'), autocomplete:'off', maxlength:'120'});
+    const btn = h('button', {class:'btn pri block danger', id:'void-go', type:'submit', disabled: neg.length ? true : null}, t('void_go'));
+    body.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault();
+      const reason = why.value.trim(); if (reason.length < 2) return toast(t('void_need'), 'crit');
+      btn.disabled = true;
+      const v = {void: {at: new Date().toISOString(), by: myId(), why: reason}};
+      const ok = await grouped(async () => (await W(col(tb).doc(x.id).update(v))) && (!linked || await W(col('orders').doc(linked.id).update(v))));
+      if (!ok){ btn.disabled = false; return; }
+      toast(t('void_ok'), 'good'); if (sid && storeOf(sid)) storeSheet(sid); else closeSheet();
+    }},
+      h('p', {class:'small muted'}, t('void_d')),
+      h('div', {class:'card', style:'background:var(--sunken)'}, h('strong', null, storeName(sid)), h('span', {class:'small'}, fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + nameOf(x.by)),
+        h('span', {class:'small'}, tb === 'payments' ? t('h_pay') + ' ' + vnd(x.amount) : tb === 'orders' ? t('h_order') + ' ' + vnd(x.amount) : tb === 'visits' ? t('h_visit') : t('h_' + (['in','sold','back'].includes(x.kind) ? x.kind : 'in'), qsum(x.items)))),
+      linked ? h('p', {class:'small', id:'void-linked'}, t('void_settle', vnd(linked.amount))) : null,
+      neg.length ? h('div', {class:'banner', id:'void-neg'}, icon('alert'), h('span', null, t('void_neg', neg.map(shn).join('、')))) : null,
+      field(t('void_why'), why), btn));
   });
 }
 function storeSheet(id){
@@ -1338,13 +1414,14 @@ function storeSheet(id){
     if (!s){ body.append(empty(t('gone_store'))); return; }
     const ix = IX(), recv = Math.max(0, ix.recv.get(id) || 0), fl = flowOf(id), du = dueOf(s), R = rules();
     const hist = [].concat(
-      S.c.visits.filter(v => v.store === id).map(v => ({k:'visit', at: v.at, x: v})),
-      S.c.orders.filter(o => o.store === id).map(o => ({k:'order', at: o.at, x: o})),
-      S.c.payments.filter(p => p.store === id).map(p => ({k:'pay', at: p.at, x: p})),
-      S.c.moves.filter(m => m.store === id).map(m => ({k:'move', at: m.at, x: m}))).sort((a, b) => a.at < b.at ? 1 : -1).slice(0, 30);
+      S.all.visits.filter(v => v.store === id).map(v => ({k:'visit', at: v.at, x: v})),
+      S.all.orders.filter(o => o.store === id).map(o => ({k:'order', at: o.at, x: o})),
+      S.all.payments.filter(p => p.store === id).map(p => ({k:'pay', at: p.at, x: p})),
+      S.all.moves.filter(m => m.store === id).map(m => ({k:'move', at: m.at, x: m}))).sort((a, b) => a.at < b.at ? 1 : -1).slice(0, 30);
     const line = (label, val) => val ? h('div', {class:'row small'}, h('span', {class:'muted', style:'min-width:76px'}, label), h('span', {class:'grow'}, val)) : null;
     add(body, [
-      h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn', id:'tier-todo'}, t('tier_todo')) : null, h('span', {class:'pill'}, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), demoTag(s), recv ? h('span', {class:'pill crit'}, t('recv', vnd(recv))) : null),
+      h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn', id:'tier-todo'}, t('tier_todo')) : null, h('span', {class:'pill'}, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), demoTag(s), dupPill(id), recv ? h('span', {class:'pill crit'}, t('recv', vnd(recv))) : null),
+      isMgr() && dupMap().has(id) ? h('p', {class:'small', id:'s-dup'}, t('dup_with', [...dupMap().get(id)].map(x => { const o = storeOf(x); return o ? o.name + '（' + nameOf(o.owner) + '）' : x; }).join('、'))) : null,
       h('div', {class:'stack'}, line(t('s_addr'), [s.addr, s.district].filter(Boolean).join(' · ')), line(t('s_contact'), s.contact), line(t('s_call'), s.callAs), line(t('s_phone'), s.phone), line(t('s_best'), s.bestTime), line(t('s_owner'), nameOf(s.owner)),
         du ? h('div', {class:'row small', id:'s-due'}, h('span', {class:'muted', style:'min-width:76px'}, t('s_due')), h('span', null, cycleOf(s) && !(ix.last.get(id) || {}).next ? t('due_by', fmtShort(du), cycleOf(s)) : fmtShort(du)), du < today() ? h('span', {class:'pill warn'}, t('late_n', diffDays(today(), du))) : null) : null,
         line(t('note'), s.note)),
@@ -1367,13 +1444,18 @@ function storeSheet(id){
         h('button', {class:'btn sm ghost', type:'button', onclick: () => storeForm(id)}, icon('edit'), t('edit')), h('button', {class:'btn sm ghost', id:'s-kb', type:'button', onclick: () => kbSheet()}, icon('book'), t('kb')), h('button', {class:'btn sm ghost', id:'s-slip', type:'button', onclick: () => slipSheet(id)}, icon('doc'), t('tl_slip')), h('button', {class:'btn sm ghost', id:'s-msg', type:'button', onclick: () => msgSheet(id)}, icon('copy'), t('tl_msg')),
         isMgr() ? h('button', {class:'btn sm ghost danger', type:'button', onclick: () => confirmSheet(t('del_store'), t('del_store_q', s.name), t('del'), () => W(col('stores').doc(id).delete(), t('deleted')))}, icon('trash'), t('del')) : null),
       h('h3', null, t('history')),
-      hist.length ? h('div', {class:'list'}, hist.map(e => {
-        const x = e.x, when = fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + nameOf(x.by);
-        if (e.k === 'visit') return h('div', {class:'item'}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, t('h_visit')), purposePill(x.purpose), h('span', {class:'pill'}, t('re_' + (RESULTS.includes(x.result) ? x.result : 'good'))), x.stock && x.stock !== 'ok' ? h('span', {class:'pill warn'}, t('sk_' + x.stock)) : null, stepPill(x)),
-          x.note ? h('span', {class:'s'}, x.note) : null, h('span', {class:'s'}, when), photoSrc(x) ? h('div', {class:'row'}, photoPills(x)) : null), photoSrc(x) ? thumbBtn(x) : null);
-        if (e.k === 'move') return h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t'}, x.kind === 'in' && x.batch ? t('h_in_b', qsum(x.items), x.batch) : t('h_' + (['in','sold','back'].includes(x.kind) ? x.kind : 'in'), qsum(x.items))), h('span', {class:'s'}, Object.keys(x.items || {}).map(k => shn(k) + ' ×' + x.items[k]).join(', ')), x.note ? h('span', {class:'s'}, x.note) : null, h('span', {class:'s'}, when)));
-        if (e.k === 'order') return h('div', {class:'item'}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, t('h_order')), h('span', {class:'pill'}, t('os_' + (OSTATUS.includes(x.status) ? x.status : 'new')))), x.items ? h('span', {class:'s'}, x.items) : null, h('span', {class:'s'}, when)), h('div', {class:'end'}, h('strong', null, vnd(x.amount))));
-        return h('div', {class:'item'}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, t('h_pay')), h('span', {class:'pill good'}, t('me_' + (x.method === 'bank' ? 'bank' : 'cash'))), cashHeld(x) ? h('span', {class:'pill warn'}, t('cash_held')) : null), x.note ? h('span', {class:'s'}, x.note) : null, h('span', {class:'s'}, when)), h('div', {class:'end'}, h('strong', null, vnd(x.amount))));
+      hist.length ? h('div', {class:'list', id:'s-hist'}, hist.map(e => {
+        const x = e.x, tb = HTBL[e.k], when = fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + nameOf(x.by);
+        /* every line: what it is, a mark while it waits on the phone, "voided" with the reason, or the button to void it */
+        const marks = [pendPill(tb, x.id), x.void ? h('span', {class:'pill crit'}, t('voided')) : null];
+        const tail = [h('span', {class:'s'}, when), x.void ? h('span', {class:'s'}, t('void_by', x.void.why || '—', nameOf(x.void.by), fmtShort(String(x.void.at || '').slice(0, 10)))) : null];
+        const act = !x.void && canVoid(tb, x) && !(e.k === 'order' && x.move) ? h('button', {class:'btn sm ghost danger', type:'button', 'data-void': tb + '/' + x.id, onclick: () => voidSheet(tb, x)}, t('void')) : null;
+        const cls = 'item' + (x.void ? ' void' : '');
+        if (e.k === 'visit') return h('div', {class: cls}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, t('h_visit')), purposePill(x.purpose), h('span', {class:'pill'}, t('re_' + (RESULTS.includes(x.result) ? x.result : 'good'))), x.stock && x.stock !== 'ok' ? h('span', {class:'pill warn'}, t('sk_' + x.stock)) : null, stepPill(x), marks),
+          x.note ? h('span', {class:'s'}, x.note) : null, tail, photoSrc(x) ? h('div', {class:'row'}, photoPills(x)) : null, act), photoSrc(x) ? thumbBtn(x) : null);
+        if (e.k === 'move') return h('div', {class: cls}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, x.kind === 'in' && x.batch ? t('h_in_b', qsum(x.items), x.batch) : t('h_' + (['in','sold','back'].includes(x.kind) ? x.kind : 'in'), qsum(x.items))), marks), h('span', {class:'s'}, Object.keys(x.items || {}).map(k => shn(k) + ' ×' + x.items[k]).join(', ')), x.note ? h('span', {class:'s'}, x.note) : null, tail, act));
+        if (e.k === 'order') return h('div', {class: cls}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, t('h_order')), h('span', {class:'pill'}, t('os_' + (OSTATUS.includes(x.status) ? x.status : 'new'))), marks), x.items ? h('span', {class:'s'}, x.items) : null, tail, act), h('div', {class:'end'}, h('strong', {class:'amt'}, vnd(x.amount))));
+        return h('div', {class: cls}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, t('h_pay')), h('span', {class:'pill good'}, t('me_' + (x.method === 'bank' ? 'bank' : 'cash'))), !x.void && cashHeld(x) ? h('span', {class:'pill warn'}, t('cash_held')) : null, marks), x.note ? h('span', {class:'s'}, x.note) : null, tail, act), h('div', {class:'end'}, h('strong', {class:'amt'}, vnd(x.amount))));
       })) : empty(t('no_history'))
     ]);
   };
@@ -1434,10 +1516,11 @@ function vStores(){
   list.sort((a, b) => a.name.localeCompare(b.name));
   return [
     h('header', {class:'page-head'}, h('h1', null, t('nav_stores')), h('button', {class:'btn pri', type:'button', onclick: () => storeForm()}, icon('plus'), t('new_store'))),
-    h('input', {id:'q', type:'search', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.q, oninput: e => { ui.q = e.target.value; render(); }}),
+    h('input', {id:'q', type:'search', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.q, oninput: e => { ui.q = e.target.value; ui.slim = LIST_N; render(); }}),
     h('div', {class:'chips'}, [['all', t('all')]].concat(STAGES.map(k => [k, t('st_' + k)])).map(([k, l]) => h('button', {class:'chip', type:'button', 'aria-pressed': String(ui.stage === k), onclick: () => { ui.stage = k; render(); }}, l + ' ' + counts[k]))),
     h('label', {class:'check small'}, h('input', {type:'checkbox', id:'mine', checked: ui.mine, onchange: e => { ui.mine = e.target.checked; render(); }}), t('only_mine')),
-    list.length ? h('div', {class:'list'}, list.map(storeRow)) : empty(S.c.stores.length ? t('no_match') : t('no_stores'))
+    list.length ? h('div', {class:'list'}, list.slice(0, ui.slim || LIST_N).map(storeRow)) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
+    moreBtn(list.length, ui.slim || LIST_N, () => { ui.slim = (ui.slim || LIST_N) + LIST_N; render(); })
   ];
 }
 function vOrders(){
@@ -1482,6 +1565,7 @@ function vMe(){
     h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, isMgr() ? t('role_mgr') : t('role_rep')), h('h1', null, S.me.name || t('nav_me')))),
     sec(t('my_month'), null, statsRow(stat(t('k_visits'), String(visits)), stat(t('k_new'), String(opened)),
       stat(t('k_orders'), vndShort(sum(S.c.orders.filter(o => o.by === me && o.date >= ms && o.status !== 'cancel'), 'amount'))), stat(t('k_paid'), vndShort(sum(S.c.payments.filter(p => p.by === me && p.date >= ms), 'amount'))))),
+    commCard(),
     WEB ? sec(t('w_acct'), null, webMeCard()) : null,
     sec(t('settings'), null, h('div', {class:'card'},
       S.standalone ? h('div', {class:'f'}, h('label', {for:'my-name'}, t('my_name')), inputEl('my-name', S.me.name, {placeholder: t('name_ph'), maxlength:'30', autocomplete:'off', oninput: e => { S.me.name = e.target.value.trim(); LS.set('dt.name', S.me.name); }, onchange: () => render()})) : null,
@@ -2837,12 +2921,13 @@ function vMStores(){
   if (isMap) return [head, mode, ...vStoreMap(S.c.stores.filter(x => ui.mowner === 'all' || x.owner === ui.mowner))];
   return [
     head, mode,
-    h('div', {class:'row'}, h('input', {id:'mq', class:'grow', type:'search', style:'min-width:200px', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.mq, oninput: e => { ui.mq = e.target.value; render(); }}),
-      selectEl('mstage', [['all', t('stage_any')]].concat(STAGES.map(s => [s, t('st_' + s)])), ui.mstage, v => { ui.mstage = v; render(); }, {style:'width:auto', 'aria-label': t('stage')}),
+    h('div', {class:'row'}, h('input', {id:'mq', class:'grow', type:'search', style:'min-width:200px', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.mq, oninput: e => { ui.mq = e.target.value; ui.mlim = LIST_N; render(); }}),
+      selectEl('mstage', [['all', t('stage_any')]].concat(STAGES.map(s => [s, t('st_' + s)])), ui.mstage, v => { ui.mstage = v; ui.mlim = LIST_N; render(); }, {style:'width:auto', 'aria-label': t('stage')}),
       selectEl('mowner', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; render(); }, {style:'width:auto', 'aria-label': t('s_owner')})),
     list.length ? h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, [t('s_name'), t('s_type'), t('s_district'), t('stage'), t('s_owner'), t('col_loc'), t('col_last')].map(x => h('th', null, x)), h('th', {class:'n', style:'white-space:normal;min-width:64px;line-height:1.25'}, t('col_s30')), h('th', {class:'n'}, t('col_recv')))),
-      h('tbody', null, list.map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
-        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), flagPills(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)), h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); })))) : empty(S.c.stores.length ? t('no_match') : t('no_stores'))
+      h('tbody', null, list.slice(0, ui.mlim || LIST_N).map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
+        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), flagPills(s.id), dupPill(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)), h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); })))) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
+    moreBtn(list.length, ui.mlim || LIST_N, () => { ui.mlim = (ui.mlim || LIST_N) + LIST_N; render(); })
   ];
 }
 function vMOrders(){
@@ -3024,6 +3109,738 @@ function vStoreMap(list){
     h('p', {class:'small muted', id:'hmap-src'}, t('map_src'))
   ];
 }
+/* ================= month-end (月结, 2026-12-06): commission, company-wide ledger by shade, the change trail, Excel for the accountant;
+   plus the "is this store already registered?" check used when a store is created =================
+   Commission follows the company rule (docs: 公司规定): stores stocked for the first time in the month beyond a threshold earn a fixed
+   amount each, and payments collected earn a percentage. How they are attributed is a default the boss can overrule:
+   - a store counts for whoever made its first delivery ("以工作台里的铺货记录为准");
+   - a payment counts for whoever recorded it (a manager recording for a rep: the store's rep);
+   - cash counts only once it is marked as handed to the company.
+   The three numbers are kept in meta/comm and can be changed by managers. */
+Object.assign(D, {
+  'nav_m-month':['月结','Chốt tháng'],
+  'tab_m-board':['看板','Bảng'], 'tab_m-tasks':['任务','Việc'], 'tab_m-stores':['门店','Tiệm'], 'tab_m-orders':['回款','Công nợ'], 'tab_m-report':['日报','Báo cáo'], 'tab_m-training':['培训','Đào tạo'], 'tab_m-month':['月结','Tháng'],
+  mo_hint:['每月的提成、货的总账、改动记录，和给会计的 Excel。','Hoa hồng, sổ hàng, lịch sử thay đổi của từng tháng và file Excel cho kế toán.'],
+  mo_month:['月份','Tháng'], mo_comm:['提成','Hoa hồng'], mo_shade:['色号总账','Sổ theo mã màu'], mo_audit:['改动记录','Lịch sử thay đổi'], mo_xlsx:['导出 Excel','Xuất Excel'],
+  cm_who:['业务员','Nhân viên'], cm_new:['进店（家）','Tiệm mới (tiệm)'], cm_extra:['超出 {0} 家','Vượt {0} tiệm'], cm_bonus:['进店提成','Thưởng tiệm mới'], cm_paid:['回款（已到公司）','Thu tiền (đã về công ty)'],
+  cm_cut:['回款提成 {0}%','Hoa hồng thu tiền {0}%'], cm_wait:['现金未转入','Tiền mặt chưa chuyển'], cm_total:['合计','Tổng'], cm_none:['这个月还没有进店和回款记录','Tháng này chưa có tiệm mới hay khoản thu nào'],
+  cm_rule:['提成规则','Quy tắc hoa hồng'], cm_rule_now:['现在的规则：当月进店满 {0} 家后，每多一家 {1}；回款提成 {2}%。','Quy tắc hiện tại: sau khi đạt {0} tiệm mới trong tháng, mỗi tiệm thêm được {1}; hoa hồng thu tiền {2}%.'],
+  cm_how:['进店按“谁给这家店铺的第一批货”算；回款按“谁记的这笔回款”算（主管代记的算给门店负责人）；现金要点了“已转入公司账户”才计入。作废的记录不算。','Tiệm mới tính cho người giao đợt hàng đầu tiên; khoản thu tính cho người ghi nhận (quản lý ghi hộ thì tính cho người phụ trách tiệm); tiền mặt chỉ tính khi đã bấm “đã chuyển vào tài khoản công ty”. Bản ghi đã hủy không tính.'],
+  cm_n:['进店满多少家以后开始算','Số tiệm mới phải đạt trước khi tính thưởng'], cm_b:['之后每多一家（越南盾）','Mỗi tiệm thêm (đồng)'], cm_p:['回款提成（%）','Hoa hồng thu tiền (%)'], cm_bad:['请填 0 以上的数字','Hãy nhập số từ 0 trở lên'],
+  cm_stores:['{0} 这个月进店的门店','Tiệm mới trong tháng của {0}'], cm_first:['第一批铺货 {0}','Giao đợt đầu {0}'],
+  cm_mine:['本月提成（预估）','Hoa hồng tháng này (ước tính)'], cm_mine_new:['本月进店 {0} 家','Tháng này {0} tiệm mới'], cm_mine_gap:['满 {0} 家后每多一家 {1}，还差 {2} 家','Sau {0} tiệm, mỗi tiệm thêm được {1}; còn thiếu {2} tiệm'],
+  cm_mine_over:['已超出 {0} 家','Đã vượt {0} tiệm'], cm_mine_paid:['回款 {0} × {1}%','Thu tiền {0} × {1}%'], cm_mine_wait:['还有现金 {0} 没转入公司，转入后才计入','Còn {0} tiền mặt chưa chuyển cho công ty, chuyển xong mới được tính'],
+  cm_mine_note:['预估数，以公司月底核算为准。','Số ước tính, kết quả cuối cùng theo công ty chốt cuối tháng.'],
+  sl_shade:['色号','Mã màu'], sl_in:['本月铺出','Giao trong tháng'], sl_sold:['本月卖出','Bán trong tháng'], sl_back:['本月退回','Trả trong tháng'], sl_amt:['本月应结','Phải thu trong tháng'],
+  sl_on:['现在在店','Đang ở tiệm'], sl_stores:['有货门店','Tiệm đang có'], sl_last:['最近卖出','Bán gần nhất'], sl_slow:['{0} 天没卖','{0} ngày chưa bán'], sl_never:['还没卖过','Chưa bán lần nào'],
+  sl_note:['“现在在店”是全部门店今天的数量，不随上面的月份变。卖出是对账时记下来的。','“Đang ở tiệm” là số lượng hôm nay ở tất cả các tiệm, không đổi theo tháng chọn ở trên. Số bán được ghi khi đối chiếu.'],
+  au_when:['时间','Thời gian'], au_who:['谁改的','Người thay đổi'], au_rec:['记录','Bản ghi'], au_what:['改了什么','Thay đổi'],
+  au_money:['钱和货','Tiền và hàng'], au_store:['门店资料','Thông tin tiệm'], au_none:['这个月没有改动记录','Tháng này không có thay đổi nào'], au_load:['正在读取…','Đang tải…'],
+  au_off:['现在连不上服务器，只显示作废的记录；主管改过、删过的记录要联网才看得到。','Chưa kết nối được máy chủ nên chỉ hiện các bản ghi đã hủy; các bản ghi quản lý sửa hoặc xóa cần có mạng mới xem được.'],
+  au_local:['这个版本只显示作废的记录。','Phiên bản này chỉ hiện các bản ghi đã hủy.'],
+  au_void:['作废：{0}','Hủy: {0}'], au_unvoid:['恢复（取消作废）','Khôi phục (bỏ hủy)'], au_undep:['取消“现金已转入”','Bỏ đánh dấu “tiền mặt đã chuyển”'], au_del:['删除','Xóa'],
+  au_amount:['金额 {0} → {1}','Số tiền {0} → {1}'], au_items:['数量 {0} → {1}','Số lượng {0} → {1}'], au_status:['状态 {0} → {1}','Trạng thái {0} → {1}'], au_owner:['负责人 {0} → {1}','Người phụ trách {0} → {1}'],
+  au_stage:['阶段 {0} → {1}','Giai đoạn {0} → {1}'], au_date:['日期 {0} → {1}','Ngày {0} → {1}'], au_other:['改了：{0}','Đã sửa: {0}'], au_console:['数据库后台','Quản trị cơ sở dữ liệu'],
+  au_k_name:['店名','tên tiệm'], au_k_phone:['电话','số điện thoại'], au_k_addr:['地址','địa chỉ'], au_k_district:['区域','khu vực'], au_k_contact:['联系人','người liên hệ'], au_k_tier:['级别','hạng'], au_k_loc:['位置','vị trí'], au_k_note:['备注','ghi chú'], au_k_method:['收款方式','hình thức thu'], au_k_activeAt:['合作日期','ngày hợp tác'],
+  dup_title:['这家店可能已经登记过了','Tiệm này có thể đã được đăng ký'], dup_d:['同一个电话，或者 50 米以内，已经有下面的门店。先确认是不是同一家；是的话请联系负责人，不要重复登记。','Đã có tiệm dưới đây trùng số điện thoại hoặc trong vòng 50 m. Hãy kiểm tra có phải cùng một tiệm không; nếu đúng thì liên hệ người phụ trách, đừng đăng ký trùng.'],
+  dup_phone:['电话相同','Trùng số điện thoại'], dup_near:['相距 {0} 米','Cách {0} m'], dup_owner:['负责人：{0}','Phụ trách: {0}'], dup_go:['不是同一家，继续新建','Không phải cùng tiệm, vẫn tạo mới'], dup_back:['返回修改','Quay lại sửa'],
+  dup_pill:['可能重复','Có thể trùng'], dup_with:['可能和这些门店重复：{0}','Có thể trùng với: {0}'],
+  x_readme:['说明','Ghi chú'], x_pays:['回款','Thu tiền'], x_orders:['对账和订单','Đối chiếu và đơn'], x_moves:['寄卖明细','Chi tiết ký gửi'], x_comm:['提成','Hoa hồng'], x_shades:['色号总账','Sổ mã màu'], x_recv:['应收','Công nợ'], x_void:['作废记录','Bản ghi đã hủy'],
+  x_date:['日期','Ngày'], x_time:['时间','Giờ'], x_store:['门店','Điểm bán'], x_area:['区域','Khu vực'], x_rep:['业务员','Nhân viên'], x_method:['方式','Hình thức'], x_amount:['金额（越南盾）','Số tiền (đồng)'], x_dep:['现金转入公司','Tiền mặt chuyển công ty'],
+  x_dep_no:['未转入','Chưa chuyển'], x_note:['备注','Ghi chú'], x_items:['内容','Nội dung'], x_status:['状态','Trạng thái'], x_kind:['类型','Loại'], x_batch:['批次','Đợt'], x_shade:['色号','Mã màu'], x_product:['产品','Sản phẩm'], x_qty:['数量','Số lượng'],
+  x_price:['标价','Giá niêm yết'], x_due:['应结金额（标价 6 折）','Phải thu (60% giá niêm yết)'], x_owner:['负责人','Phụ trách'], x_recv_amt:['应收金额','Số phải thu'], x_last:['最近拜访','Lần ghé gần nhất'], x_total:['合计','Tổng'],
+  x_what:['记录类型','Loại bản ghi'], x_why:['作废原因','Lý do hủy'], x_void_by:['谁作废的','Người hủy'], x_void_at:['作废时间','Thời điểm hủy'],
+  x_r1:['地推工作台月结导出：{0}','Xuất dữ liệu chốt tháng: {0}'], x_r2:['导出时间：{0}，导出人：{1}','Thời điểm xuất: {0}, người xuất: {1}'],
+  x_r3:['各表只含这个月日期的记录；已作废的记录不在各表里，单独列在“作废记录”表。','Mỗi bảng chỉ gồm bản ghi có ngày trong tháng này; bản ghi đã hủy không nằm trong các bảng mà liệt kê riêng ở bảng “Bản ghi đã hủy”.'],
+  x_r4:['“应收”是导出当时每家店还没结的金额（全部月份累计），不是这个月的发生额。','“Công nợ” là số chưa thanh toán của từng tiệm tại thời điểm xuất (cộng dồn mọi tháng), không phải phát sinh trong tháng.'],
+  x_r5:['金额单位都是越南盾。寄卖的应结金额 = 数量 × 标价 × 60%。','Mọi số tiền tính bằng đồng. Số phải thu hàng ký gửi = số lượng × giá niêm yết × 60%.'],
+  x_r6:['数据来源：业务员在工作台里录入的记录，没有和银行流水核对过。','Nguồn dữ liệu: bản ghi nhân viên nhập trong ứng dụng, chưa đối chiếu với sao kê ngân hàng.'],
+  x_fail:['没有生成成功','Chưa tạo được file']
+});
+Object.assign(ICONS, {cal:'M7 3v4M17 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'});
+MGR.push('m-month'); NAVIC['m-month'] = 'cal';
+const COMM0 = {n: 33, bonus: 200000, pct: 3};
+const commRules = () => { const r = Object.assign({}, COMM0), x = S.comm || {}; for (const k in COMM0) if (x[k] != null && x[k] !== '' && Number(x[k]) >= 0) r[k] = Number(x[k]); return r; };
+const ymOf = d => String(d || '').slice(0, 7);
+const ymLabel = ym => lang === 'zh' ? ym.slice(0, 4) + ' 年 ' + Number(ym.slice(5)) + ' 月' : 'Tháng ' + ym.slice(5) + '/' + ym.slice(0, 4);
+const ymList = () => { const out = [], d = parseYmd(today()); d.setDate(1); for (let i = 0; i < 13; i++){ out.push(ymd(d).slice(0, 7)); d.setMonth(d.getMonth() - 1); } return out; };
+/* each store's first delivery (among the entries this person can see; voided ones are already left out of S.c) */
+function firstIns(){ const m = new Map(); for (const x of S.c.moves) if (x.kind === 'in'){ const c = m.get(x.store); if (!c || x.at < c.at) m.set(x.store, x); } return m; }
+const payWho = p => { const pr = (S.people || []).find(x => x.id === p.by); return pr && pr.role !== 'rep' ? ((storeOf(p.store) || {}).owner || p.by) : p.by; };
+function commAll(ym){
+  const R = commRules(), by = new Map(), get = id => { if (!by.has(id)) by.set(id, {id, stores: [], paid: 0, wait: 0}); return by.get(id); };
+  for (const [sid, mv] of firstIns()) if (ymOf(mv.date) === ym && mv.by) get(mv.by).stores.push({id: sid, date: mv.date});
+  for (const p of S.c.payments) if (ymOf(p.date) === ym){ const g = get(payWho(p)), a = Number(p.amount) || 0; if (cashHeld(p)) g.wait += a; else g.paid += a; }
+  const out = [...by.values()];
+  for (const g of out){ g.n = g.stores.length; g.extra = Math.max(0, g.n - R.n); g.bonus = g.extra * R.bonus; g.cut = Math.round(g.paid * R.pct / 100); g.total = g.bonus + g.cut; g.stores.sort((a, b) => a.date < b.date ? -1 : 1); }
+  return out.sort((a, b) => b.total - a.total || b.n - a.n || nameOf(a.id).localeCompare(nameOf(b.id)));
+}
+/* the rep's own estimate on "我的" */
+function commCard(){
+  if (isMgr() || S.standalone) return null;
+  const R = commRules(), ym = today().slice(0, 7), g = commAll(ym).find(x => x.id === myId()) || {n: 0, extra: 0, bonus: 0, paid: 0, cut: 0, wait: 0, total: 0};
+  return sec(t('cm_mine'), null, h('div', {class:'card', id:'cm-mine'},
+    h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_new', g.n)), h('strong', {id:'cm-bonus'}, vnd(g.bonus))),
+    h('div', {class:'meter', role:'img', 'aria-label': g.n + ' / ' + R.n}, h('span', {style:'width:' + Math.min(100, R.n ? Math.round(g.n / R.n * 100) : 100) + '%'})),
+    h('span', {class:'small muted'}, g.extra ? t('cm_mine_over', g.extra) : t('cm_mine_gap', R.n, vnd(R.bonus), Math.max(0, R.n - g.n))),
+    h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_paid', vnd(g.paid), R.pct)), h('strong', {id:'cm-cut'}, vnd(g.cut))),
+    g.wait ? h('span', {class:'pill warn', id:'cm-wait', style:'align-self:flex-start;white-space:normal'}, t('cm_mine_wait', vnd(g.wait))) : null,
+    h('div', {class:'row', style:'border-top:1px solid var(--line);padding-top:8px'}, h('strong', {class:'grow'}, t('cm_total')), h('strong', {id:'cm-total', style:'font-size:17px'}, vnd(g.total))),
+    h('span', {class:'small muted'}, t('cm_mine_note'))));
+}
+function commRuleSheet(){
+  const R = commRules(), el = {};
+  openSheet(t('cm_rule'), body => {
+    const num = (k, label) => { el[k] = inputEl('cm-' + k, String(R[k]), {inputmode:'decimal', autocomplete:'off'}); return field(label, el[k]); };
+    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    body.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault(); const data = {};
+      for (const k in COMM0){ const v = Number(String(el[k].value).replace(/[\s.,](?=\d{3}\b)/g, '').replace(',', '.')); if (!(v >= 0) || (k === 'pct' && v > 100)) return toast(t('cm_bad'), 'crit'); data[k] = v; }
+      btn.disabled = true; if (await W(db.doc('meta/comm').set(Object.assign(data, {by: myId(), at: new Date().toISOString()})), t('saved'))) closeSheet(); else btn.disabled = false;
+    }}, h('p', {class:'small muted'}, t('cm_how')), num('n', t('cm_n')), num('bonus', t('cm_b')), num('pct', t('cm_p')), btn));
+  });
+}
+function commStoresSheet(g){
+  openSheet(t('cm_stores', nameOf(g.id)), body => {
+    add(body, [g.stores.length ? h('div', {class:'list'}, g.stores.map((x, i) => h('button', {class:'item', type:'button', onclick: () => storeSheet(x.id)}, h('span', {class:'muted', style:'min-width:24px'}, String(i + 1)), h('div', {class:'stack grow'}, h('span', {class:'t'}, storeName(x.id)), h('span', {class:'s'}, t('cm_first', fmtShort(x.date))))))) : empty(t('cm_none'))]);
+  });
+}
+/* company-wide by shade: this month's deliveries, settlements and returns; what is in the stores today */
+function shadeLedger(ym){
+  const ix = IX(), rows = SHADES.map(o => ({s: o.s, p: o.p, in: 0, sold: 0, back: 0, on: 0, stores: 0, last: null})), by = new Map(rows.map(r => [r.s, r]));
+  for (const m of S.c.moves){ if (ymOf(m.date) !== ym) continue; const k = m.kind === 'in' ? 'in' : m.kind === 'sold' ? 'sold' : 'back'; for (const sh in m.items || {}){ const r = by.get(sh); if (r) r[k] += Number(m.items[sh]) || 0; } }
+  for (const k of ix.stock.values()){
+    for (const sh in k.on){ const r = by.get(sh); if (r && k.on[sh] > 0){ r.on += k.on[sh]; r.stores++; } }
+    for (const sh in k.l){ const r = by.get(sh); if (r && (!r.last || k.l[sh] > r.last)) r.last = k.l[sh]; }
+  }
+  return rows;
+}
+const tblOf = (heads, rows, id) => h('div', {class:'table-wrap', id: id || null}, h('table', null, h('thead', null, h('tr', null, heads.map(x => h('th', {class: x[1] ? 'n' : null}, x[0])))), h('tbody', null, rows)));
+/* ---- the change trail: from the database's own record on the web version, otherwise the voided entries ---- */
+const AU_T = {payments:'h_pay', orders:'h_order', visits:'h_visit', stores:'store'};
+const auType = (tb, row) => tb === 'moves' ? t('ok_' + (row && ['in', 'sold', 'back'].includes(row.kind) ? row.kind : 'in')) : t(AU_T[tb] || 'ok_other');
+const itemsTxt = o => o && typeof o === 'object' ? Object.keys(o).map(k => k + '×' + o[k]).join(', ') || '—' : '—';
+const voidsOf = ym => ['visits', 'orders', 'payments', 'moves'].flatMap(tb => (S.all[tb] || []).filter(x => x.void && ymOf(String(x.void.at || '')) === ym).map(x => ({at: x.void.at, by: x.void.by, tbl: tb, store: x.store, row: x, text: [t('au_void', x.void.why || '—')]})));
+function auditItem(a){
+  const d = a.diff || {}, tb = a.tbl, row = a.op === 'delete' ? (d._row || {}) : ((S.all[tb] || S.c[tb] || []).find(x => x.id === a.row_id) || null), text = [], rest = [];
+  if (a.op === 'delete') text.push(t('au_del'));
+  else for (const k of Object.keys(d)){
+    const [o, n] = d[k];
+    if (k === 'void') text.push(n ? t('au_void', n.why || '—') : t('au_unvoid'));
+    else if (k === 'dep') text.push(n ? t('ok_dep') : t('au_undep'));
+    else if (k === 'depBy' || k === 'prevOwner' || k === 'handedAt' || k === 'map') continue;
+    else if (k === 'amount') text.push(t('au_amount', vnd(o), vnd(n)));
+    else if (k === 'items' && tb === 'moves') text.push(t('au_items', itemsTxt(o), itemsTxt(n)));
+    else if (k === 'status') text.push(t('au_status', D['os_' + o] ? t('os_' + o) : String(o), D['os_' + n] ? t('os_' + n) : String(n)));
+    else if (k === 'owner') text.push(t('au_owner', nameOf(o), nameOf(n)));
+    else if (k === 'stage') text.push(t('au_stage', D['st_' + o] ? t('st_' + o) : String(o), D['st_' + n] ? t('st_' + n) : String(n)));
+    else if (k === 'date') text.push(t('au_date', o, n));
+    else { const kk = k === 'lat' || k === 'lng' ? 'loc' : k, label = D['au_k_' + kk] ? t('au_k_' + kk) : k; if (!rest.includes(label)) rest.push(label); }
+  }
+  if (rest.length) text.push(t('au_other', rest.join(lang === 'zh' ? '、' : ', ')));
+  return {at: a.at, by: a.by_uid, tbl: tb, store: a.store, row, text, del: a.op === 'delete'};
+}
+async function loadAudit(ym){
+  const au = S.ui.audit = {ym, rows: null, note: null};
+  if (!WEB){ au.rows = voidsOf(ym); au.note = 'au_local'; render(); return; }
+  render();
+  const from = ym + '-01', d = parseYmd(from); d.setMonth(d.getMonth() + 1); const to = ymd(d);
+  let r = null;
+  try { r = await BOOT.sb.from('audit').select('id,at,tbl,row_id,op,by_uid,store,diff').gte('at', from + 'T00:00:00+07:00').lt('at', to + 'T00:00:00+07:00').order('at', {ascending: false}).limit(1000); } catch (e) {}
+  if (S.ui.audit !== au) return;
+  if (r && !r.error && r.data) au.rows = r.data.map(auditItem).filter(x => x.text.length);
+  else { au.rows = voidsOf(ym); au.note = 'au_off'; }
+  render();
+}
+function vMonth(){
+  const ui = S.ui, ym = ui.ym || (ui.ym = today().slice(0, 7)), tab = ui.motab2 || (ui.motab2 = 'comm'), R = commRules(), Rf = rules();
+  let body;
+  if (tab === 'comm'){
+    const list = commAll(ym), tot = k => list.reduce((n, g) => n + g[k], 0);
+    body = [h('p', {class:'small muted', id:'cm-rule-now'}, t('cm_rule_now', R.n, vnd(R.bonus), R.pct) + ' ' + t('cm_how')),
+      list.length ? tblOf([[t('cm_who')], [t('cm_new'), 1], [t('cm_extra', R.n), 1], [t('cm_bonus'), 1], [t('cm_paid'), 1], [t('cm_cut', R.pct), 1], [t('cm_wait'), 1], [t('cm_total'), 1]],
+        list.map(g => h('tr', {'data-who': g.id}, h('td', null, h('strong', null, nameOf(g.id))), h('td', {class:'n'}, g.n ? h('button', {class:'linkish', type:'button', onclick: () => commStoresSheet(g)}, String(g.n)) : '0'), h('td', {class:'n'}, String(g.extra)), h('td', {class:'n'}, vnd(g.bonus)),
+          h('td', {class:'n'}, vnd(g.paid)), h('td', {class:'n'}, vnd(g.cut)), h('td', {class:'n'}, g.wait ? h('span', {class:'pill warn'}, vnd(g.wait)) : '—'), h('td', {class:'n'}, h('strong', null, vnd(g.total)))))
+          .concat([h('tr', {class:'sum'}, h('td', null, h('strong', null, t('cm_total'))), h('td', {class:'n'}, String(tot('n'))), h('td', {class:'n'}, String(tot('extra'))), h('td', {class:'n'}, vnd(tot('bonus'))), h('td', {class:'n'}, vnd(tot('paid'))), h('td', {class:'n'}, vnd(tot('cut'))), h('td', {class:'n'}, tot('wait') ? vnd(tot('wait')) : '—'), h('td', {class:'n'}, h('strong', {id:'cm-sum'}, vnd(tot('total')))))]), 'cm-table') : empty(t('cm_none'))];
+  } else if (tab === 'shade'){
+    const rows = shadeLedger(ym), d0 = today(), tot = k => rows.reduce((n, r) => n + r[k], 0);
+    body = [h('p', {class:'small muted'}, t('sl_note')),
+      tblOf([[t('sl_shade')], [t('sl_in'), 1], [t('sl_sold'), 1], [t('sl_back'), 1], [t('sl_amt'), 1], [t('sl_on'), 1], [t('sl_stores'), 1], [t('sl_last')]],
+        CATALOG.flatMap(p => [h('tr', {class:'grp'}, h('td', {colspan:'8'}, h('strong', null, (lang === 'zh' ? p.zh : p.vi) + ' · ' + nf.format(p.price))))].concat(rows.filter(r => r.p === p).map(r => {
+          const idle = r.on > 0 ? (r.last ? diffDays(d0, r.last) : null) : 0;
+          return h('tr', {'data-shade': r.s}, h('td', null, shn(r.s)), h('td', {class:'n'}, r.in ? String(r.in) : '—'), h('td', {class:'n'}, r.sold ? h('strong', null, String(r.sold)) : '—'), h('td', {class:'n'}, r.back ? String(r.back) : '—'), h('td', {class:'n'}, r.sold ? vnd(r.sold * p.price * RATE) : '—'),
+            h('td', {class:'n'}, r.on ? String(r.on) : '—'), h('td', {class:'n'}, r.stores ? String(r.stores) : '—'),
+            h('td', null, r.on > 0 && idle == null ? h('span', {class:'pill warn'}, t('sl_never')) : r.on > 0 && idle > Rf.slow ? h('span', {class:'pill warn'}, t('sl_slow', idle)) : r.last ? fmtShort(r.last) : '—')); })))
+          .concat([h('tr', {class:'sum'}, h('td', null, h('strong', null, t('cm_total'))), h('td', {class:'n'}, String(tot('in'))), h('td', {class:'n'}, h('strong', {id:'sl-sold'}, String(tot('sold')))), h('td', {class:'n'}, String(tot('back'))), h('td', {class:'n'}, vnd(rows.reduce((n, r) => n + r.sold * r.p.price * RATE, 0))), h('td', {class:'n'}, h('strong', {id:'sl-on'}, String(tot('on')))), h('td', null, ''), h('td', null, ''))]), 'sl-table')];
+  } else {
+    const au = ui.audit && ui.audit.ym === ym ? ui.audit : null; if (!au) setTimeout(() => loadAudit(ym), 0);
+    const f = ui.auf || 'money', rows = au && au.rows ? au.rows.filter(x => f === 'all' || (f === 'store') === (x.tbl === 'stores')) : null;
+    body = [seg([['money', t('au_money')], ['store', t('au_store')], ['all', t('all')]], f, v => { ui.auf = v; render(); }, t('mo_audit')),
+      au && au.note ? h('p', {class:'small muted', id:'au-note'}, t(au.note)) : null,
+      !rows ? h('p', {class:'muted'}, t('au_load')) : rows.length ? tblOf([[t('au_when')], [t('au_who')], [t('store')], [t('au_rec')], [t('au_what')]],
+        rows.slice(0, 300).map(x => h('tr', null, h('td', null, fmtShort(ymd(new Date(x.at))) + ' ' + fmtTime(x.at)), h('td', null, x.by ? nameOf(x.by) : t('au_console')),
+          h('td', null, x.store && storeOf(x.store) ? h('button', {class:'linkish', style:'font-size:14px', type:'button', onclick: () => storeSheet(x.store)}, storeName(x.store)) : (x.tbl === 'stores' && x.row && x.row.name) || (x.store ? storeName(x.store) : '—')),
+          h('td', null, auType(x.tbl, x.row) + (x.row && x.row.amount != null ? ' ' + vnd(x.row.amount) : x.row && x.row.items && x.tbl === 'moves' ? ' ' + qsum(x.row.items) : '') + (x.row && x.row.date ? ' · ' + fmtShort(x.row.date) : '')),
+          h('td', {class:'wrap'}, x.text.join(lang === 'zh' ? '；' : '; ')))), 'au-table') : empty(t('au_none'))];
+  }
+  return [
+    h('header', {class:'page-head'}, h('div', null, h('h1', null, t('nav_m-month')), h('p', {class:'muted'}, t('mo_hint'))),
+      h('div', {class:'row'}, tab === 'comm' ? h('button', {class:'btn', id:'cm-rule', type:'button', onclick: commRuleSheet}, icon('edit'), t('cm_rule')) : null,
+        h('button', {class:'btn pri', id:'mo-xlsx', type:'button', onclick: e => exportMonth(ym, e.currentTarget)}, icon('dl'), t('mo_xlsx')))),
+    h('div', {class:'row'}, selectEl('mo-ym', ymList().map(x => [x, ymLabel(x)]), ym, v => { ui.ym = v; render(); }, {'aria-label': t('mo_month'), style:'max-width:200px'}),
+      seg([['comm', t('mo_comm')], ['shade', t('mo_shade')], ['audit', t('mo_audit')]], tab, v => { ui.motab2 = v; render(); }, t('nav_m-month'))),
+    body
+  ];
+}
+
+/* ---- Excel for the accountant: a workbook is a zip of XML parts (the same store-only zip the Word files use) ---- */
+const XLSX_T = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const xlCol = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+const xlDay = d => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5);
+/* sheets: [{name, cols: [{h, w, k: 's' text | 'n' number | 'd' date}], rows: [[...]], sum: [column indexes to total]}] */
+function xlsxBlob(sheets){
+  const txt = v => xesc(String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''));
+  const cell = (v, r, c, k, bold) => {
+    const ref = xlCol(c) + r;
+    if (v == null || v === '') return '';
+    if (k === 'n' && typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '" s="' + (bold ? 4 : 2) + '"><v>' + v + '</v></c>';
+    if (k === 'd' && /^\d{4}-\d{2}-\d{2}/.test(String(v))) return '<c r="' + ref + '" s="3"><v>' + xlDay(String(v)) + '</v></c>';
+    return '<c r="' + ref + '" s="' + (bold ? 5 : 0) + '" t="inlineStr"><is><t xml:space="preserve">' + txt(v) + '</t></is></c>';
+  };
+  const sheetXml = sh => {
+    const n = sh.rows.length, last = xlCol(sh.cols.length - 1), out = [];
+    out.push('<row r="1">' + sh.cols.map((c, i) => '<c r="' + xlCol(i) + '1" s="1" t="inlineStr"><is><t xml:space="preserve">' + txt(c.h) + '</t></is></c>').join('') + '</row>');
+    sh.rows.forEach((row, j) => out.push('<row r="' + (j + 2) + '">' + row.map((v, i) => cell(v, j + 2, i, sh.cols[i].k)).join('') + '</row>'));
+    if (sh.sum && sh.sum.length){
+      const r = n + 2;
+      out.push('<row r="' + r + '">' + sh.cols.map((c, i) => i === 0 ? cell(t('x_total'), r, 0, 's', true) : sh.sum.includes(i) ? '<c r="' + xlCol(i) + r + '" s="4">' + (n ? '<f>SUM(' + xlCol(i) + '2:' + xlCol(i) + (n + 1) + ')</f>' : '') + '<v>' + sh.rows.reduce((a, row) => a + (typeof row[i] === 'number' ? row[i] : 0), 0) + '</v></c>' : '').join('') + '</row>');
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      (sh.plain ? '' : '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>') +
+      '<sheetFormatPr defaultRowHeight="15"/><cols>' + sh.cols.map((c, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (c.w || 14) + '" customWidth="1"/>').join('') + '</cols>' +
+      '<sheetData>' + out.join('') + '</sheetData>' + (!sh.plain && n ? '<autoFilter ref="A1:' + last + (n + 1) + '"/>' : '') + '</worksheet>';
+  };
+  const names = sheets.map(s => String(s.name).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31));
+  const files = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + names.map((n, i) => '<sheet name="' + txt(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts>' +
+      '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3ECEE"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF8A999C"/></bottom><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
+  ].concat(sheets.map((s, i) => ['xl/worksheets/sheet' + (i + 1) + '.xml', sheetXml(s)]));
+  return zipStore(files, XLSX_T);
+}
+function monthSheets(ym){
+  const ix = IX(), R = commRules(), inM = x => ymOf(x.date) === ym, byAt = (a, b) => a.at < b.at ? -1 : 1;
+  const sName = id => { const s = storeOf(id); return s ? s.name : t('gone_store'); }, sArea = id => (storeOf(id) || {}).district || '';
+  const kindName = k => t('ok_' + (['in', 'sold', 'back'].includes(k) ? k : 'in'));
+  const pays = S.c.payments.filter(inM).sort(byAt), orders = S.c.orders.filter(inM).sort(byAt), moves = S.c.moves.filter(inM).sort(byAt), comm = commAll(ym), shades = shadeLedger(ym);
+  const owed = S.c.stores.map(s => ({s, n: ix.recv.get(s.id) || 0})).filter(o => o.n > 0).sort((a, b) => b.n - a.n);
+  const voids = voidsOf(ym).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1);
+  const C = (key, w, k) => ({h: t(key), w, k: k || 's'});
+  return [
+    {name: t('x_readme'), plain: true, cols: [{h: t('x_r1', ymLabel(ym)), w: 110, k: 's'}], rows: [[t('x_r2', new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'}), nameOf(myId()))], [t('x_r3')], [t('x_r4')], [t('x_r5')], [t('cm_rule_now', R.n, vnd(R.bonus), R.pct)], [t('cm_how')], [t('x_r6')]]},
+    {name: t('x_pays'), cols: [C('x_date', 12, 'd'), C('x_time', 8), C('x_store', 28), C('x_area', 16), C('x_rep', 18), C('x_method', 12), C('x_amount', 18, 'n'), C('x_dep', 18), C('x_note', 30)], sum: [6],
+      rows: pays.map(p => [p.date, fmtTime(p.at), sName(p.store), sArea(p.store), nameOf(p.by), t('me_' + (p.method === 'bank' ? 'bank' : 'cash')), Number(p.amount) || 0, p.method === 'bank' ? '' : p.dep ? ymd(new Date(p.dep)) : t('x_dep_no'), p.note || ''])},
+    {name: t('x_orders'), cols: [C('x_date', 12, 'd'), C('x_time', 8), C('x_store', 28), C('x_area', 16), C('x_rep', 18), C('x_items', 44), C('x_amount', 18, 'n'), C('x_status', 12)], sum: [6],
+      rows: orders.filter(o => o.status !== 'cancel').map(o => [o.date, fmtTime(o.at), sName(o.store), sArea(o.store), nameOf(o.by), o.items || '', Number(o.amount) || 0, t('os_' + (OSTATUS.includes(o.status) ? o.status : 'new'))])},
+    {name: t('x_moves'), cols: [C('x_date', 12, 'd'), C('x_store', 28), C('x_area', 16), C('x_rep', 18), C('x_kind', 12), C('x_batch', 8, 'n'), C('x_shade', 26), C('x_product', 24), C('x_qty', 10, 'n'), C('x_price', 14, 'n'), C('x_due', 22, 'n')], sum: [8, 10],
+      rows: moves.flatMap(m => Object.keys(m.items || {}).map(sh => { const o = SHADES.find(x => x.s === sh), q = Number(m.items[sh]) || 0; return [m.date, sName(m.store), sArea(m.store), nameOf(m.by), kindName(m.kind), m.kind === 'in' && m.batch ? Number(m.batch) : '', shn(sh), o ? (lang === 'zh' ? o.p.zh : o.p.vi) : '', q, o ? o.p.price : '', m.kind === 'sold' && o ? Math.round(q * o.p.price * RATE) : '']; }))},
+    {name: t('x_comm'), cols: [C('cm_who', 20), {h: t('cm_new'), w: 12, k: 'n'}, {h: t('cm_extra', R.n), w: 14, k: 'n'}, {h: t('cm_bonus'), w: 16, k: 'n'}, {h: t('cm_paid'), w: 22, k: 'n'}, {h: t('cm_cut', R.pct), w: 18, k: 'n'}, {h: t('cm_wait'), w: 18, k: 'n'}, {h: t('cm_total'), w: 16, k: 'n'}], sum: [1, 2, 3, 4, 5, 6, 7],
+      rows: comm.map(g => [nameOf(g.id), g.n, g.extra, g.bonus, g.paid, g.cut, g.wait, g.total])},
+    {name: t('x_shades'), cols: [C('x_shade', 26), C('x_product', 24), {h: t('sl_in'), w: 12, k: 'n'}, {h: t('sl_sold'), w: 12, k: 'n'}, {h: t('sl_back'), w: 12, k: 'n'}, {h: t('sl_amt'), w: 18, k: 'n'}, {h: t('sl_on'), w: 12, k: 'n'}, {h: t('sl_stores'), w: 12, k: 'n'}, {h: t('sl_last'), w: 14, k: 'd'}], sum: [2, 3, 4, 5, 6],
+      rows: shades.map(r => [shn(r.s), lang === 'zh' ? r.p.zh : r.p.vi, r.in, r.sold, r.back, Math.round(r.sold * r.p.price * RATE), r.on, r.stores, r.last || ''])},
+    {name: t('x_recv'), cols: [C('x_store', 28), C('x_area', 16), C('x_owner', 18), C('x_recv_amt', 18, 'n'), C('x_last', 14, 'd')], sum: [3],
+      rows: owed.map(o => [o.s.name, o.s.district || '', nameOf(o.s.owner), o.n, (ix.last.get(o.s.id) || {}).date || ''])},
+    {name: t('x_void'), cols: [C('x_void_at', 12, 'd'), C('x_void_by', 18), C('x_what', 14), C('x_date', 12, 'd'), C('x_store', 28), C('x_rep', 18), C('x_amount', 18, 'n'), C('x_qty', 10, 'n'), C('x_why', 40)],
+      rows: voids.map(v => [ymd(new Date(v.at)), nameOf(v.by), auType(v.tbl, v.row), v.row.date, sName(v.store), nameOf(v.row.by), v.row.amount != null ? Number(v.row.amount) || 0 : '', v.tbl === 'moves' ? qsum(v.row.items) : '', (v.row.void && v.row.void.why) || ''])}
+  ];
+}
+async function exportMonth(ym, btn){
+  if (btn) btn.disabled = true;
+  try { await saveFile('tor.tow-' + ym + '.xlsx', xlsxBlob(monthSheets(ym))); } catch (e) { console.error(e); toast(t('x_fail'), 'crit'); }
+  if (btn) btn.disabled = false;
+}
+
+/* ---- is this store already registered? (same phone, or within 50 m) ---- */
+const phoneKey = p => { const d = String(p || '').replace(/\D/g, ''); return /^84\d{9,10}$/.test(d) ? '0' + d.slice(2) : d; };
+const DUP_M = 50;
+async function findDups(phone, L, skip){
+  const pk = phoneKey(phone), xy = L && typeof L.lat === 'number' && typeof L.lng === 'number' ? L : null, out = new Map();
+  for (const s of S.c.stores){ if (s.id === skip) continue; const same = pk.length >= 9 && phoneKey(s.phone) === pk, m = xy && hasXY(s) ? distM(xy, s) : null;
+    if (same || (m != null && m <= DUP_M)) out.set(s.id, {id: s.id, name: s.name, district: s.district, addr: s.addr, owner: s.owner, ownerName: nameOf(s.owner), m, phone: same}); }
+  const st = syncState();
+  if (WEB && (pk.length >= 9 || xy) && (!st || st.net)){
+    try {
+      const r = await Promise.race([BOOT.sb.rpc('store_dups', {p_phone: pk || null, p_lat: xy ? xy.lat : null, p_lng: xy ? xy.lng : null, p_skip: skip || null}), new Promise(res => setTimeout(() => res(null), 5000))]);
+      if (r && !r.error && Array.isArray(r.data)) for (const d of r.data) if (!out.has(d.id)) out.set(d.id, d);
+    } catch (e) {}
+  }
+  return [...out.values()].sort((a, b) => (b.phone ? 1 : 0) - (a.phone ? 1 : 0) || (a.m == null ? 1e9 : a.m) - (b.m == null ? 1e9 : b.m)).slice(0, 5);
+}
+const dupLine = d => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t'}, d.name || '—'), h('span', {class:'s'}, [d.addr, d.district].filter(Boolean).join(' · ')),
+  h('span', {class:'s'}, t('dup_owner', d.ownerName || nameOf(d.owner))), h('div', {class:'row'}, d.phone ? h('span', {class:'pill warn'}, t('dup_phone')) : null, d.m != null && d.m <= DUP_M ? h('span', {class:'pill warn'}, t('dup_near', d.m)) : null)));
+/* managers see every store, so likely twins are worked out on the spot: store id -> ids of its twins (recomputed when the data changes) */
+let _dupV = -1, _dup = new Map();
+function dupMap(){
+  if (_dupV === V) return _dup; _dupV = V; _dup = new Map();
+  const link = (a, b) => { if (a === b) return; if (!_dup.has(a)) _dup.set(a, new Set()); if (!_dup.has(b)) _dup.set(b, new Set()); _dup.get(a).add(b); _dup.get(b).add(a); };
+  const byPhone = new Map(), grid = new Map(), cell = 0.0006;
+  for (const s of S.c.stores){
+    const pk = phoneKey(s.phone); if (pk.length >= 9){ if (byPhone.has(pk)) byPhone.get(pk).forEach(o => link(s.id, o)); else byPhone.set(pk, []); byPhone.get(pk).push(s.id); }
+    if (hasXY(s)){ const gx = Math.floor(s.lat / cell), gy = Math.floor(s.lng / cell);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get((gx + i) + ',' + (gy + j)) || []) if (distM(s, o) <= DUP_M) link(s.id, o.id);
+      const k = gx + ',' + gy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); }
+  }
+  return _dup;
+}
+const dupPill = id => isMgr() && dupMap().has(id) ? h('span', {class:'pill warn dup'}, t('dup_pill')) : null;
+/* ================= web version: a copy of the data on the phone, only changes fetched, and an outbox =================
+   (2026-12-06) Used instead of the direct mode (webDb in w-app.js) whenever the browser can keep a database of its own (IndexedDB):
+   - what was loaded stays on the phone, so the next opening shows it at once and then asks the server only for the rows changed
+     since last time (sync_rows), plus the ids that were deleted or changed hands (the "gone" table);
+   - every save goes into an outbox on the phone first and is sent in order. Without signal it waits and is sent later, also after
+     the page was closed. A save the server refuses for good is taken back off the screen and listed for the person to see;
+   - photos wait in the same outbox.
+   The matching database rules are in web-src/sql/004. If IndexedDB cannot be opened, webDb2 resolves null and the app uses webDb. */
+Object.assign(D, {
+  w_offline:['现在没有网络：看到的是手机里存的数据。新录入的会先存在手机上，有信号后自动上传。','Hiện không có mạng: đây là dữ liệu lưu trên máy. Nội dung mới nhập sẽ lưu trên máy trước, có mạng sẽ tự tải lên.'],
+  w_off_short:['离线','Ngoại tuyến'], w_pending:['{0} 条待上传','{0} mục chờ tải lên'], w_failed:['{0} 条没传上去','{0} mục chưa tải lên được'],
+  w_queued:['已存在手机上，有信号后自动上传','Đã lưu trên máy, có mạng sẽ tự tải lên'], w_wait:['待上传','Chờ tải lên'],
+  w_refused:['有 1 条记录服务器没有接受：{0}。已从页面上撤回，点右上角查看。','Có 1 mục máy chủ không nhận: {0}. Đã gỡ khỏi màn hình, bấm góc trên bên phải để xem.'],
+  w_out_title:['还没传上去的记录','Các mục chưa tải lên'],
+  w_out_d:['这些记录已经存在这台手机上。有信号时会自动上传，不用重新录；上传完之前不要清除浏览器数据，也不要换手机登录。','Các mục này đã lưu trên máy này. Có mạng sẽ tự tải lên, không cần nhập lại; trước khi tải xong đừng xóa dữ liệu trình duyệt hay đổi máy đăng nhập.'],
+  w_out_none:['都传上去了。','Đã tải lên hết.'], w_out_now:['现在上传','Tải lên ngay'], w_out_waiting:['等待网络','Chờ mạng'], w_out_sending:['正在上传…','Đang tải lên…'],
+  w_out_err:['没传上去：{0}','Chưa tải lên được: {0}'], w_out_group:['同一次操作里前一条没传上去，这条也撤回了','Mục trước trong cùng thao tác chưa tải lên được nên mục này cũng bị gỡ'],
+  w_out_drop:['不要这条了','Bỏ mục này'], w_out_drop_q:['这条记录不会上传，也找不回来。确定不要了？','Mục này sẽ không được tải lên và không khôi phục được. Bỏ thật chứ?'], w_out_retry:['再传一次','Tải lên lại'],
+  ok_visits:['打卡','Check-in'], ok_payments:['回款','Thu tiền'], ok_orders:['订单','Đơn hàng'], ok_in:['铺货','Giao hàng'], ok_sold:['对账','Đối chiếu'], ok_back:['退货','Trả hàng'],
+  ok_stores:['门店资料','Thông tin điểm bán'], ok_tasks:['任务','Nhiệm vụ'], ok_photos:['照片','Ảnh'], ok_progress:['学习进度','Tiến độ học'], ok_other:['资料','Dữ liệu'],
+  ok_void:['作废','Hủy bản ghi'], ok_dep:['现金已转入公司','Tiền mặt đã chuyển cho công ty'], ok_del:['删除','Xóa'],
+  e_locked:['这条记录不能直接改。录错了请作废后重新录。','Không sửa trực tiếp được mục này. Nhập sai thì hủy rồi nhập lại.'],
+  e_too_late:['超过 24 小时了，请找主管作废。','Đã quá 24 giờ, hãy nhờ quản lý hủy.'], e_gone:['这条记录已经不在了','Mục này không còn nữa'],
+  w_resync:['重新下载数据','Tải lại dữ liệu'], w_resync_q:['把手机里存的数据清掉，重新从服务器下载一遍。还没传上去的记录会保留。','Xóa dữ liệu lưu trên máy và tải lại từ máy chủ. Các mục chưa tải lên vẫn được giữ.'],
+  w_synced_at:['上次同步 {0}','Đồng bộ lần cuối {0}'], w_out_keep:['还有 {0} 条记录没传上去。退出后它们留在这台手机上，下次用同一个账号登录会继续上传。','Còn {0} mục chưa tải lên. Sau khi đăng xuất chúng vẫn ở trên máy này, lần sau đăng nhập cùng tài khoản sẽ tải lên tiếp.']
+});
+const SYNC_V = 1, SYNC_PAGE = 1000, SYNC_OVERLAP = 5 * 60000, SYNC_FULL_DAYS = 30;
+/* everything saved inside one grouped() call is one action: if the server refuses one part, the later parts are not sent either */
+let OPG = null;
+async function grouped(fn){ const prev = OPG; OPG = newId(); try { return await fn(); } finally { OPG = prev; } }
+
+function idbOpen(name){
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done){ done = true; res(v); } };
+    try {
+      const rq = indexedDB.open(name, 1);
+      rq.onupgradeneeded = () => { const d = rq.result; for (const s of ['snap', 'rows', 'kv', 'blobs']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); if (!d.objectStoreNames.contains('out')) d.createObjectStore('out', {keyPath:'seq', autoIncrement: true}); };
+      rq.onsuccess = () => fin(rq.result); rq.onerror = () => fin(null); rq.onblocked = () => fin(null);
+    } catch (e) { fin(null); }
+    setTimeout(() => fin(null), 4000);
+  });
+}
+const idbRun = (d, names, mode, fn, strict) => new Promise((res, rej) => {
+  let out;
+  try {
+    const tx = strict ? d.transaction(names, mode, {durability:'strict'}) : d.transaction(names, mode);
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error || new Error('idb')); tx.onabort = () => rej(tx.error || new Error('idb aborted'));
+    out = fn(tx);
+  } catch (e) { rej(e); }
+});
+const idbGet = rq => new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+
+async function webDb2(sb, me){
+  if (LS.get('dt.sync') === '1' || /[?&]sync=1\b/.test(location.search)) return null;
+  const idb = await idbOpen('dt-web-' + me.id);
+  if (!idb) return null;
+  const cache = new Map(), shadow = new Map(), pend = new Map(), subs = new Map(), dsubs = new Map(), tracked = new Map(), fresh = new Set(), urls = new Map();
+  const C = n => { if (!cache.has(n)) cache.set(n, new Map()); return cache.get(n); };
+  const key = (t, id) => t + '/' + id;
+  let meta = {v: SYNC_V, role: me.role, cur: {}, srv: {}, full: {}, win: {}, gone: null}, queue = [], legacy = false, refusedCb = null;
+  const fullRun = new Map();   // table -> ids seen while it is being fetched whole
+  const refull = new Set();    // tables whose copy is over a month old: shown as they are, then fetched whole once more
+  const st = {net: navigator.onLine !== false, busy: false, syncing: false, again: false, wait: 0, timer: 0, lastSync: 0};
+  const watchers = new Set(), tell = () => watchers.forEach(f => { try { f(); } catch (e) {} });
+  const setNet = ok => { if (st.net !== ok){ st.net = ok; tell(); } };
+  const merge = (a, b) => { const r = Object.assign({}, a); for (const k in b){ const v = b[k]; r[k] = (v && typeof v === 'object' && !Array.isArray(v) && r[k] && typeof r[k] === 'object' && !Array.isArray(r[k])) ? merge(r[k], v) : v; } return r; };
+  const plain = v => JSON.parse(JSON.stringify(v === undefined ? null : v));
+  /* is this failure worth trying again later (no signal, server busy, sign-in being renewed) or final (refused by the rules)? */
+  const netLike = (m, status) => typeof status === 'number' ? (status === 0 || status === 401 || status === 408 || status === 429 || status >= 500) : /fetch|network|Failed|timeout|Load failed|abort|JWT/i.test(m);
+  const fail = (e, status) => { const m = String((e && (e.message || e.details)) || e || ''), c = String((e && e.code) || ''), x = new Error(m);
+    x.code = c === '42501' || /row-level security|permission denied|locked|too_late/i.test(m) ? 'invalid_argument' : netLike(m, status) ? 'unavailable' : 'unknown'; return x; };
+  const missing = (error, status) => status === 404 || /PGRST20[25]|42883|42P01/.test(String(error && error.code));
+
+  /* ---- what is kept on the phone: each table as one piece of text ("snap": reading thousands of separate records back is what
+     makes opening slow), plus the rows that changed since ("rows": {d: data} or {x: 1} for a removed row), which are folded
+     into the texts once there are many ---- */
+  let saveQ = [], saveT = 0, loose = 0;
+  const saveNow = () => { clearTimeout(saveT); saveT = 0; const list = saveQ; saveQ = []; if (!list.length) return Promise.resolve(); loose += list.length;
+    return idbRun(idb, ['rows'], 'readwrite', tx => { const s = tx.objectStore('rows'); for (const [k, d] of list) s.put(d === undefined ? {x: 1} : {d}, k); }).catch(() => {}); };
+  const saveSoon = (t, id, d) => { saveQ.push([key(t, id), d]); if (!saveT) saveT = setTimeout(saveNow, 400); };
+  const saveMeta = () => idbRun(idb, ['kv'], 'readwrite', tx => { tx.objectStore('kv').put(meta, 'meta'); }).catch(() => {});
+  /* the server's version of a table (without the saves still waiting on the phone) */
+  const baseRows = n => { const out = [], m = C(n), pre = n + '/';
+    for (const [id, v] of m){ const k = pre + id; if (pend.has(k)){ const b = shadow.get(k); if (b !== undefined) out.push([id, b]); } else out.push([id, v]); }
+    for (const k of pend.keys()) if (k.startsWith(pre) && !m.has(k.slice(pre.length))){ const b = shadow.get(k); if (b !== undefined) out.push([k.slice(pre.length), b]); }
+    return out; };
+  const writeSnaps = names => { if (!names.length) return Promise.resolve(); const texts = names.map(n => [n, JSON.stringify(baseRows(n))]); saveQ = saveQ.filter(([k]) => !names.some(n => k.startsWith(n + '/')));
+    return idbRun(idb, ['snap', 'rows'], 'readwrite', tx => { const sn = tx.objectStore('snap'), rw = tx.objectStore('rows'); for (const [n, txt] of texts){ sn.put(txt, n); rw.delete(IDBKeyRange.bound(n + '/', n + '/\uffff')); } }).catch(() => {}); };
+  const kv = {
+    get: async k => { try { return await idbRun(idb, ['kv'], 'readonly', tx => idbGet(tx.objectStore('kv').get('x:' + k))); } catch (e) { return undefined; } },
+    set: (k, v) => idbRun(idb, ['kv'], 'readwrite', tx => { tx.objectStore('kv').put(v, 'x:' + k); }).catch(() => {})
+  };
+
+  /* ---- the screen shows the server's rows with the not-yet-sent saves applied on top ---- */
+  const fold = (base, op) => op.kind === 'set' ? op.d : op.kind === 'update' ? (base === undefined ? undefined : merge(base, op.d)) : undefined;
+  const opsFor = k => queue.filter(o => !o.err && o.kind !== 'photo' && key(o.t, o.id) === k);
+  function recompute(t, id){
+    const k = key(t, id), m = C(t);
+    if (!pend.has(k)){ if (shadow.has(k)){ const b = shadow.get(k); shadow.delete(k); if (b === undefined) m.delete(id); else m.set(id, b); } return; }
+    let v = shadow.get(k); for (const o of opsFor(k)) v = fold(v, o);
+    if (v === undefined) m.delete(id); else m.set(id, v);
+  }
+  function serverRow(t, id, data){
+    const k = key(t, id);
+    if (pend.has(k)){ shadow.set(k, data); recompute(t, id); }
+    else if (data === undefined) C(t).delete(id); else C(t).set(id, data);
+  }
+  const arm = op => { if (op.kind === 'photo') return; const k = key(op.t, op.id); if (!pend.has(k)){ shadow.set(k, C(op.t).get(op.id)); pend.set(k, 0); } pend.set(k, pend.get(k) + 1); };
+  const disarm = op => { if (op.kind === 'photo') return; const k = key(op.t, op.id), n = (pend.get(k) || 1) - 1; if (n > 0) pend.set(k, n); else pend.delete(k); };
+
+  try {
+    const [sk, sv, keys, vals, m, out] = await idbRun(idb, ['snap', 'rows', 'kv', 'out'], 'readonly', tx => Promise.all([idbGet(tx.objectStore('snap').getAllKeys()), idbGet(tx.objectStore('snap').getAll()),
+      idbGet(tx.objectStore('rows').getAllKeys()), idbGet(tx.objectStore('rows').getAll()), idbGet(tx.objectStore('kv').get('meta')), idbGet(tx.objectStore('out').getAll())]));
+    if (m && m.v === SYNC_V && m.role === me.role){
+      meta = Object.assign(meta, m);
+      for (let i = 0; i < sk.length; i++){ const tb = C(String(sk[i])); for (const [id, d] of JSON.parse(sv[i])) tb.set(id, d); }
+      for (let i = 0; i < keys.length; i++){ const k = String(keys[i]), j = k.indexOf('/'), v = vals[i]; if (v && v.d !== undefined) C(k.slice(0, j)).set(k.slice(j + 1), v.d); else C(k.slice(0, j)).delete(k.slice(j + 1)); }
+      loose = keys.length;
+      /* once a month every table is fetched whole again, which also removes anything that should no longer be here */
+      for (const t of Object.keys(meta.full)) if (Date.now() - Date.parse(meta.full[t]) > SYNC_FULL_DAYS * 864e5) refull.add(t);
+    } else if (m || keys.length || sk.length) await idbRun(idb, ['snap', 'rows', 'kv'], 'readwrite', tx => { tx.objectStore('snap').clear(); tx.objectStore('rows').clear(); tx.objectStore('kv').delete('meta'); });
+    queue = (out || []).sort((a, b) => a.seq - b.seq);
+    for (const o of queue) if (!o.err) arm(o);
+    for (const o of queue) if (!o.err && o.kind !== 'photo') recompute(o.t, o.id);
+    for (const o of queue) if (o.kind === 'photo'){ try { const b = await idbRun(idb, ['blobs'], 'readonly', tx => idbGet(tx.objectStore('blobs').get(o.id))); if (b) urls.set(o.id, URL.createObjectURL(new Blob([b.buf], {type: b.type || 'image/jpeg'}))); } catch (e) {} }
+  } catch (e) { return null; }
+
+  /* ---- listeners (same shapes as the other data stores) ---- */
+  const match = (d, fs) => fs.every(([f, op, v]) => { const x = d ? d[f] : undefined; return op === '==' ? x === v : op === '>=' ? x != null && x >= v : op === '<=' ? x != null && x <= v : true; });
+  const known = n => !!meta.full[n] || fresh.has(n);
+  const revs = new Map();
+  const dsnap = (n, id) => ({id, exists: C(n).has(id), data: () => C(n).get(id), metadata: {fromCache: !fresh.has(n)}});
+  const qsnap = (n, fs) => { const m = C(n), docs = []; for (const id of m.keys()) if (match(m.get(id), fs)) docs.push(dsnap(n, id)); return {docs, size: docs.length, empty: !docs.length, metadata: {fromCache: !fresh.has(n), rev: revs.get(n) || 0}}; };
+  const timers = new Map();
+  const tell_ = n => { if (timers.has(n)) return; timers.set(n, setTimeout(() => { timers.delete(n); if (!known(n)) return;
+    (subs.get(n) || []).forEach(s => s.f(qsnap(n, s.fs)));
+    for (const [k, list] of dsubs) if (k.startsWith(n + '/')) list.forEach(f => f(dsnap(n, k.slice(n.length + 1)))); }, 30)); };
+  const emit = n => { revs.set(n, (revs.get(n) || 0) + 1); tell_(n); };   /* the table changed */
+  const minOf = fs => { const f = (fs || []).find(x => x[0] === 'date' && x[1] === '>='); return f ? String(f[2]) : null; };
+  let started = false;
+  function track(n, fs){
+    const m = minOf(fs), tr = tracked.get(n);
+    if (!tr){ tracked.set(n, {min: m}); if (started) syncAll(); }
+    else if (tr.min != null && (m == null || m < tr.min)){ tr.min = m; if (started) syncAll(); }
+  }
+  function listen(n, fs, f, onErr){
+    const s = {fs, f, onErr, errd: false}; if (!subs.has(n)) subs.set(n, []); subs.get(n).push(s); track(n, fs);
+    if (known(n)) Promise.resolve().then(() => f(qsnap(n, fs)));
+    return () => { const l = subs.get(n) || []; const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); };
+  }
+
+  /* ---- fetching: everything the first time, afterwards only what changed ---- */
+  const filt = (q, min) => min ? q.gte('data->>date', min) : q;
+  async function legacyAll(n, min){
+    const out = [];
+    for (let from = 0; ; from += SYNC_PAGE){
+      const {data, error, status} = await filt(sb.from(n).select('id,data'), min).order('id').range(from, from + SYNC_PAGE - 1);
+      if (error) throw fail(error, status);
+      out.push(...data); if (data.length < SYNC_PAGE) break;
+    }
+    return out;
+  }
+  async function syncTable(n){
+    const tr = tracked.get(n); if (!tr) return;
+    if (meta.full[n] && meta.win[n] != null && (tr.min == null || tr.min < meta.win[n])) delete meta.full[n];
+    const full = legacy || !meta.full[n] || refull.has(n), seen = full ? new Set() : null; let any = false;
+    if (full) fullRun.set(n, seen);
+    try {
+    /* where to continue: exactly after the last row seen, unless that row was changed within a few minutes of the last sync —
+       then a save that was still being written at that moment could carry a slightly earlier time, so that stretch is read again */
+    const cur = meta.cur[n], srv = meta.srv[n];
+    let pos = full || !cur ? {ts: null, id: null} : srv && Date.parse(srv) - Date.parse(cur.ts) > SYNC_OVERLAP ? {ts: cur.ts, id: cur.id} : {ts: new Date(Date.parse(srv || cur.ts) - SYNC_OVERLAP).toISOString(), id: ''}, last = null, now = null;
+    for (;;){
+      let page;
+      if (legacy){ page = await legacyAll(n, tr.min); }
+      else {
+        const {data, error, status} = await sb.rpc('sync_rows', {p_table: n, p_ts: pos.ts, p_id: pos.id, p_limit: SYNC_PAGE, p_min_date: full ? tr.min : null});
+        if (error){ if (missing(error, status)){ legacy = true; fullRun.delete(n); return await syncTable(n); } throw fail(error, status); }
+        page = (data && data.rows) || []; now = (data && data.now) || now;
+      }
+      for (const r of page){ serverRow(n, r.id, r.data); any = true; if (seen) seen.add(r.id); else saveQ.push([key(n, r.id), r.data]); }
+      if (page.length){ if (!legacy){ last = page[page.length - 1]; pos = {ts: last.u, id: last.id}; } if (!full) await saveNow(); }
+      if (legacy || page.length < SYNC_PAGE) break;
+    }
+    if (full){
+      for (const id of [...C(n).keys()]) if (!seen.has(id)){ const k = key(n, id); if (pend.has(k) && shadow.get(k) === undefined) continue; serverRow(n, id, undefined); }
+      await writeSnaps([n]); meta.win[n] = tr.min; refull.delete(n); if (!legacy) meta.full[n] = new Date().toISOString();
+    }
+    if (last) meta.cur[n] = {ts: last.u, id: last.id};
+    if (now) meta.srv[n] = now;
+    if (full) await saveMeta();   /* a table fetched whole is not fetched again if the page is closed before the others finish */
+    } finally { fullRun.delete(n); }
+    const first = !fresh.has(n); fresh.add(n); if (any || full) emit(n); else if (first) tell_(n);
+  }
+  /* ids that were deleted, or that someone may no longer be allowed to see: ask for them again, drop what does not come back */
+  async function recheck(by){
+    const more = new Map();
+    for (const [t, ids] of by){
+      const list = [...ids].filter(id => C(t).has(id) || shadow.has(key(t, id)));
+      for (let i = 0; i < list.length; i += 200){
+        const chunk = list.slice(i, i + 200), {data, error, status} = await sb.from(t).select('id,data').in('id', chunk);
+        if (error) throw fail(error, status);
+        const got = new Map((data || []).map(r => [r.id, r.data]));
+        for (const id of chunk){
+          if (got.has(id)){ serverRow(t, id, got.get(id)); saveSoon(t, id, got.get(id)); continue; }
+          serverRow(t, id, undefined); saveSoon(t, id, undefined);
+          if (t === 'stores') for (const rt of ['visits', 'orders', 'payments', 'moves']) if (tracked.has(rt)) for (const [rid, d] of C(rt)) if (d && d.store === id){ if (!more.has(rt)) more.set(rt, new Set()); more.get(rt).add(rid); }
+        }
+      }
+      if (list.length) emit(t);
+    }
+    if (more.size) await recheck(more);
+  }
+  async function pullGone(){
+    let from = Math.max(0, (meta.gone || 0) - 200), max = meta.gone || 0; const by = new Map();
+    for (;;){
+      const {data, error, status} = await sb.from('gone').select('seq,tbl,id').gt('seq', from).order('seq').limit(1000);
+      if (error) throw fail(error, status);
+      for (const g of data || []){ const q = Number(g.seq); if (q > max) max = q; from = q; if (tracked.has(g.tbl)){ if (!by.has(g.tbl)) by.set(g.tbl, new Set()); by.get(g.tbl).add(g.id); } }
+      if (!data || data.length < 1000) break;
+    }
+    await recheck(by); meta.gone = max;
+  }
+  const later = () => { if (st.timer) return; st.wait = Math.min(60000, st.wait ? st.wait * 2 : 5000); st.timer = setTimeout(() => { st.timer = 0; flush(); syncAll(); }, st.wait); };
+  async function syncAll(){
+    if (st.syncing){ st.again = true; return; }
+    st.syncing = true; tell(); let down = false, err = null;
+    try {
+      if (meta.gone == null && !legacy){
+        const {data, error, status} = await sb.from('gone').select('seq').order('seq', {ascending: false}).limit(1);
+        if (error){ if (missing(error, status)) legacy = true; else throw fail(error, status); } else meta.gone = data && data[0] ? Number(data[0].seq) : 0;
+      }
+      const names = [...tracked.keys()]; let i = 0;
+      const worker = async () => { while (i < names.length){ const n = names[i++];
+        try { await syncTable(n); }
+        catch (e) { err = e; if (e.code === 'unavailable') down = true; if (!known(n)) (subs.get(n) || []).forEach(s => { if (s.onErr && !s.errd){ s.errd = true; s.onErr(e); } }); } } };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      if (!err && !legacy) await pullGone();
+      /* many loose rows: fold them into the tables' texts, so the next opening stays quick */
+      if (!err && loose + saveQ.length > 1500){ await writeSnaps(names.filter(n => meta.full[n])); loose = 0; }
+      await saveMeta();
+    } catch (e) { err = e; if (e.code === 'unavailable') down = true; }
+    st.syncing = false;
+    if (err){ if (down) setNet(false); later(); } else { st.lastSync = Date.now(); st.wait = 0; setNet(true); }
+    tell();
+    if (st.again){ st.again = false; syncAll(); }
+  }
+
+  /* ---- the outbox ---- */
+  async function send(op){
+    try {
+      if (op.kind === 'photo'){
+        const b = await idbRun(idb, ['blobs'], 'readonly', tx => idbGet(tx.objectStore('blobs').get(op.id)));
+        if (!b) return {ok: true};
+        const {error} = await sb.storage.from('photos').upload(op.id, new Blob([b.buf], {type: b.type || 'image/jpeg'}), {contentType: b.type || 'image/jpeg', cacheControl:'31536000', upsert: false});
+        if (!error) return {ok: true};
+        const m = String(error.message || error), sc = Number(error.statusCode || error.status);
+        if (sc === 409 || /already exists|duplicate/i.test(m)) return {ok: true};
+        return netLike(m, sc > 0 ? sc : undefined) ? {retry: true, msg: m} : {msg: m, code:'photo'};
+      }
+      let r;
+      if (op.kind === 'set') r = await sb.from(op.t).upsert({id: op.id, data: op.d});
+      else if (op.kind === 'update'){ r = await sb.rpc('doc_update', {p_table: op.t, p_id: op.id, p_patch: op.d}); if (!r.error && !r.data) return {msg:'gone', code:'gone'}; }
+      else r = await sb.from(op.t).delete().eq('id', op.id);
+      if (!r.error) return {ok: true};
+      const x = fail(r.error, r.status);
+      return x.code === 'unavailable' ? {retry: true, msg: x.message, hard: typeof r.status === 'number' && r.status >= 500} : {msg: x.message, code: x.code};
+    } catch (e) { return {retry: true, msg: String((e && e.message) || e)}; }
+  }
+  async function acked(op){
+    const i = queue.indexOf(op); if (i >= 0) queue.splice(i, 1);
+    try { await idbRun(idb, ['out', 'blobs'], 'readwrite', tx => { tx.objectStore('out').delete(op.seq); if (op.kind === 'photo') tx.objectStore('blobs').delete(op.id); }); } catch (e) {}
+    if (op.kind !== 'photo'){ const k = key(op.t, op.id), b = fold(shadow.get(k), op); shadow.set(k, b); saveSoon(op.t, op.id, b); disarm(op); recompute(op.t, op.id); emit(op.t); }
+  }
+  async function refused(op, r){
+    if (op.kind === 'photo'){
+      /* the picture cannot be stored: the record that points at it is still sent, without the picture */
+      const i = queue.indexOf(op); if (i >= 0) queue.splice(i, 1);
+      const fix = queue.filter(o => !o.err && o.kind === 'set' && o.d && o.d.photo === op.id);
+      for (const o of fix) o.d = Object.assign({}, o.d, {photo: null});
+      try { await idbRun(idb, ['out', 'blobs'], 'readwrite', tx => { tx.objectStore('out').delete(op.seq); tx.objectStore('blobs').delete(op.id); for (const o of fix) tx.objectStore('out').put(o); }); } catch (e) {}
+      for (const o of fix){ recompute(o.t, o.id); emit(o.t); }
+      if (refusedCb) refusedCb(op, r); return;
+    }
+    op.err = r.msg || 'refused'; op.code = r.code || '';
+    const hit = [op];
+    if (op.g) for (const o of queue) if (o !== op && !o.err && o.g === op.g && o.seq > op.seq){ o.err = 'group'; o.code = 'group'; hit.push(o); }
+    try { await idbRun(idb, ['out'], 'readwrite', tx => { for (const o of hit) tx.objectStore('out').put(o); }); } catch (e) {}
+    for (const o of hit){ disarm(o); if (o.kind !== 'photo'){ recompute(o.t, o.id); emit(o.t); } }
+    if (refusedCb) refusedCb(op, r);
+  }
+  async function flushRun(){
+    for (;;){
+      const op = queue.find(o => !o.err); if (!op) return true;
+      let still = true; try { still = !!(await idbRun(idb, ['out'], 'readonly', tx => idbGet(tx.objectStore('out').get(op.seq)))); } catch (e) {}
+      if (!still){ const i = queue.indexOf(op); if (i >= 0) queue.splice(i, 1); disarm(op); if (op.kind !== 'photo'){ recompute(op.t, op.id); emit(op.t); } continue; }   // another tab sent it
+      const r = await send(op);
+      if (r.ok){ await acked(op); st.wait = 0; setNet(true); tell(); continue; }
+      /* a save the server itself keeps failing on (not the network) must not hold up everything behind it for ever */
+      if (r.retry && r.hard && (op.hard = (op.hard || 0) + 1) >= 8){ await refused(op, {msg: r.msg, code:'server'}); tell(); continue; }
+      if (r.retry){ op.tries = (op.tries || 0) + 1; if (!r.hard && !/JWT/i.test(r.msg || '')) setNet(false); return false; }
+      await refused(op, r); tell();
+    }
+  }
+  async function flush(){
+    if (st.busy) return; st.busy = true; tell();
+    let ok = true;
+    /* one tab sends at a time; a tab that has to wait tries again shortly */
+    try { ok = (navigator.locks && navigator.locks.request) ? await navigator.locks.request('dt-out-' + me.id, {ifAvailable: true}, l => l ? flushRun() : false) : await flushRun(); } catch (e) { ok = false; }
+    st.busy = false; tell(); if (!ok) later();
+  }
+  /* a save: kept on the phone first (that is when the caller is told it worked), shown at once, sent in the background */
+  async function put(kind, t, id, d){
+    const op = {kind, t, id, d, at: Date.now(), g: OPG || null};
+    try { op.seq = await idbRun(idb, ['out'], 'readwrite', tx => idbGet(tx.objectStore('out').add(op)), true); }
+    catch (e) {
+      /* the phone's own storage is full or broken: send straight away, as the direct mode does */
+      const r = await send(op);
+      if (r.ok){ serverRow(t, id, fold(C(t).get(id), op)); emit(t); return; }
+      const x = new Error(r.msg || ''); x.code = r.retry ? 'unavailable' : (r.code || 'unknown'); throw x;
+    }
+    arm(op); queue.push(op); recompute(t, id); emit(t); tell(); flush();
+  }
+  const assets = {upload: async blob => {
+    const ext = /png/.test(blob.type || '') ? 'png' : /webp/.test(blob.type || '') ? 'webp' : 'jpg';
+    const path = me.id + '/' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : newId() + Math.random().toString(36).slice(2)) + '.' + ext;
+    try {
+      const buf = blob.arrayBuffer ? await blob.arrayBuffer() : await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsArrayBuffer(blob); });
+      const op = {kind:'photo', t:'photos', id: path, at: Date.now(), g: OPG || null};
+      op.seq = await idbRun(idb, ['out', 'blobs'], 'readwrite', tx => { tx.objectStore('blobs').put({buf, type: blob.type || 'image/jpeg'}, path); return idbGet(tx.objectStore('out').add(op)); }, true);
+      queue.push(op); urls.set(path, URL.createObjectURL(blob)); tell(); flush();
+    } catch (e) {
+      const {error} = await sb.storage.from('photos').upload(path, blob, {contentType: blob.type || 'image/jpeg', cacheControl:'31536000', upsert: false});
+      if (error) throw error;
+    }
+    return {id: path};
+  }};
+
+  const docRef = (n, id) => ({
+    id, path: n + '/' + id,
+    get: async () => {
+      try { const {data, error, status} = await sb.from(n).select('id,data').eq('id', id).maybeSingle(); if (error) throw fail(error, status); serverRow(n, id, data ? data.data : undefined); if (tracked.has(n)) saveSoon(n, id, data ? data.data : undefined); }
+      catch (e) { if (!(e.code === 'unavailable' && known(n))) throw e; }
+      return dsnap(n, id);
+    },
+    set: v => put('set', n, id, plain(v)), update: v => put('update', n, id, plain(v)), delete: () => put('delete', n, id, null),
+    onSnapshot: (f, onErr) => { const k = key(n, id); if (!dsubs.has(k)) dsubs.set(k, []); dsubs.get(k).push(f); track(n, []);
+      if (known(n)) Promise.resolve().then(() => f(dsnap(n, id)));
+      return () => { const l = dsubs.get(k) || []; const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }; }
+  });
+  const query = (n, fs) => ({
+    where: (f, op, v) => query(n, fs.concat([[f, op, v]])),
+    get: async () => {
+      try {
+        let q = sb.from(n).select('id,data'); for (const [f, op, v] of fs) q = op === '==' ? q.eq('data->>' + f, String(v)) : op === '>=' ? q.gte('data->>' + f, v) : op === '<=' ? q.lte('data->>' + f, v) : q;
+        const {data, error, status} = await q.order('id').range(0, 4999); if (error) throw fail(error, status);
+        for (const r of data) serverRow(n, r.id, r.data);
+        const docs = data.map(r => dsnap(n, r.id)); return {docs, size: docs.length, empty: !docs.length, metadata: {fromCache: false}};
+      } catch (e) { if (e.code === 'unavailable' && known(n)) return qsnap(n, fs); throw e; }
+    },
+    onSnapshot: (f, onErr) => listen(n, fs, f, onErr),
+    doc: id => docRef(n, id || newId())
+  });
+
+  /* ---- live changes; after the connection was down (phone asleep, network change) only the changes are fetched ---- */
+  let wasDown = false, goneT = 0; const goneQ = new Map();
+  sb.channel('ditui-db').on('postgres_changes', {event:'*', schema:'public'}, p => {
+    const n = p.table;
+    if (n === 'gone'){ const g = p.new; if (p.eventType === 'INSERT' && g && tracked.has(g.tbl)){ if (!goneQ.has(g.tbl)) goneQ.set(g.tbl, new Set()); goneQ.get(g.tbl).add(g.id);
+      clearTimeout(goneT); goneT = setTimeout(() => { const by = new Map(goneQ); goneQ.clear(); recheck(by).catch(() => {}); }, 400); } return; }
+    if (n === 'profiles'){ if (p.new && p.new.id === me.id && ((p.new.role && p.new.role !== me.role) || p.new.active === false)) location.reload(); return; }
+    const tr = tracked.get(n); if (!tr) return;
+    const rid = p.eventType === 'DELETE' ? (p.old && p.old.id) : (p.new && p.new.id); if (rid != null && fullRun.has(n)) fullRun.get(n).add(rid);
+    if (p.eventType === 'DELETE'){ if (rid != null){ serverRow(n, rid, undefined); saveSoon(n, rid, undefined); } }
+    else if (rid != null && (!tr.min || !p.new.data || p.new.data.date == null || p.new.data.date >= tr.min)){ serverRow(n, rid, p.new.data); saveSoon(n, rid, p.new.data); }
+    emit(n);
+  }).subscribe(s => {
+    if (s === 'SUBSCRIBED'){ if (wasDown){ wasDown = false; flush(); syncAll(); } }
+    else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') wasDown = true;
+  });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden){ hiddenAt = Date.now(); saveNow(); } else if (hiddenAt && Date.now() - hiddenAt > 60000){ flush(); syncAll(); } });
+  window.addEventListener('online', () => { st.wait = 0; flush(); syncAll(); });
+  window.addEventListener('offline', () => setNet(false));
+  window.addEventListener('pagehide', () => { saveNow(); });
+  setTimeout(() => { started = true; flush(); syncAll(); }, 0);
+
+  return {
+    collection: n => query(n, []), doc: p => { const i = p.lastIndexOf('/'); return docRef(p.slice(0, i), p.slice(i + 1)); }, refresh: syncAll,
+    assets, kv, localUrl: id => urls.get(id) || null,
+    state: () => ({net: st.net, busy: st.busy || st.syncing, pending: queue.filter(o => !o.err).length, failed: queue.filter(o => o.err).length, lastSync: st.lastSync}),
+    outbox: () => queue.map(o => ({seq: o.seq, kind: o.kind, t: o.t, id: o.id, d: o.d, at: o.at, err: o.err || null, code: o.code || null})),
+    isPending: (t, id) => pend.has(key(t, id)),
+    onState: f => { watchers.add(f); }, onRefused: f => { refusedCb = f; },
+    flush: () => { st.wait = 0; clearTimeout(st.timer); st.timer = 0; flush(); syncAll(); },
+    /* a refused save: give it up, or try it again (with whatever followed it in the same action) */
+    drop: async seq => { const op = queue.find(o => o.seq === seq); if (!op) return; queue.splice(queue.indexOf(op), 1); if (!op.err){ disarm(op); if (op.kind !== 'photo'){ recompute(op.t, op.id); emit(op.t); } }
+      try { await idbRun(idb, ['out', 'blobs'], 'readwrite', tx => { tx.objectStore('out').delete(seq); if (op.kind === 'photo') tx.objectStore('blobs').delete(op.id); }); } catch (e) {} tell(); },
+    retry: async seq => { const op = queue.find(o => o.seq === seq); if (!op || !op.err) return; const again = queue.filter(o => o === op || (op.g && o.g === op.g && o.err === 'group'));
+      for (const o of again){ o.err = null; o.code = null; arm(o); if (o.kind !== 'photo'){ recompute(o.t, o.id); emit(o.t); } }
+      try { await idbRun(idb, ['out'], 'readwrite', tx => { for (const o of again) tx.objectStore('out').put(o); }); } catch (e) {} tell(); flush(); },
+    /* forget the copy on the phone (signing out, or "download again"); what was not sent yet is kept */
+    wipe: async () => { clearTimeout(saveT); saveQ = []; try { await idbRun(idb, ['snap', 'rows', 'kv'], 'readwrite', tx => { tx.objectStore('snap').clear(); tx.objectStore('rows').clear(); tx.objectStore('kv').clear(); }); } catch (e) {} }
+  };
+}
+
+/* ---- what the person sees of all this ---- */
+const syncState = () => db && db.state ? db.state() : null;
+const pendPill = (tb, id) => db && db.isPending && db.isPending(tb, id) ? h('span', {class:'pill warn pend'}, t('w_wait')) : null;
+const refuseText = o => o.code === 'group' ? t('w_out_group') : /too_late/.test(o.err || '') ? t('e_too_late') : /locked/.test(o.err || '') ? t('e_locked') : o.code === 'gone' ? t('e_gone') : o.code === 'invalid_argument' ? t('e_perm') : String(o.err || '');
+function opLabel(o){
+  const d = o.d || {}, row = o.kind === 'set' ? d : (S.all && S.all[o.t] || S.c[o.t] || []).find(x => x.id === o.id) || {};
+  const what = o.kind === 'delete' ? t('ok_del') : o.kind === 'update' && d.void ? t('ok_void') : o.kind === 'update' && d.dep ? t('ok_dep') : o.t === 'moves' ? t('ok_' + (['in', 'sold', 'back'].includes(row.kind) ? row.kind : 'in')) : D['ok_' + o.t] ? t('ok_' + o.t) : t('ok_other');
+  const sid = o.t === 'stores' ? o.id : row.store, st = sid ? storeOf(sid) : null;
+  return [what, st ? st.name : (o.t === 'stores' && d.name) || null].filter(Boolean).join(' · ');
+}
+function syncChip(short){
+  const s = syncState(); if (!s || (s.net && !s.pending && !s.failed)) return null;
+  const txt = s.failed ? t('w_failed', s.failed) : s.pending ? t('w_pending', s.pending) : t('w_off_short'), n = s.failed || s.pending;
+  return h('button', {class:'chip-sync' + (s.failed ? ' crit' : ''), id: short ? 'sync-chip' : 'sync-chip-side', type:'button', 'aria-label': txt, title: txt, onclick: outboxSheet}, icon(s.failed ? 'alert' : 'up'), h('span', null, short ? (n ? String(n) : t('w_off_short')) : txt));
+}
+function outboxSheet(){
+  openSheet(t('w_out_title'), body => {
+    const draw = () => {
+      const s = syncState() || {}, list = db && db.outbox ? db.outbox() : [];
+      fill(body,
+        h('p', {class:'small muted'}, t('w_out_d')),
+        !s.net ? h('div', {class:'banner info', id:'ob-off'}, h('span', null, t('w_offline'))) : null,
+        list.length ? h('div', {class:'list', id:'ob-list'}, list.map(o => h('div', {class:'item'},
+          h('div', {class:'stack grow'}, h('span', {class:'t'}, opLabel(o)), h('span', {class:'s'}, fmtShort(ymd(new Date(o.at))) + ' ' + fmtTime(new Date(o.at).toISOString())),
+            o.err ? h('span', {class:'s', style:'color:var(--crit)'}, t('w_out_err', refuseText(o))) : null,
+            o.err ? h('div', {class:'row'}, o.code !== 'group' ? h('button', {class:'btn sm', type:'button', onclick: () => db.retry(o.seq)}, t('w_out_retry')) : null,
+              h('button', {class:'btn sm ghost danger', type:'button', onclick: () => confirmSheet(t('w_out_drop'), t('w_out_drop_q'), t('w_out_drop'), async () => { await db.drop(o.seq); outboxSheet(); })}, t('w_out_drop'))) : null),
+          o.err ? null : h('span', {class:'pill ' + (s.busy && s.net ? 'acc' : 'warn')}, s.busy && s.net ? t('w_out_sending') : t('w_out_waiting'))))) : h('p', {id:'ob-none'}, t('w_out_none')),
+        s.lastSync ? h('p', {class:'small muted'}, t('w_synced_at', fmtTime(new Date(s.lastSync).toISOString()))) : null,
+        h('button', {class:'btn pri block', id:'ob-now', type:'button', onclick: () => db.flush()}, icon('up'), t('w_out_now')));
+    };
+    S.sheetLive = draw; draw();
+  });
+}
 /* ================= web version: data, people and photos on Supabase =================
    Only used by the web build (WEB set); the Claude team version and the share version never call it.
    Every collection is a table {id, data jsonb}; row-level security decides what each person sees
@@ -3032,7 +3849,7 @@ Object.assign(D, {
   w_acct:['账号','Tài khoản'], w_phone:['登录手机号','SĐT đăng nhập'], w_role_now:['角色','Vai trò'], w_pw:['修改密码','Đổi mật khẩu'], w_out:['退出登录','Đăng xuất'],
   w_out_q:['退出以后要重新输入手机号和密码。','Đăng xuất rồi phải nhập lại số điện thoại và mật khẩu.'],
   w_pw1:['新密码（至少 6 位）','Mật khẩu mới (ít nhất 6 ký tự)'], w_pw2:['再输一遍','Nhập lại'], w_pw_ok:['密码已修改','Đã đổi mật khẩu'],
-  w_short:['密码至少 6 位','Mật khẩu ít nhất 6 ký tự'], w_diff:['两次输入的不一样','Hai lần nhập không giống nhau'],
+  w_short:['密码至少 6 位','Mật khẩu ít nhất 6 ký tự'], w_weak:['这个密码太常见，容易被猜到，换一个','Mật khẩu này quá phổ biến, dễ bị đoán; hãy chọn mật khẩu khác'], w_diff:['两次输入的不一样','Hai lần nhập không giống nhau'],
   w_users:['账号管理','Quản lý tài khoản'], w_users_d:['开账号、重置密码、停用离职的人','Mở tài khoản, đặt lại mật khẩu, khóa người đã nghỉ'],
   w_new:['新建账号','Tạo tài khoản'], w_name:['姓名','Họ tên'], w_role:['角色','Vai trò'], w_area:['负责区域（可不填）','Khu vực phụ trách (không bắt buộc)'],
   r_rep:['地推','Thị trường'], r_mgr:['主管','Quản lý'], r_admin:['管理员','Quản trị'],
@@ -3051,7 +3868,7 @@ Object.assign(D, {
 const WROLES = ['rep', 'mgr', 'admin'];
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
 /* address of an uploaded photo: the web version keeps them in Supabase Storage, the Claude team version in the page's own store */
-const blobSrc = id => WEB ? WEB.url + '/storage/v1/object/public/photos/' + String(id).split('/').map(encodeURIComponent).join('/') : '/_blob/' + encodeURIComponent(id);
+const blobSrc = id => WEB ? (db && db.localUrl && db.localUrl(id)) || WEB.url + '/storage/v1/object/public/photos/' + String(id).split('/').map(encodeURIComponent).join('/') : '/_blob/' + encodeURIComponent(id);
 const WTABLES = new Set(['stores','visits','tasks','orders','payments','moves','asks','progress','lessons','qa','meta','handovers']);
 
 function webDb(sb){
@@ -3143,10 +3960,52 @@ function webAssets(sb, uid){
 }
 /* everyone in the team, so managers can assign people who have no records yet */
 async function webPeople(sb){
-  const {data} = await sb.from('profiles').select('id,name,role,active');
-  for (const p of data || []){ S.names[p.id] = p.name; if (p.active) S.extra[p.id] = 1; else delete S.extra[p.id]; }
-  S.people = data || [];
-  render();
+  const use = data => { for (const p of data || []){ S.names[p.id] = p.name; if (p.active) S.extra[p.id] = 1; else delete S.extra[p.id]; } S.people = data || []; V++; render(); };
+  /* the list from last time first (it is what an opening without signal has), then the current one */
+  if (!S.people && db && db.kv){ const c = await db.kv.get('people'); if (c && !S.people) use(c); }
+  let r = null; try { r = await sb.from('profiles').select('id,name,role,active'); } catch (e) {}
+  if (r && !r.error && r.data){ use(r.data); if (db && db.kv) db.kv.set('people', r.data); }
+  else if (!S.people) use([]);
+}
+/* opened without signal from what the phone remembered: once the server answers, make sure the account is still allowed in */
+async function webVerify(sb){
+  for (;;){
+    await sleep(15000);
+    let r = null; try { r = await sb.rpc('my_profile'); } catch (e) {}
+    if (!r || r.error) continue;
+    if (!r.data || !r.data.active || r.data.role !== S.me.role){ if (!r.data || !r.data.active){ try { localStorage.removeItem('dt.web.boot'); if (db && db.wipe) await db.wipe(); } catch (e) {} } location.reload(); }
+    return;
+  }
+}
+function webRefused(op, r){
+  if (op.kind === 'photo') return toast(t('e_photo'), 'crit');
+  toast(t('w_refused', refuseText({err: r.msg, code: r.code})), 'crit'); render();
+}
+/* ---- a newer version of the page: checked when the app is opened or comes back to the front, and every half hour ---- */
+Object.assign(D, {w_newver:['有新版本。点“更新”换成新版（已经填好没保存的内容请先保存）。','Có phiên bản mới. Bấm “Cập nhật” để dùng bản mới (nội dung đang nhập dở hãy lưu trước).'], w_update:['更新','Cập nhật'], w_ver:['版本 {0}','Phiên bản {0}']});
+let verAt = 0;
+async function checkVersion(){
+  if (!BUILD || Date.now() - verAt < 60000) return; verAt = Date.now();
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return;
+    const j = await r.json(); if (j && j.v && j.v !== BUILD && S.newVer !== j.v){ S.newVer = j.v; render(); }
+    if (j) shellWorker(j.sw !== 0);
+  } catch (e) {}
+}
+/* the small worker that lets the page open without signal (web-src/sw.js); version.json can switch it off for everyone */
+let swDone = null;
+function shellWorker(on){
+  if (swDone === on || !('serviceWorker' in navigator)) return; swDone = on;
+  try {
+    if (on) navigator.serviceWorker.register('sw.js').catch(() => {});
+    else { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('dt-shell-')).forEach(k => caches.delete(k))).catch(() => {}); }
+  } catch (e) {}
+}
+function applyUpdate(){ const v = S.newVer || String(Date.now()); try { location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash); } catch (e) { location.reload(); } }
+function versionWatch(){
+  setTimeout(checkVersion, 2500); setInterval(checkVersion, 30 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+  window.addEventListener('online', checkVersion);
 }
 const roleName = r => t('r_' + (WROLES.includes(r) ? r : 'rep'));
 const wErr = e => { const m = String((e && e.message) || ''); const k = ['phone_taken', 'bad_phone', 'no_name', 'self', 'not_admin'].find(x => m.includes(x)); return k ? t('e_' + k) : errMsg(e); };
@@ -3160,12 +4019,17 @@ function pwSheet(){
       if (p1.value !== p2.value) return toast(t('w_diff'), 'crit');
       btn.disabled = true;
       const {error} = await BOOT.sb.auth.updateUser({password: p1.value});
-      if (error){ btn.disabled = false; return toast(error.message || t('e_net'), 'crit'); }
+      if (error){ btn.disabled = false; return toast(error.code === 'weak_password' || /weak|easy to guess|pwned|different/i.test(error.message || '') ? t('w_weak') : error.status === 0 || /fetch|network|Failed/i.test(error.message || '') ? t('e_net') : (error.message || t('e_net')), 'crit'); }
       toast(t('w_pw_ok'), 'good'); closeSheet();
     }}, field(t('w_pw1'), p1), field(t('w_pw2'), p2), btn));
   });
 }
-async function signOut(){ try { await BOOT.sb.auth.signOut(); } catch (e) {} location.reload(); }
+async function signOut(){
+  try { localStorage.removeItem('dt.web.boot'); if (db && db.wipe) await db.wipe(); } catch (e) {}
+  try { await BOOT.sb.auth.signOut(); } catch (e) {}
+  try { localStorage.removeItem('dt.web.auth'); } catch (e) {}   /* without signal the server cannot be told; the phone forgets the sign-in anyway */
+  location.reload();
+}
 const loginMsg = (phone, pw) => '地推工作台 / Đội thị trường tor.tow\n网址 / Link: ' + location.origin + location.pathname + '\n手机号 / Số điện thoại: ' + phone + '\n初始密码 / Mật khẩu ban đầu: ' + pw + '\n第一次登录要改密码 / Lần đầu đăng nhập phải đổi mật khẩu.';
 function usersSheet(){
   const ui = {list: null, made: null, batch: false, out: ''};
@@ -3228,7 +4092,9 @@ function webMeCard(){
     h('div', {class:'row'}, h('span', {class:'grow'}, t('w_role_now')), h('span', {class:'pill'}, roleName(S.me.role))),
     S.me.role === 'admin' ? h('button', {class:'btn block', type:'button', id:'w-users', onclick: usersSheet}, icon('user'), t('w_users')) : null,
     h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'w-pw', onclick: pwSheet}, icon('lock'), t('w_pw')),
-      h('button', {class:'btn grow', type:'button', id:'w-out', onclick: () => confirmSheet(t('w_out'), t('w_out_q'), t('w_out'), signOut)}, t('w_out'))));
+      h('button', {class:'btn grow', type:'button', id:'w-out', onclick: () => { const st = syncState(), n = st ? st.pending + st.failed : 0; confirmSheet(t('w_out'), (n ? t('w_out_keep', n) + ' ' : '') + t('w_out_q'), t('w_out'), signOut); }}, t('w_out'))),
+    db && db.wipe ? h('div', {class:'row'}, h('span', {class:'small muted grow', id:'w-sync'}, statusText() + (BUILD ? ' · ' + t('w_ver', BUILD) : '')),
+      h('button', {class:'btn sm ghost', type:'button', id:'w-resync', onclick: () => confirmSheet(t('w_resync'), t('w_resync_q'), t('w_resync'), async () => { await db.wipe(); location.reload(); })}, t('w_resync'))) : null);
 }
 
 /* ================= onboarding training ================= */
@@ -3614,17 +4480,25 @@ function vMTraining(){
 }
 
 /* ================= start ================= */
-const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining};
+const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth};
 (function init(){
   if (WEB){
     /* web version: BOOT (src/w-boot.js) has signed the person in; the database is the team's Supabase project */
     const P = BOOT.profile, sb = BOOT.sb;
     S.web = true;
     S.me = {id: P.id, name: P.name || '', isOwner: P.role === 'admin', canEdit: P.role === 'mgr' || P.role === 'admin', canWrite: true, role: P.role};
-    userApi = webUser(sb, P); assets = webAssets(sb, P.id); sample = null; db = webDb(sb);
+    userApi = webUser(sb, P); sample = null;
     S.userDone = true;
     const r0 = hashRoute(); if (r0) S.route = r0; else if (isMgr() && window.innerWidth >= 900) S.route = 'm-board';
-    paint(); subscribe(); webPeople(sb);
+    paint();
+    /* a copy of the data on the phone plus an outbox (w-sync.js) when the browser allows it, otherwise straight to the server */
+    webDb2(sb, {id: P.id, role: P.role}).catch(() => null).then(d2 => {
+      db = d2 || webDb(sb); assets = d2 ? d2.assets : webAssets(sb, P.id);
+      if (d2){ d2.onState(render); d2.onRefused(webRefused); }
+      subscribe(); webPeople(sb); versionWatch(); if (BOOT.offline) webVerify(sb);
+      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, dupMap};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
+      render();
+    });
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
     return;
   }

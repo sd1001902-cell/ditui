@@ -1,1 +1,1 @@
-web build 2026-12-06 00:26 v14 + factory brochure in Vietnamese (12 pages + PDF) (supabase ditui)
+web build 2026-12-06 02:01 v14 + local copy and outbox, update notice, voiding and change trail, month-end, duplicate check (supabase ditui, migration 004) {"v":"4d8104e977","sw":1}
