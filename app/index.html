@@ -423,7 +423,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4a2d5ed1c7';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '2dbf528068';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -1211,15 +1211,17 @@ const thumbBtn = x => h('button', {class:'tbtn', type:'button', 'aria-label': t(
 /* ---- the salon's front door (boss, 12/7: "门店那里，必须要有门店的正门照片") ----
    Web version. A photo of the entrance, stamped like a check-in photo, kept on the salon itself (door = the stored picture,
    doorAt, doorBy, doorGps, doorWm, doorShot). A rep cannot add a salon without one; a salon that has none yet asks for it at
-   the next check-in by someone who may edit it; it can be taken again from the salon's page. Taken at the door with a good
-   fix, it also gives a salon without coordinates its position. */
+   the next check-in by someone who may edit it; it can be replaced from the salon's page. It may be taken on the spot or
+   picked from the phone's album (boss, 12/7: "他们之前就拍过了"), so the file box does not force the camera. Only a picture
+   taken just now says where the phone is standing: that one carries the position and, with a good fix, gives a salon without
+   coordinates its position; an older picture carries its capture time and no position. */
 Object.assign(D, {
-  door:['正门照片','Ảnh mặt tiền'], door_none:['这家店还没有正门照片。到店时在门口拍一张。','Tiệm này chưa có ảnh mặt tiền. Khi đến tiệm hãy chụp một tấm ở cửa.'], door_missing:['缺正门照片','Thiếu ảnh mặt tiền'],
-  door_take:['拍正门照片','Chụp ảnh mặt tiền'], door_retake:['重拍正门照片','Chụp lại ảnh mặt tiền'], door_saved:['正门照片已保存','Đã lưu ảnh mặt tiền'], door_saved_loc:['正门照片已保存，门店位置也补上了','Đã lưu ảnh mặt tiền và bổ sung vị trí tiệm'],
-  door_hint_need:['必拍。站在店门口，拍到招牌和门面。照片自动加上时间、店名和你的名字。','Bắt buộc. Đứng trước cửa tiệm, chụp thấy biển hiệu và mặt tiền. Ảnh tự động đóng dấu thời gian, tên tiệm và tên bạn.'],
-  door_hint:['站在店门口，拍到招牌和门面。不在店里可以先不拍，门店会标“缺正门照片”。','Đứng trước cửa tiệm, chụp thấy biển hiệu và mặt tiền. Chưa ở tiệm thì có thể chụp sau; tiệm sẽ được đánh dấu “Thiếu ảnh mặt tiền”.'],
-  door_need:['先拍一张门店的正门照片','Hãy chụp ảnh mặt tiền của tiệm trước'], door_need_visit:['这家店还没有正门照片，打卡前先在门口拍一张','Tiệm này chưa có ảnh mặt tiền, hãy chụp một tấm ở cửa trước khi check-in'],
-  door_fail:['照片没存上，再试一次','Chưa lưu được ảnh, hãy thử lại'], door_by:['{0} · {1} 拍','{0} · {1} chụp'], door_todo:['缺正门照片的门店','Tiệm thiếu ảnh mặt tiền']
+  door:['正门照片','Ảnh mặt tiền'], door_none:['这家店还没有正门照片。到店时拍一张，或从相册里选以前拍的。','Tiệm này chưa có ảnh mặt tiền. Hãy chụp khi đến tiệm, hoặc chọn ảnh đã chụp trước đó trong thư viện.'], door_missing:['缺正门照片','Thiếu ảnh mặt tiền'],
+  door_take:['添加正门照片','Thêm ảnh mặt tiền'], door_retake:['换一张正门照片','Đổi ảnh mặt tiền'], door_saved:['正门照片已保存','Đã lưu ảnh mặt tiền'], door_saved_loc:['正门照片已保存，门店位置也补上了','Đã lưu ảnh mặt tiền và bổ sung vị trí tiệm'],
+  door_hint_need:['必填。在店门口现拍，或从相册里选以前拍的；要看得到招牌和门面。照片自动加上时间、店名和你的名字。','Bắt buộc. Chụp ngay trước cửa tiệm, hoặc chọn ảnh đã chụp trong thư viện; phải thấy biển hiệu và mặt tiền. Ảnh tự động đóng dấu thời gian, tên tiệm và tên bạn.'],
+  door_hint:['在店门口现拍，或从相册里选以前拍的；要看得到招牌和门面。现在没有可以先不加，门店会标“缺正门照片”。','Chụp ngay trước cửa tiệm, hoặc chọn ảnh đã chụp trong thư viện; phải thấy biển hiệu và mặt tiền. Chưa có thì có thể thêm sau; tiệm sẽ được đánh dấu “Thiếu ảnh mặt tiền”.'],
+  door_need:['先加一张门店的正门照片（现拍或从相册选）','Hãy thêm ảnh mặt tiền của tiệm trước (chụp ngay hoặc chọn trong thư viện)'], door_need_visit:['这家店还没有正门照片，打卡前先加一张（现拍或从相册选）','Tiệm này chưa có ảnh mặt tiền, hãy thêm một tấm trước khi check-in (chụp ngay hoặc chọn trong thư viện)'],
+  door_fail:['照片没存上，再试一次','Chưa lưu được ảnh, hãy thử lại'], door_by:['{0} · {1} 加','{0} · {1} thêm'], door_todo:['缺正门照片的门店','Tiệm thiếu ảnh mặt tiền']
 });
 Object.assign(ICONS, {camera:'M4 8h3l1.5-2.5h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'});
 const doorOn = () => !!WEB && !!assets;
@@ -1228,10 +1230,11 @@ const doorMay = s => !!s && canWrite() && (can('stores') || s.owner === myId());
 const doorPill = s => doorOn() && s && !hasDoor(s) ? h('span', {class:'pill warn door-miss'}, t('door_missing')) : null;
 const doorView = s => ({photo: s.door, store: s.id, date: s.doorAt ? ymd(new Date(s.doorAt)) : '', at: s.doorAt, by: s.doorBy, gps: s.doorGps || null, wm: s.doorWm, shot: s.doorShot || null, shotAt: s.doorShotAt || null});
 async function doorStamp(file, name, addr){
-  const [shotAt, gps] = await Promise.all([exifTime(file), getPos(6000)]), at = new Date(), old = !!shotAt && Math.abs(Date.now() - shotAt.getTime()) > LIVE_MIN * 60000;
+  const shotAt = await exifTime(file), at = new Date(), live = !!shotAt && Math.abs(Date.now() - shotAt.getTime()) <= LIVE_MIN * 60000, old = !!shotAt && !live;
+  const gps = live ? await getPos(6000) : null;   /* an album picture was taken somewhere else, at some other time */
   const out = await stampPhoto(file, [{t: pad(at.getHours()) + ':' + pad(at.getMinutes()) + '  ' + ymd(at), big: true}, {t: t('door') + (name ? ' · ' + name : '')}, {t: addr || ''},
     gps ? {t: t('wm_gps', gps.lat.toFixed(6) + ', ' + gps.lng.toFixed(6), gps.acc)} : null, old ? {t: t('wm_shot', fmtStamp(shotAt)), warn: true} : null, {t: nameOf(myId()) + ' · ' + t('app')}], 1280, 0.8);
-  return {blob: out.blob, at, gps, wm: out.ok, shot: shotAt ? (old ? 'old' : 'live') : null, shotAt};
+  return {blob: out.blob, at, gps, wm: out.ok, shot: shotAt ? (live ? 'live' : 'old') : null, shotAt};
 }
 /* stores the stamped picture and returns the fields for the salon (null when the picture could not be stored) */
 async function doorSave(o){
@@ -1243,7 +1246,7 @@ const doorXY = (s, o) => (!s || !hasXY(s)) && o.gps && o.gps.acc <= 50 ? {lat: +
 function doorField(id, nameFn, addrFn, need){
   let shot = null, cur = null;
   const preview = h('div', {class:'stack', id: id + '-preview'});
-  const input = h('input', {id, type:'file', accept:'image/*', capture:'environment', onchange: async e => {
+  const input = h('input', {id, type:'file', accept:'image/*', onchange: async e => {
     const file = e.target.files && e.target.files[0] || null; cur = file; shot = null; preview.replaceChildren(); if (!file) return;
     preview.append(h('span', {class:'small muted'}, t('wm_wait')));
     const o = await doorStamp(file, nameFn(), addrFn()); if (cur !== file) return;
@@ -1253,7 +1256,7 @@ function doorField(id, nameFn, addrFn, need){
 }
 /* from the salon's page: take it (again) and save it at once */
 function doorPick(s, back){
-  const input = h('input', {id:'s-door-file', type:'file', accept:'image/*', capture:'environment', hidden: true, onchange: async e => {
+  const input = h('input', {id:'s-door-file', type:'file', accept:'image/*', hidden: true, onchange: async e => {
     const file = e.target.files && e.target.files[0] || null; if (!file) return;
     toast(t('wm_wait'));
     const o = await doorStamp(file, s.name, [s.addr, s.district].filter(Boolean).join(' · ')), fields = await doorSave(o);
