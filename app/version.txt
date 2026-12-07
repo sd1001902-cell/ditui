@@ -1,1 +1,1 @@
-web build 2026-12-07 15:05 v14 + people correct their own name, administrators correct anyone's name and area (supabase ditui, migration 006) {"v":"0443e12760","sw":1}
+web build 2026-12-07 17:23 v14 + AI through the Edge Function "ai" (grading, coach, drafting, translation; off until a manager switches it on) (supabase ditui, migration 007) {"v":"8baa23ed80","sw":1}
