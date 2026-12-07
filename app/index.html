@@ -93,6 +93,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
   .tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px max(10px,calc(env(safe-area-inset-bottom,0px) + 6px));overflow-x:auto}
   .tabs .nav-btn{flex:1 0 auto;min-width:48px;min-height:52px;width:auto;flex-direction:column;justify-content:center;gap:3px;font-size:11.5px;padding:7px 4px;color:var(--muted);text-align:center;white-space:nowrap}
   .tabs .nav-btn svg.ic{width:22px;height:22px}
+  .tabs.many .nav-btn{min-width:0;padding:7px 1px;font-size:11px}
   .tabs .nav-btn:hover{background:transparent;color:var(--ink)}
   .tabs .nav-btn[aria-current="page"]{background:transparent;color:var(--accent-ink)}
   .view{padding:18px 16px 36px;gap:18px}
@@ -421,7 +422,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'c062219489';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '0595a110bb';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -813,8 +814,8 @@ const NAVIC = {today:'route', stores:'shop', kit:'kit', orders:'receipt', traini
 const S = {
   route:'today', loaded:false, offline:false, slow:false, userDone:false,
   me:{id:null, name:'', isOwner:false, canEdit:false, canWrite:null},
-  c:{stores:[], visits:[], tasks:[], orders:[], payments:[], lessons:[], qa:[], progress:[], handovers:[], moves:[], asks:[], reports:[]},
-  all:{visits:[], orders:[], payments:[], moves:[]},   /* the same four lists with voided entries still in them (S.c leaves those out) */
+  c:{stores:[], visits:[], tasks:[], orders:[], payments:[], lessons:[], qa:[], progress:[], handovers:[], moves:[], asks:[], reports:[], stock:[]},
+  all:{visits:[], orders:[], payments:[], moves:[], stock:[]},   /* the same four lists with voided entries still in them (S.c leaves those out) */
   demo:null, names:{}, extra:{}, after:[], sheetLive:null,
   ui:{q:'', stage:'all', mine:true, otab:'orders', period:'week', taskDate:today(), repDate:today(), fstage:null, ttab:'progress',
       mq:'', mstage:'all', mowner:'all', motab:'orders', mview:'list', mapMetric:'active', mapView:'city', mapSel:null}
@@ -957,6 +958,7 @@ function subscribe(){
     orders: col('orders'), payments: col('payments'), lessons: col('lessons'), qa: col('qa'), progress: col('progress'), handovers: col('handovers'), moves: col('moves'), asks: col('asks')
   };
   if (S.web) defs.reports = col('reports').where('date', '>=', cut);   /* AI daily reports (web version only, src/c-daily.js) */
+  if (S.web) defs.stock = col('stock');                                /* warehouse and what each person holds (web version only, src/c-stock.js) */
   const all = Object.keys(defs), pending = new Set(all), seen = new Set();
   const timer = setTimeout(() => { if (pending.size){ S.slow = true; S.loaded = true; render(); } }, 10000);
   const settle = n => { pending.delete(n); if (!pending.size){ clearTimeout(timer); S.slow = false; S.loaded = true; } };
@@ -1049,7 +1051,7 @@ function paintChrome(){
     h('nav', {class:'side-nav', 'aria-label': t('app')}, items.map(r => navBtn(r))),
     h('div', {class:'side-foot'}, langSwitch(), syncChip() || h('div', {class:'status'}, statusText())));
   fill($('#mtop'), h('span', {class:'mtop-title'}, t('app')), syncChip(true), showMgr() ? modeSwitch(mgr) : null, langSwitch(true));
-  $('#tabs').replaceChildren(...items.map(r => navBtn(r, true)));
+  $('#tabs').replaceChildren(...items.map(r => navBtn(r, true))); $('#tabs').classList.toggle('many', items.length > 7);
 }
 let raf = 0;
 function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
@@ -1353,14 +1355,14 @@ function stockSheet(storeId, kind){
     const sumEl = h('p', {class:'small'}), note = inputEl('sq-note', ''), tick = h('input', {type:'checkbox', id:'sq-testers', checked: true});
     const left = sh => q[sh] == null ? (sk.on[sh] || 0) : q[sh];
     const calc = () => {
-      if (kind !== 'count'){ sumEl.textContent = t('st_total', qsum(q)); return; }
+      g.reset(); if (kind !== 'count'){ sumEl.textContent = t('st_total', qsum(q)); return; }
       let n = 0, amt = 0, gross = 0; list.forEach(o => { const d = (sk.on[o.s] || 0) - left(o.s); if (d > 0){ n += d; amt += d * o.p.price * RATE; gross += d * o.p.price; } }); sumEl.textContent = t('st_calc', n, vnd(amt), vnd(gross - Math.round(amt)));
     };
     const fill = n => { list.forEach(o => { q[o.s] = n; el[o.s].value = n ? String(n) : ''; }); calc(); };
     const fillPar = () => { list.forEach(o => { const n = Math.max(0, (sk.par[o.s] || 0) - (sk.on[o.s] || 0)); q[o.s] = n; el[o.s].value = n ? String(n) : ''; }); calc(); };
     const copySlip = async () => { const lines = [t('slip_title', storeName(storeId), batch, fmtDay(today()))]; CATALOG.forEach(p => { const parts = p.shades.filter(sh => (q[sh] || 0) > 0).map(sh => shn(sh) + ' ×' + q[sh]); if (parts.length) lines.push((lang === 'zh' ? p.zh : p.vi) + ': ' + parts.join(', ')); }); lines.push(t('st_total', qsum(q)));
       try { await navigator.clipboard.writeText(lines.join('\n')); toast(t('copied'), 'good'); } catch (e) { toast(t('copy_fail'), 'crit'); } };
-    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), g = amtGuard(btn);
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault();
       const at = new Date(), base = {store: storeId, by: myId(), date: ymd(at), at: at.toISOString(), note: note.value.trim()}, items = {};
@@ -1371,6 +1373,7 @@ function stockSheet(storeId, kind){
         for (const o of list){ const n = q[o.s] || 0; if (kind === 'back' && n > (sk.on[o.s] || 0)) return toast(t('st_over', o.s), 'crit'); if (n > 0) items[o.s] = n; }
         if (!qsum(items)) return toast(t('st_need'), 'crit');
       }
+      if (kind === 'in' && !g.pass(JSON.stringify([items, tick.checked]), stockShort(items, tick.checked))) return;
       btn.disabled = true;
       const id = newId(), move = Object.assign({}, base, {kind: kind === 'count' ? 'sold' : kind, items});
       if (kind === 'in'){ move.testers = tick.checked ? Object.keys(items).length : 0; move.batch = batch; }
@@ -1393,7 +1396,7 @@ function stockSheet(storeId, kind){
         h('div', {class:'row'}, mine.map(o => { el[o.s] = h('input', {id:'sq-' + o.s, type:'text', inputmode:'numeric', autocomplete:'off', placeholder: kind === 'count' ? String(sk.on[o.s] || 0) : '0', oninput: e => { q[o.s] = e.target.value.trim() === '' ? (kind === 'count' ? null : 0) : digits(e.target.value); calc(); }});
           return h('label', {class:'shade'}, h('b', {title: SHN[o.s] || ''}, SHN[o.s] || o.s), h('span', null, o.s + (kind === 'in' ? (batch > 1 ? ' · ' + t('st_onl', sk.on[o.s] || 0) : '') : ' · ' + t('st_had', sk.on[o.s] || 0))), el[o.s]); }))) : null; }),
       kind === 'in' ? h('label', {class:'check small'}, tick, t('st_testers')) : null,
-      sumEl, field(t('note'), note), btn));
+      sumEl, g.box, field(t('note'), note), btn));
     calc(); if (kind === 'in' && batch > 1) fillPar();
   }, true);
 }
@@ -1549,6 +1552,7 @@ function vToday(){
   return [
     h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, fmtDay(d)), h('h1', null, S.me.name ? t('hi', S.me.name) : t('hi0'))), h('button', {class:'btn', id:'kb-open', type:'button', onclick: () => kbSheet()}, icon('book'), t('kb'))),
     nt ? h('div', {class:'banner info', id:'notice'}, icon('alert'), h('span', null, tx(nt))) : null,
+    stockWaitCard(),
     statsRow(stat(t('k_visits'), visits.length + (mine.length ? ' / ' + Math.max(mine.length, visits.length) : ''), mine.length ? t('done_of', doneN, mine.length) : null), stat(t('k_orders'), vndShort(ord)), stat(t('k_paid'), vndShort(pay))),
     sec(t('today_route'), h('button', {class:'btn sm', type:'button', onclick: () => visitSheet()}, icon('plus'), t('adhoc')),
       mine.length ? h('ol', {class:'route'}, stops) : empty(t('no_tasks'))),
@@ -1625,6 +1629,7 @@ function vMe(){
     sec(t('my_month'), null, statsRow(stat(t('k_visits'), String(visits)), stat(t('k_new'), String(opened)),
       stat(t('k_orders'), vndShort(sum(S.c.orders.filter(o => o.by === me && o.date >= ms && o.status !== 'cancel'), 'amount'))), stat(t('k_paid'), vndShort(sum(S.c.payments.filter(p => p.by === me && p.date >= ms), 'amount'))))),
     commCard(),
+    myStockCard(),
     WEB ? sec(t('w_acct'), null, webMeCard()) : null,
     sec(t('settings'), null, h('div', {class:'card'},
       S.standalone ? h('div', {class:'f'}, h('label', {for:'my-name'}, t('my_name')), inputEl('my-name', S.me.name, {placeholder: t('name_ph'), maxlength:'30', autocomplete:'off', oninput: e => { S.me.name = e.target.value.trim(); LS.set('dt.name', S.me.name); }, onchange: () => render()})) : null,
@@ -3590,6 +3595,215 @@ function teamDailyCard(d){
       return h(r ? 'button' : 'div', Object.assign({class:'item'}, r ? {type:'button', onclick: () => read(r)} : {}), h('span', {class:'t grow'}, p.name || '—'), h('span', {class:'pill ' + (r ? 'good' : '')}, r ? t('dr_done') + ' ' + fmtTime(r.at) : t('dr_not'))); })
       .concat(others.map(r => h('button', {class:'item', type:'button', onclick: () => read(r)}, h('span', {class:'t grow'}, nameOf(r.by)), h('span', {class:'pill good'}, t('dr_done') + ' ' + fmtTime(r.at)))))) : null);
 }
+/* ================= stock (boss, 12/7: "要能看到员工领取了多少产品，然后铺下去以后，店铺的库存情况";
+   "领货我们有助理阿玲来录；总数阿玲来管；试用装也算数量") =================
+   Goods go factory -> company warehouse -> a person -> a salon -> sold. The last two steps were already recorded by the reps
+   (moves: in / sold / back). This adds the first two, recorded by whoever keeps the stock (a manager account):
+   collection 'stock' (web version: table stock, migration 009), kinds
+     recv  arrives at the warehouse          out  handed to a person (who), who then taps "received"
+     ret   handed back by a person (who)     adj  correction after a stocktake, warehouse (no who) or a person; + or -
+   each with items {shade: n} and tst {shade: n} (testers are counted too, as their own pile).
+   Nothing is edited: a wrong entry is voided by a manager and recorded again. What everyone holds is worked out here. */
+Object.assign(D, {
+  'nav_m-stock':['库存','Tồn kho'], 'tab_m-stock':['库存','Kho'],
+  kc_hint:['货从工厂到仓库、发给员工、铺进门店、卖出去，每一步有多少。入库、发货、收回、盘点由管库存的同事在这里录；铺货和对账还是业务员在门店里录。','Hàng từ nhà máy về kho, giao cho nhân viên, đặt vào tiệm rồi bán ra: mỗi bước còn bao nhiêu. Nhập kho, giao hàng, thu lại, kiểm kê do người giữ kho ghi tại đây; giao cho tiệm và đối soát vẫn do nhân viên ghi ở trang tiệm.'],
+  kc_recv:['入库','Nhập kho'], kc_out:['发给员工','Giao cho nhân viên'], kc_ret:['员工退回','Nhân viên trả lại'], kc_adj:['盘点','Kiểm kê'],
+  kc_wh:['仓库','Kho công ty'], kc_ppl:['员工手上','Nhân viên giữ'], kc_shop:['门店里','Tại tiệm'], kc_sold:['已卖出','Đã bán'],
+  kc_unit:['正装','Hàng bán'], kc_tst:['试用装','Hàng thử'], kc_tst_n:['试用装 {0}','Hàng thử {0}'], kc_both:['正装 {0} 支 · 试用装 {1} 支','Hàng bán {0} cây · hàng thử {1} cây'],
+  kc_t_shade:['按色号','Theo mã màu'], kc_t_ppl:['员工','Nhân viên'], kc_t_shop:['门店','Tiệm'], kc_t_log:['记录','Lịch sử'],
+  kc_c_shade:['色号','Mã màu'], kc_total:['合计','Tổng'], kc_given:['已给门店','Đã đưa tiệm'], kc_c_store:['门店','Tiệm'], kc_c_owner:['负责人','Phụ trách'], kc_c_on:['在店','Tại tiệm'], kc_c_last:['最近铺货','Giao gần nhất'], kc_c_lastsold:['最近对账','Đối soát gần nhất'],
+  kc_neg:['账面为负','Sổ bị âm'], kc_neg_d:['有红色的负数：说明铺出去的比发给他的多，或者有一步没录。先核对发货记录，实在对不上再用“盘点”改成实际数。','Có số âm màu đỏ: hàng đã giao cho tiệm nhiều hơn số đã giao cho nhân viên, hoặc thiếu một bước chưa ghi. Hãy kiểm tra lại các lần giao hàng; không khớp được thì dùng “Kiểm kê” để sửa về số thực tế.'],
+  kc_wait:['{0} 批未确认','{0} đợt chưa xác nhận'], kc_waiting:['等对方确认','Chờ xác nhận'], kc_acked:['已确认收到','Đã xác nhận nhận hàng'], kc_ack:['确认收到','Xác nhận đã nhận'], kc_ack_at:['{0} 确认收到','Xác nhận lúc {0}'],
+  kc_no_ppl:['还没有给任何人发过货。点上面的“发给员工”。','Chưa giao hàng cho ai. Bấm “Giao cho nhân viên” ở trên.'], kc_no_shop:['门店里还没有货。','Chưa có hàng tại tiệm nào.'], kc_no_log:['还没有库存记录。先点“入库”，把仓库现在有的货录进来。','Chưa có ghi chép kho nào. Hãy bấm “Nhập kho” để ghi số hàng hiện có trong kho.'],
+  kc_who:['发给谁','Giao cho ai'], kc_who_ret:['谁退回','Ai trả lại'], kc_who_adj:['盘谁的货','Kiểm kê của ai'], kc_pick:['请选人','Hãy chọn người'], kc_need:['请至少填一个数量','Hãy nhập ít nhất một số lượng'],
+  kc_fill:['每个色号','Mỗi mã màu'], kc_fill_go:['填上','Điền'], kc_book:['账面 {0}','sổ {0}'],
+  kc_adj_hint:['每个色号填实际点到的数量；和账面一样的不用填。保存后账面就改成实际数，差多少会留在记录里。','Nhập số thực đếm được của từng mã màu; mã nào khớp sổ thì bỏ trống. Lưu xong sổ sẽ theo số thực, phần chênh lệch được ghi lại.'],
+  kc_adj_sum:['正装 {0} · 试用装 {1}','Hàng bán {0} · hàng thử {1}'], kc_same:['和账面一样，没有要改的','Khớp với sổ, không có gì cần sửa'],
+  kc_over_wh:['仓库账面不够：{0}。如果确实发了，再点一次保存；仓库会显示成负数，之后要补录入库或盘点。','Sổ kho không đủ: {0}. Nếu đúng là đã giao thì bấm lưu lần nữa; kho sẽ hiện số âm, sau đó cần ghi bổ sung nhập kho hoặc kiểm kê.'],
+  kc_over_p:['他手上的账面没有这么多：{0}。如果确实退了，再点一次保存。','Sổ của người này không có nhiều như vậy: {0}. Nếu đúng là đã trả thì bấm lưu lần nữa.'],
+  kc_over_one:['{0} 账面 {1}、这次 {2}','{0} sổ {1}, lần này {2}'],
+  kc_short:['你手上的货账面不够：{0}。先确认管库存的同事有没有把领货录进来。如果确实铺了，再点一次保存。','Số hàng bạn đang giữ theo sổ không đủ: {0}. Hãy hỏi người giữ kho đã ghi lần nhận hàng của bạn chưa. Nếu đúng là đã giao thì bấm lưu lần nữa.'],
+  kc_mine:['我的库存','Hàng tôi đang giữ'], kc_detail:['看明细','Xem chi tiết'], kc_mine_none:['还没有人给你发过货。领货后由管库存的同事录入，你在这里确认收到。','Chưa ai giao hàng cho bạn. Khi nhận hàng, người giữ kho sẽ ghi lại và bạn xác nhận tại đây.'],
+  kc_in_wait:['有货等你确认收到','Có hàng chờ bạn xác nhận'], kc_in_wait_d:['{0} {1} 发给你：{2}。点一下数，对了就确认；不对先别点，找对方改。','{0} {1} giao cho bạn: {2}. Hãy đếm lại, đúng thì xác nhận; sai thì chưa bấm, báo người giao sửa.'],
+  kc_by:['{0} 录','{0} ghi'], kc_of:['{0} 的库存','Hàng {0} đang giữ'], kc_hist:['发货和退回记录','Lịch sử giao và trả'], kc_void:['作废','Hủy'], kc_voided:['已作废','Đã hủy'],
+  kc_void_d:['作废后这条不再计入库存，但会留在记录里。录错了就作废，再重新录一条。','Sau khi hủy, dòng này không còn tính vào tồn kho nhưng vẫn nằm trong lịch sử. Ghi sai thì hủy rồi ghi lại.'],
+  kc_empty:['都是 0','Đều bằng 0']
+});
+Object.assign(ICONS, {box:'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8'});
+if (WEB){ MGR.splice(MGR.indexOf('m-report'), 0, 'm-stock'); NAVIC['m-stock'] = 'box'; }
+
+/* what the books say everyone holds, per shade: units and testers */
+let _skV = -1, _sk = null;
+function STK(){
+  if (_skV === V && _sk) return _sk;
+  const wh = {}, tw = {}, ppl = new Map(), shop = {}, shopT = {}, sold = {};
+  const P = id => { let p = ppl.get(id); if (!p){ p = {id, on:{}, tst:{}, wait:[], n: 0}; ppl.set(id, p); } return p; };
+  const add = (o, m, sign) => { for (const sh in m || {}) o[sh] = (o[sh] || 0) + sign * (Number(m[sh]) || 0); };
+  for (const x of S.c.stock || []){
+    if (x.kind === 'recv'){ add(wh, x.items, 1); add(tw, x.tst, 1); }
+    else if (x.kind === 'out' && x.who){ add(wh, x.items, -1); add(tw, x.tst, -1); const p = P(x.who); p.n++; add(p.on, x.items, 1); add(p.tst, x.tst, 1); if (!x.ack) p.wait.push(x); }
+    else if (x.kind === 'ret' && x.who){ add(wh, x.items, 1); add(tw, x.tst, 1); const p = P(x.who); p.n++; add(p.on, x.items, -1); add(p.tst, x.tst, -1); }
+    else if (x.kind === 'adj'){ if (x.who){ const p = P(x.who); p.n++; add(p.on, x.items, 1); add(p.tst, x.tst, 1); } else { add(wh, x.items, 1); add(tw, x.tst, 1); } }
+  }
+  /* what the reps recorded at the salons: a delivery leaves the hands of whoever recorded it, a return comes back to them;
+     a delivery "with testers" hands over one tester of each shade in it */
+  for (const m of S.c.moves){
+    if (m.kind === 'in'){ const p = P(m.by); add(p.on, m.items, -1); add(shop, m.items, 1); if (m.testers > 0) for (const sh in m.items || {}){ p.tst[sh] = (p.tst[sh] || 0) - 1; shopT[sh] = (shopT[sh] || 0) + 1; } }
+    else if (m.kind === 'back'){ add(P(m.by).on, m.items, 1); add(shop, m.items, -1); }
+    else if (m.kind === 'sold'){ add(shop, m.items, -1); add(sold, m.items, 1); }
+  }
+  _sk = {wh, tw, ppl, shop, shopT, sold}; _skV = V; return _sk;
+}
+const kcNeg = o => Object.keys(o || {}).some(sh => o[sh] < 0);
+const kcQty = x => { const a = qsum(x.items), b = qsum(x.tst), sg = n => x.kind === 'adj' && n > 0 ? '+' + n : String(n); return [x.items && Object.keys(x.items).length ? t('kc_unit') + ' ' + sg(a) : null, x.tst && Object.keys(x.tst).length ? t('kc_tst') + ' ' + sg(b) : null].filter(Boolean).join(' · '); };
+const kcLines = x => [x.items && Object.keys(x.items).length ? t('kc_unit') + ': ' + itemsTxt(x.items) : null, x.tst && Object.keys(x.tst).length ? t('kc_tst') + ': ' + itemsTxt(x.tst) : null].filter(Boolean).join(lang === 'zh' ? '；' : '; ');
+const kcNum = v => h('td', {class:'n' + (v < 0 ? ' crit-text' : '')}, v ? String(v) : '·');
+/* a rep about to deliver more than the books say they hold (only once somebody has started handing them goods) */
+function stockShort(items, withTesters){
+  if (!S.web || !(S.c.stock || []).some(x => x.who === myId())) return '';
+  const p = STK().ppl.get(myId()) || {on:{}, tst:{}}, bad = [];
+  for (const sh in items){ const have = p.on[sh] || 0; if (items[sh] > have) bad.push(t('kc_over_one', sh, have, items[sh])); else if (withTesters && (p.tst[sh] || 0) < 1) bad.push(t('kc_over_one', sh + ' ' + t('kc_tst'), p.tst[sh] || 0, 1)); }
+  return bad.length ? t('kc_short', bad.slice(0, 4).join(lang === 'zh' ? '；' : '; ') + (bad.length > 4 ? ' …' : '')) : '';
+}
+async function stockAck(x, btn){ if (btn) btn.disabled = true; const ok = await W(col('stock').doc(x.id).update({ack: {by: myId(), at: new Date().toISOString()}}), t('kc_acked')); if (!ok && btn) btn.disabled = false; return ok; }
+function stockVoid(x, back){
+  openSheet(t('void_title'), body => {
+    const why = inputEl('void-why', '', {placeholder: t('void_why_ph'), autocomplete:'off', maxlength:'120'}), btn = h('button', {class:'btn pri block danger', id:'void-go', type:'submit'}, t('void_go'));
+    body.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault(); const reason = why.value.trim(); if (reason.length < 2) return toast(t('void_need'), 'crit');
+      btn.disabled = true;
+      if (!(await W(col('stock').doc(x.id).update({void: {at: new Date().toISOString(), by: myId(), why: reason}})))){ btn.disabled = false; return; }
+      toast(t('void_ok'), 'good'); if (back) back(); else closeSheet();
+    }}, h('p', {class:'small muted'}, t('kc_void_d')),
+      h('div', {class:'card', style:'background:var(--sunken)'}, h('strong', null, t('kc_' + x.kind) + (x.who ? ' · ' + nameOf(x.who) : '')), h('span', {class:'small'}, fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + t('kc_by', nameOf(x.by))), h('span', {class:'small'}, kcLines(x))),
+      field(t('void_why'), why), btn));
+  });
+}
+/* one entry in a list; `back` reopens the sheet it is shown in after a void */
+function stockItem(x, back){
+  const mine = x.who === myId(), right = [];
+  if (x.void) right.push(h('span', {class:'pill'}, t('kc_voided')));
+  else {
+    if (x.kind === 'out') right.push(x.ack ? h('span', {class:'pill good'}, t('kc_acked')) : mine ? h('button', {class:'btn sm pri', type:'button', 'data-ack': x.id, onclick: async e => { if (await stockAck(x, e.currentTarget) && back) back(); }}, t('kc_ack')) : h('span', {class:'pill warn'}, t('kc_waiting')));
+    if (isMgr() && canWrite()) right.push(h('button', {class:'btn sm ghost danger', type:'button', 'data-void': x.id, onclick: () => stockVoid(x, back)}, t('kc_void')));
+  }
+  return h('div', {class:'item', 'data-stock': x.id, style: x.void ? 'opacity:.6' : null}, h('div', {class:'stack grow'},
+    h('span', {class:'t'}, t('kc_' + x.kind) + (x.who ? ' · ' + nameOf(x.who) : x.kind === 'adj' ? ' · ' + t('kc_wh') : '') + ' · ' + kcQty(x)),
+    h('span', {class:'s'}, fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + t('kc_by', nameOf(x.by)) + (x.ack ? ' · ' + t('kc_ack_at', fmtShort(ymd(new Date(x.ack.at))) + ' ' + fmtTime(x.ack.at)) : '')),
+    h('span', {class:'s'}, kcLines(x)), x.note ? h('span', {class:'s'}, x.note) : null,
+    x.void ? h('span', {class:'s'}, t('void_by', x.void.why || '—', nameOf(x.void.by), fmtShort(ymd(new Date(x.void.at))))) : null), h('div', {class:'end'}, right));
+}
+const kcTable = (rows, cols, id) => {   /* rows: per shade; cols: [[label, map], ...]; shades with nothing anywhere are left out */
+  const use = SHADES.filter(o => cols.some(c => c[1][o.s]));
+  return use.length ? tblOf([[t('kc_c_shade')]].concat(cols.map(c => [c[0], 1])), use.map(o => h('tr', null, h('td', null, shn(o.s)), cols.map(c => kcNum(c[1][o.s] || 0))))
+    .concat([h('tr', {class:'total'}, h('td', null, h('strong', null, t('kc_total'))), cols.map(c => h('td', {class:'n' + (qsum(c[1]) < 0 ? ' crit-text' : '')}, h('strong', null, String(qsum(c[1]))))))]), id) : empty(t('kc_empty'));
+};
+/* one person's goods: what they hold per shade, and what was handed to and taken from them */
+function stockPerson(uid){
+  const build = body => {
+    const k = STK(), p = k.ppl.get(uid) || {on:{}, tst:{}, wait:[]}, me = uid === myId(), list = (S.all.stock || []).filter(x => x.who === uid).sort((a, b) => String(a.at) < String(b.at) ? 1 : -1), again = () => stockPerson(uid);
+    body.replaceChildren(
+      h('p', {class:'small', id:'kc-p-sum'}, t('kc_both', qsum(p.on), qsum(p.tst))),
+      kcNeg(p.on) || kcNeg(p.tst) ? h('div', {class:'banner', id:'kc-p-neg'}, icon('alert'), h('span', null, t('kc_neg_d'))) : null,
+      kcTable(null, [[t('kc_unit'), p.on], [t('kc_tst'), p.tst]], 'kc-p-table'),
+      isMgr() && canWrite() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', id:'kc-p-out', onclick: () => stockForm('out', uid)}, icon('plus'), t('kc_out')), h('button', {class:'btn sm', type:'button', id:'kc-p-ret', onclick: () => stockForm('ret', uid)}, t('kc_ret')), h('button', {class:'btn sm', type:'button', id:'kc-p-adj', onclick: () => stockForm('adj', uid)}, t('kc_adj'))) : null,
+      h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_hist')), list.length ? h('div', {class:'list', id:'kc-p-list'}, list.slice(0, 100).map(x => stockItem(x, again))) : h('p', {class:'small muted'}, me ? t('kc_mine_none') : '—')));
+  };
+  openSheet(uid === myId() ? t('kc_mine') : t('kc_of', nameOf(uid)), build, true);
+}
+/* recording an entry. who: preselected person (out / ret / adj); adj without who starts at the warehouse */
+function stockForm(kind, who){
+  const k = STK(), ppl = (S.people || []).filter(p => p.active).sort((a, b) => (a.role === 'rep' ? 0 : 1) - (b.role === 'rep' ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
+  openSheet(t('kc_' + kind) + (who && kind !== 'adj' ? ' · ' + nameOf(who) : ''), body => {
+    let holder = who || '', bucket = 'u', q = {u:{}, t:{}};
+    const adj = kind === 'adj', sumEl = h('p', {class:'small', id:'kc-sum'}), note = inputEl('kc-note', '', {maxlength:'200', autocomplete:'off'}), grid = h('div', {class:'stack', id:'kc-grid'}), fillN = h('input', {id:'kc-fill-n', type:'text', inputmode:'numeric', autocomplete:'off', placeholder:'0', style:'width:72px', 'aria-label': t('kc_fill')});
+    const btn = h('button', {class:'btn pri block', type:'submit', id:'kc-save'}, t('save')), g = amtGuard(btn), segBox = h('span', {id:'kc-bucket'});
+    /* the books to compare with: handing out is limited by the warehouse, handing back and a stocktake by the holder */
+    const book = b => { const p = holder ? k.ppl.get(holder) : null, whb = b === 'u' ? k.wh : k.tw; return kind === 'recv' ? {} : kind === 'out' ? whb : holder ? (p ? (b === 'u' ? p.on : p.tst) : {}) : (adj ? whb : {}); };
+    const delta = b => { const r = {}, bk = book(b); for (const sh in q[b]){ const v = q[b][sh]; if (v == null) continue; const d = adj ? v - (bk[sh] || 0) : v; if (d) r[sh] = d; } return r; };
+    const signed = o => { let up = 0, dn = 0; for (const sh in o){ if (o[sh] > 0) up += o[sh]; else dn -= o[sh]; } return up || dn ? [up ? '+' + up : null, dn ? '−' + dn : null].filter(Boolean).join(' / ') : '0'; };
+    const calc = () => { g.reset(); sumEl.textContent = adj ? t('kc_adj_sum', signed(delta('u')), signed(delta('t'))) : t('kc_both', qsum(delta('u')), qsum(delta('t'))); };
+    const draw = () => {
+      const bk = book(bucket);
+      fill(segBox, seg([['u', t('kc_unit')], ['t', t('kc_tst')]], bucket, v => { bucket = v; draw(); }, t('kc_unit')));
+      fill(grid, CATALOG.map(p => h('div', {class:'stack'}, h('strong', {class:'small'}, lang === 'zh' ? p.zh : p.vi), h('div', {class:'row'}, p.shades.map(sh => {
+        const cur = q[bucket][sh], inp = h('input', {id:'kq-' + sh, type:'text', inputmode:'numeric', autocomplete:'off', value: cur == null || (!adj && !cur) ? '' : String(cur), placeholder: adj ? String(bk[sh] || 0) : '0',
+          oninput: e => { const v = e.target.value.trim(); q[bucket][sh] = v === '' ? (adj ? null : 0) : digits(v); calc(); }});
+        return h('label', {class:'shade'}, h('b', {title: SHN[sh] || ''}, SHN[sh] || sh), h('span', null, sh + (kind === 'recv' ? '' : ' · ' + t('kc_book', bk[sh] || 0))), inp); })))));
+      calc();
+    };
+    const pick = kind === 'recv' ? null : selectEl('kc-who', (adj ? [['', t('kc_wh')]] : [['', t('kc_pick')]]).concat(ppl.map(p => [p.id, p.name || '—'])), holder, v => { holder = v; if (adj) q = {u:{}, t:{}}; draw(); }, {});
+    body.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault();
+      if ((kind === 'out' || kind === 'ret') && !holder) return toast(t('kc_pick'), 'crit');
+      const items = delta('u'), tst = delta('t');
+      if (!Object.keys(items).length && !Object.keys(tst).length) return toast(t(adj ? 'kc_same' : 'kc_need'), 'crit');
+      if (kind === 'out' || kind === 'ret'){
+        const bad = [], chk = (m, b, tag) => { const bk = book(b); for (const sh in m) if (m[sh] > (bk[sh] || 0)) bad.push(t('kc_over_one', sh + tag, bk[sh] || 0, m[sh])); };
+        chk(items, 'u', ''); chk(tst, 't', ' ' + t('kc_tst'));
+        if (!g.pass(JSON.stringify([holder, items, tst]), bad.length ? t(kind === 'out' ? 'kc_over_wh' : 'kc_over_p', bad.slice(0, 4).join(lang === 'zh' ? '；' : '; ') + (bad.length > 4 ? ' …' : '')) : '')) return;
+      }
+      btn.disabled = true;
+      const at = new Date(), row = clean({kind, who: holder || undefined, by: myId(), date: ymd(at), at: at.toISOString(), items: Object.keys(items).length ? items : undefined, tst: Object.keys(tst).length ? tst : undefined, note: note.value.trim() || undefined});
+      if (!(await W(col('stock').doc(newId()).set(row)))){ btn.disabled = false; return; }
+      toast(syncState() && !syncState().net ? t('w_queued') : t('saved'), 'good'); closeSheet();
+    }},
+      pick ? field(t(kind === 'out' ? 'kc_who' : kind === 'ret' ? 'kc_who_ret' : 'kc_who_adj'), pick) : null,
+      adj ? h('p', {class:'small muted'}, t('kc_adj_hint')) : null,
+      h('div', {class:'row'}, segBox,
+        adj ? null : h('span', {class:'row', style:'gap:6px'}, h('span', {class:'small muted'}, t('kc_fill')), fillN, h('button', {class:'btn sm', type:'button', id:'kc-fill', onclick: () => { const n = digits(fillN.value); SHADES.forEach(o => { q[bucket][o.s] = n; }); draw(); }}, t('kc_fill_go')))),
+      grid, sumEl, g.box, field(t('note'), note), btn));
+    draw();
+  }, true);
+}
+/* the rep's side: a notice on "today" while something waits to be confirmed, and the card on "me" */
+function stockWaitCard(){
+  if (!S.web) return null;
+  const p = STK().ppl.get(myId()); if (!p || !p.wait.length) return null;
+  return h('section', {class:'sec', id:'kc-wait'}, h('div', {class:'sec-head'}, h('h2', null, t('kc_in_wait'))),
+    h('div', {class:'list'}, p.wait.map(x => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t'}, kcQty(x)), h('span', {class:'s'}, t('kc_in_wait_d', fmtShort(x.date), nameOf(x.by), kcLines(x)))),
+      h('button', {class:'btn sm pri', type:'button', 'data-ack': x.id, onclick: e => stockAck(x, e.currentTarget)}, t('kc_ack'))))));
+}
+function myStockCard(){
+  if (!S.web) return null;
+  const p = STK().ppl.get(myId()), has = !!p && (p.n > 0 || Object.keys(p.on).length > 0);
+  return h('section', {class:'sec', id:'kc-mine'}, h('div', {class:'sec-head'}, h('h2', null, t('kc_mine')), has ? h('button', {class:'btn sm', type:'button', id:'kc-mine-open', onclick: () => stockPerson(myId())}, t('kc_detail')) : null),
+    has ? [statsRow(stat(t('kc_unit'), String(qsum(p.on)), kcNeg(p.on) ? t('kc_neg') : null, 'crit-text'), stat(t('kc_tst'), String(qsum(p.tst)), kcNeg(p.tst) ? t('kc_neg') : null, 'crit-text')),
+      p.wait.length ? h('p', {class:'small', id:'kc-mine-wait'}, h('span', {class:'pill warn'}, t('kc_wait', p.wait.length))) : null] : h('p', {class:'small muted'}, t('kc_mine_none')));
+}
+/* managers: the whole picture */
+function vStock(){
+  const ui = S.ui, tab = ui.kctab || (ui.kctab = 'shade'), k = STK(), on = {}, ts = {};
+  for (const p of k.ppl.values()){ for (const sh in p.on) on[sh] = (on[sh] || 0) + p.on[sh]; for (const sh in p.tst) ts[sh] = (ts[sh] || 0) + p.tst[sh]; }
+  const anyNeg = kcNeg(k.wh) || kcNeg(k.tw) || [...k.ppl.values()].some(p => kcNeg(p.on) || kcNeg(p.tst)), can = canWrite();
+  let body;
+  if (tab === 'shade'){
+    body = [h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_unit')), kcTable(null, [[t('kc_wh'), k.wh], [t('kc_ppl'), on], [t('kc_shop'), k.shop], [t('kc_sold'), k.sold]], 'kc-units')),
+      h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_tst')), kcTable(null, [[t('kc_wh'), k.tw], [t('kc_ppl'), ts], [t('kc_given'), k.shopT]], 'kc-testers'))];
+  } else if (tab === 'ppl'){
+    const ids = new Set([...k.ppl.keys()].filter(id => { const p = k.ppl.get(id); return p.n > 0 || qsum(p.on) || qsum(p.tst) || kcNeg(p.on); })); (S.people || []).filter(p => p.active && p.role === 'rep').forEach(p => ids.add(p.id));
+    const list = [...ids].map(id => ({id, name: nameOf(id), p: k.ppl.get(id) || {on:{}, tst:{}, wait:[]}})).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    body = list.length ? h('div', {class:'list', id:'kc-people'}, list.map(o => h('button', {class:'item', type:'button', 'data-person': o.id, onclick: () => stockPerson(o.id)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, o.name), h('span', {class:'s'}, t('kc_both', qsum(o.p.on), qsum(o.p.tst)))),
+      h('div', {class:'end'}, kcNeg(o.p.on) || kcNeg(o.p.tst) ? h('span', {class:'pill crit'}, t('kc_neg')) : null, o.p.wait.length ? h('span', {class:'pill warn'}, t('kc_wait', o.p.wait.length)) : null)))) : empty(t('kc_no_ppl'));
+  } else if (tab === 'shop'){
+    const ix = IX(), lastIn = {}; for (const m of S.c.moves) if (m.kind === 'in' && (!lastIn[m.store] || m.date > lastIn[m.store])) lastIn[m.store] = m.date;
+    const rows = [...ix.stock.entries()].map(([id, s]) => ({id, s, n: qsum(s.on)})).filter(o => o.n || o.s.sold).sort((a, b) => b.n - a.n);
+    body = rows.length ? tblOf([[t('kc_c_store')], [t('kc_c_owner')], [t('kc_c_on'), 1], [t('kc_sold'), 1], [t('kc_c_last')], [t('kc_c_lastsold')]], rows.slice(0, 500).map(o => { const s = storeOf(o.id);
+      return h('tr', null, h('td', null, s ? h('button', {class:'linkish', style:'font-size:14px', type:'button', onclick: () => storeSheet(o.id)}, s.name) : storeName(o.id)), h('td', null, s ? nameOf(s.owner) : '—'), kcNum(o.n), kcNum(o.s.sold), h('td', null, lastIn[o.id] ? fmtShort(lastIn[o.id]) : '—'), h('td', null, o.s.ls ? fmtShort(o.s.ls) : '—')); }), 'kc-shops') : empty(t('kc_no_shop'));
+  } else {
+    const list = (S.all.stock || []).slice().sort((a, b) => String(a.at) < String(b.at) ? 1 : -1);
+    body = list.length ? h('div', {class:'list', id:'kc-log'}, list.slice(0, 200).map(x => stockItem(x))) : empty(t('kc_no_log'));
+  }
+  return [
+    h('header', {class:'page-head'}, h('div', null, h('h1', null, t('nav_m-stock')), h('p', {class:'muted'}, t('kc_hint'))),
+      can ? h('div', {class:'row'}, h('button', {class:'btn', id:'kc-recv', type:'button', onclick: () => stockForm('recv')}, icon('plus'), t('kc_recv')), h('button', {class:'btn pri', id:'kc-out', type:'button', onclick: () => stockForm('out')}, t('kc_out')),
+        h('button', {class:'btn', id:'kc-ret', type:'button', onclick: () => stockForm('ret')}, t('kc_ret')), h('button', {class:'btn', id:'kc-adj', type:'button', onclick: () => stockForm('adj')}, t('kc_adj'))) : null),
+    statsRow(stat(t('kc_wh'), String(qsum(k.wh)), t('kc_tst_n', qsum(k.tw)), kcNeg(k.wh) || kcNeg(k.tw) ? 'crit-text' : ''), stat(t('kc_ppl'), String(qsum(on)), t('kc_tst_n', qsum(ts))), stat(t('kc_shop'), String(qsum(k.shop)), t('kc_tst_n', qsum(k.shopT))), stat(t('kc_sold'), String(qsum(k.sold)))),
+    anyNeg ? h('div', {class:'banner', id:'kc-neg'}, icon('alert'), h('span', null, t('kc_neg_d'))) : null,
+    seg([['shade', t('kc_t_shade')], ['ppl', t('kc_t_ppl')], ['shop', t('kc_t_shop')], ['log', t('kc_t_log')]], tab, v => { ui.kctab = v; render(); }, t('nav_m-stock')),
+    body
+  ];
+}
 /* ================= web version: a copy of the data on the phone, only changes fetched, and an outbox =================
    (2026-12-06) Used instead of the direct mode (webDb in w-app.js) whenever the browser can keep a database of its own (IndexedDB):
    - what was loaded stays on the phone, so the next opening shows it at once and then asks the server only for the rows changed
@@ -4058,7 +4272,7 @@ const WROLES = ['rep', 'mgr', 'admin'];
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
 /* address of an uploaded photo: the web version keeps them in Supabase Storage, the Claude team version in the page's own store */
 const blobSrc = id => WEB ? (db && db.localUrl && db.localUrl(id)) || WEB.url + '/storage/v1/object/public/photos/' + String(id).split('/').map(encodeURIComponent).join('/') : '/_blob/' + encodeURIComponent(id);
-const WTABLES = new Set(['stores','visits','tasks','orders','payments','moves','asks','progress','lessons','qa','meta','handovers','reports']);
+const WTABLES = new Set(['stores','visits','tasks','orders','payments','moves','asks','progress','lessons','qa','meta','handovers','reports','stock']);
 
 function webDb(sb){
   const cache = new Map(), subs = new Map(), dsubs = new Map(), loadedFs = new Map();
@@ -4991,7 +5205,7 @@ function vMTraining(){
 }
 
 /* ================= start ================= */
-const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth};
+const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth, 'm-stock': vStock};
 (function init(){
   if (WEB){
     /* web version: BOOT (src/w-boot.js) has signed the person in; the database is the team's Supabase project */
@@ -5007,7 +5221,7 @@ const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, train
       db = d2 || webDb(sb); assets = d2 ? d2.assets : webAssets(sb, P.id);
       if (d2){ d2.onState(() => { render(); devSoon(); }); d2.onRefused(webRefused); }
       subscribe(); webPeople(sb); versionWatch(); devWatch(); if (BOOT.offline) webVerify(sb);
-      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, dupMap, DEV, ENV, devBeat, devLoad, logClient, ai: () => sample, aiStatsLoad};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
+      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, STK, dupMap, DEV, ENV, devBeat, devLoad, logClient, ai: () => sample, aiStatsLoad};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
       render();
     });
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
