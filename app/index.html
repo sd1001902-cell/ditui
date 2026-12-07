@@ -338,6 +338,7 @@ tr.on td{background:var(--accent-soft)}
 .tbtn{padding:0;border:0;background:none;border-radius:8px;cursor:pointer;flex:none}
 .tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .photo-full{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
+.door-img{width:100%;height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
 
 /* sheets */
 .sheet-wrap{position:fixed;inset:0;background:rgba(6,18,20,.52);display:flex;align-items:flex-end;justify-content:center;z-index:50}
@@ -422,7 +423,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '908f7e4982';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4a2d5ed1c7';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -1207,6 +1208,61 @@ function photoSheet(x){
   });
 }
 const thumbBtn = x => h('button', {class:'tbtn', type:'button', 'aria-label': t('ph_view'), onclick: () => photoSheet(x)}, h('img', {class:'thumb', alt:'', loading:'lazy', src: photoSrc(x)}));
+/* ---- the salon's front door (boss, 12/7: "门店那里，必须要有门店的正门照片") ----
+   Web version. A photo of the entrance, stamped like a check-in photo, kept on the salon itself (door = the stored picture,
+   doorAt, doorBy, doorGps, doorWm, doorShot). A rep cannot add a salon without one; a salon that has none yet asks for it at
+   the next check-in by someone who may edit it; it can be taken again from the salon's page. Taken at the door with a good
+   fix, it also gives a salon without coordinates its position. */
+Object.assign(D, {
+  door:['正门照片','Ảnh mặt tiền'], door_none:['这家店还没有正门照片。到店时在门口拍一张。','Tiệm này chưa có ảnh mặt tiền. Khi đến tiệm hãy chụp một tấm ở cửa.'], door_missing:['缺正门照片','Thiếu ảnh mặt tiền'],
+  door_take:['拍正门照片','Chụp ảnh mặt tiền'], door_retake:['重拍正门照片','Chụp lại ảnh mặt tiền'], door_saved:['正门照片已保存','Đã lưu ảnh mặt tiền'], door_saved_loc:['正门照片已保存，门店位置也补上了','Đã lưu ảnh mặt tiền và bổ sung vị trí tiệm'],
+  door_hint_need:['必拍。站在店门口，拍到招牌和门面。照片自动加上时间、店名和你的名字。','Bắt buộc. Đứng trước cửa tiệm, chụp thấy biển hiệu và mặt tiền. Ảnh tự động đóng dấu thời gian, tên tiệm và tên bạn.'],
+  door_hint:['站在店门口，拍到招牌和门面。不在店里可以先不拍，门店会标“缺正门照片”。','Đứng trước cửa tiệm, chụp thấy biển hiệu và mặt tiền. Chưa ở tiệm thì có thể chụp sau; tiệm sẽ được đánh dấu “Thiếu ảnh mặt tiền”.'],
+  door_need:['先拍一张门店的正门照片','Hãy chụp ảnh mặt tiền của tiệm trước'], door_need_visit:['这家店还没有正门照片，打卡前先在门口拍一张','Tiệm này chưa có ảnh mặt tiền, hãy chụp một tấm ở cửa trước khi check-in'],
+  door_fail:['照片没存上，再试一次','Chưa lưu được ảnh, hãy thử lại'], door_by:['{0} · {1} 拍','{0} · {1} chụp'], door_todo:['缺正门照片的门店','Tiệm thiếu ảnh mặt tiền']
+});
+Object.assign(ICONS, {camera:'M4 8h3l1.5-2.5h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'});
+const doorOn = () => !!WEB && !!assets;
+const hasDoor = s => !!(s && s.door);
+const doorMay = s => !!s && canWrite() && (can('stores') || s.owner === myId());
+const doorPill = s => doorOn() && s && !hasDoor(s) ? h('span', {class:'pill warn door-miss'}, t('door_missing')) : null;
+const doorView = s => ({photo: s.door, store: s.id, date: s.doorAt ? ymd(new Date(s.doorAt)) : '', at: s.doorAt, by: s.doorBy, gps: s.doorGps || null, wm: s.doorWm, shot: s.doorShot || null, shotAt: s.doorShotAt || null});
+async function doorStamp(file, name, addr){
+  const [shotAt, gps] = await Promise.all([exifTime(file), getPos(6000)]), at = new Date(), old = !!shotAt && Math.abs(Date.now() - shotAt.getTime()) > LIVE_MIN * 60000;
+  const out = await stampPhoto(file, [{t: pad(at.getHours()) + ':' + pad(at.getMinutes()) + '  ' + ymd(at), big: true}, {t: t('door') + (name ? ' · ' + name : '')}, {t: addr || ''},
+    gps ? {t: t('wm_gps', gps.lat.toFixed(6) + ', ' + gps.lng.toFixed(6), gps.acc)} : null, old ? {t: t('wm_shot', fmtStamp(shotAt)), warn: true} : null, {t: nameOf(myId()) + ' · ' + t('app')}], 1280, 0.8);
+  return {blob: out.blob, at, gps, wm: out.ok, shot: shotAt ? (old ? 'old' : 'live') : null, shotAt};
+}
+/* stores the stamped picture and returns the fields for the salon (null when the picture could not be stored) */
+async function doorSave(o){
+  let up = null; try { up = await assets.upload(o.blob); } catch (e) {}
+  return up && up.id ? {door: up.id, doorAt: o.at.toISOString(), doorBy: myId(), doorGps: o.gps || null, doorWm: o.wm, doorShot: o.shot, doorShotAt: o.shotAt ? o.shotAt.toISOString() : null} : null;
+}
+const doorXY = (s, o) => (!s || !hasXY(s)) && o.gps && o.gps.acc <= 50 ? {lat: +(+o.gps.lat).toFixed(6), lng: +(+o.gps.lng).toFixed(6)} : null;
+/* a field for a form: the picture is stamped as soon as it is taken and kept until the form is saved */
+function doorField(id, nameFn, addrFn, need){
+  let shot = null, cur = null;
+  const preview = h('div', {class:'stack', id: id + '-preview'});
+  const input = h('input', {id, type:'file', accept:'image/*', capture:'environment', onchange: async e => {
+    const file = e.target.files && e.target.files[0] || null; cur = file; shot = null; preview.replaceChildren(); if (!file) return;
+    preview.append(h('span', {class:'small muted'}, t('wm_wait')));
+    const o = await doorStamp(file, nameFn(), addrFn()); if (cur !== file) return;
+    shot = o; fill(preview, h('img', {class:'photo-full', id: id + '-img', alt: t('door'), src: URL.createObjectURL(o.blob)}));
+  }});
+  return {el: h('div', {class:'f', id: id + '-f'}, h('label', {for: id}, t('door') + (need ? ' *' : '')), input, h('span', {class:'hint'}, t(need ? 'door_hint_need' : 'door_hint')), preview), get: () => shot, busy: () => !!cur && !shot};
+}
+/* from the salon's page: take it (again) and save it at once */
+function doorPick(s, back){
+  const input = h('input', {id:'s-door-file', type:'file', accept:'image/*', capture:'environment', hidden: true, onchange: async e => {
+    const file = e.target.files && e.target.files[0] || null; if (!file) return;
+    toast(t('wm_wait'));
+    const o = await doorStamp(file, s.name, [s.addr, s.district].filter(Boolean).join(' · ')), fields = await doorSave(o);
+    if (!fields) return toast(t('door_fail'), 'crit');
+    const xy = doorXY(s, o);
+    if (await W(col('stores').doc(s.id).update(Object.assign(fields, xy || {})), t(xy ? 'door_saved_loc' : 'door_saved')) && back) back();
+  }});
+  return h('label', {class:'btn sm' + (hasDoor(s) ? ' ghost' : ' pri'), id:'s-door-btn', for:'s-door-file'}, icon('camera'), t(hasDoor(s) ? 'door_retake' : 'door_take'), input);
+}
 function visitSheet(pre){
   pre = pre || {};
   const st0 = pre.storeId ? storeOf(pre.storeId) : null, now = new Date();
@@ -1220,6 +1276,9 @@ function visitSheet(pre){
     const locIn = inputEl('v-loc', '', {placeholder: t('loc_ph'), autocomplete:'off'});
     const locF = h('div', {class:'f', hidden: !st0 || hasLoc(st0)}, h('label', {for:'v-loc'}, t('loc_add')), locIn, hereRow(locIn, 'v-here'), h('span', {class:'hint'}, t('loc_hint')));
     const preview = h('div', {class:'row'}), sb = stepBox(f);
+    const doorNeed = s => doorOn() && !!s && !hasDoor(s) && doorMay(s);
+    const door = doorOn() ? doorField('v-door', () => { const s = storeOf(f.store); return s ? s.name : ''; }, () => { const s = storeOf(f.store); return s ? [s.addr, s.district].filter(Boolean).join(' · ') : ''; }, true) : null;
+    if (door) door.el.hidden = !doorNeed(st0);
     const build = async (at, small) => {
       const s = storeOf(f.store), m = f.meta || {}, g = m.gps, d = g && hasXY(s) ? distM(g, s) : null;
       const out = await stampPhoto(f.file, [{t: pad(at.getHours()) + ':' + pad(at.getMinutes()) + '  ' + ymd(at), big: true}, {t: s ? s.name : ''}, {t: s ? [s.addr, s.district].filter(Boolean).join(' · ') : ''},
@@ -1246,6 +1305,8 @@ function visitSheet(pre){
       if (!f.store) return toast(t('pick_store'), 'crit');
       const L = locF.hidden ? {empty: true} : parseLoc(locIn.value);
       if (L.bad) return toast(t('loc_bad'), 'crit');
+      const wantDoor = !!door && doorNeed(storeOf(f.store));
+      if (wantDoor && !door.get()) return toast(t(door.busy() ? 'wm_wait' : 'door_need_visit'), 'crit');
       btn.disabled = true;
       const id = newId(), at = new Date(), shelfOn = ['care','order'].includes(f.purpose);
       if (next.value && !f.steps.includes('appt')) f.steps.push('appt');
@@ -1262,7 +1323,9 @@ function visitSheet(pre){
       if (!okV) return false;
       if (photoData) for (const v of S.c.visits.filter(v => v.photoData && v.id !== id).sort((x, y) => x.at < y.at ? 1 : -1).slice(KEEP_LOCAL - 1)) await col('visits').doc(v.id).update({photoData: null}).catch(() => {});
       const s = storeOf(f.store);
-      if (s){ const up = {}; if (f.stage !== s.stage){ up.stage = f.stage; if (f.stage === 'active' && !s.activeAt) up.activeAt = ymd(at); } if (!L.empty) Object.assign(up, locFields(L)); if (Object.keys(up).length) await W(col('stores').doc(s.id).update(up)); }
+      if (s){ const up = {}; if (f.stage !== s.stage){ up.stage = f.stage; if (f.stage === 'active' && !s.activeAt) up.activeAt = ymd(at); } if (!L.empty) Object.assign(up, locFields(L));
+        if (wantDoor){ const d = door.get(), fields = await doorSave(d); if (fields){ Object.assign(up, fields); if (L.empty) Object.assign(up, doorXY(s, d) || {}); } else toast(t('door_fail'), 'crit'); }
+        if (Object.keys(up).length) await W(col('stores').doc(s.id).update(up)); }
       if (pre.taskId) await W(col('tasks').doc(pre.taskId).update({status:'done', doneAt: at.toISOString(), visit: id}));
       return true;
       });
@@ -1270,14 +1333,14 @@ function visitSheet(pre){
       afterVisit(f.store);
     }},
       pre.storeId ? h('div', {class:'stack'}, h('strong', null, st0 ? st0.name : t('gone_store')), h('span', {class:'small muted'}, [st0 && st0.addr, st0 && st0.district].filter(Boolean).join(' · ')))
-        : field(t('store'), storeSelect('v-store', '', v => { f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); })),
+        : field(t('store'), storeSelect('v-store', '', v => { f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); if (door) door.el.hidden = !doorNeed(s); })),
       h('p', {class:'small muted'}, t('time_now', fmtTime(now.toISOString()))),
       h('div', {class:'f2'},
         field(t('purpose'), selectEl('v-purpose', PURPOSES.map(p => [p, t('pu_' + p)]), f.purpose, v => { f.purpose = v; shelf.hidden = !['care','order'].includes(v); sb.draw(); })),
         field(t('result'), selectEl('v-result', RESULTS.map(r => [r, t('re_' + r)]), f.result, v => { f.result = v; }))),
       shelf, sb.box,
       h('div', {class:'f2'}, field(t('stage'), stageSel), field(t('next'), next, t('next_hint'))),
-      locF, field(t('note'), note), photo, photo ? preview : null, btn);
+      locF, door ? door.el : null, field(t('note'), note), photo, photo ? preview : null, btn);
     body.append(form);
   });
 }
@@ -1426,6 +1489,7 @@ function storeForm(id){
   openSheet(s ? t('edit_store') : t('new_store'), body => {
     const el = {name: inputEl('s-name', f.name, {required:true, autocomplete:'off'}), district: inputEl('s-district', f.district), addr: inputEl('s-addr', f.addr), contact: inputEl('s-contact', f.contact), phone: inputEl('s-phone', f.phone, {type:'tel', inputmode:'tel'}), callAs: inputEl('s-call', f.callAs, {placeholder: t('s_call_ph'), autocomplete:'off'}), bestTime: inputEl('s-best', f.bestTime, {placeholder: t('s_best_ph'), autocomplete:'off'}), loc: inputEl('s-loc', locText(s), {placeholder: t('loc_ph'), autocomplete:'off'}), note: h('textarea', {id:'s-note', rows:'2'}, f.note || '')};
     const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), dupBox = h('div', {class:'form', id:'s-dups', hidden: true});
+    const door = !s && doorOn() ? doorField('s-door', () => el.name.value.trim(), () => [el.addr.value.trim(), el.district.value.trim()].filter(Boolean).join(' · '), !can('stores')) : null;
     const showDups = list => { fill(dupBox, h('div', {class:'banner'}, icon('alert'), h('strong', {class:'grow'}, t('dup_title'))), h('p', {class:'small'}, t('dup_d')), h('div', {class:'list'}, list.map(dupLine)),
       h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'dup-back', onclick: () => { dupBox.hidden = true; }}, t('dup_back')), h('button', {class:'btn grow', type:'button', id:'dup-go', onclick: () => { f.dupOk = true; f.dupOf = list[0].id; dupBox.hidden = true; btn.click(); }}, t('dup_go'))));
       dupBox.hidden = false; try { dupBox.scrollIntoView({block:'nearest'}); } catch (e) {} };
@@ -1433,6 +1497,7 @@ function storeForm(id){
       e.preventDefault();
       const name = el.name.value.trim(); if (!name) return toast(t('need_name'), 'crit');
       const L = parseLoc(el.loc.value); if (L.bad) return toast(t('loc_bad'), 'crit');
+      if (door && !door.get() && (door.busy() || !can('stores'))) return toast(t(door.busy() ? 'wm_wait' : 'door_need'), 'crit');
       btn.disabled = true;
       if (!s && !f.dupOk){ const dups = await findDups(el.phone.value, L, null); if (dups.length){ btn.disabled = false; showDups(dups); return; } }
       const data = {name, type: f.type, district: el.district.value.trim(), addr: el.addr.value.trim(), contact: el.contact.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), callAs: el.callAs.value.trim(), bestTime: el.bestTime.value.trim()};
@@ -1440,6 +1505,7 @@ function storeForm(id){
       if (s || !L.empty) Object.assign(data, locFields(L));
       if (data.stage === 'active' && !(s && s.activeAt)) data.activeAt = today();
       if (!s && f.dupOf) data.dupOf = f.dupOf;
+      if (door && door.get()){ const d = door.get(), fields = await doorSave(d); if (!fields){ btn.disabled = false; return toast(t('door_fail'), 'crit'); } Object.assign(data, fields); if (L.empty) Object.assign(data, doorXY(null, d) || {}); }
       const p = s ? col('stores').doc(s.id).update(data) : col('stores').doc(newId()).set(Object.assign(data, {createdAt: new Date().toISOString(), createdBy: myId()}));
       if (await W(p, t('saved'))){ if (s) storeSheet(s.id); else closeSheet(); } else btn.disabled = false;
     }},
@@ -1450,7 +1516,7 @@ function storeForm(id){
       h('div', {class:'f2'}, field(t('s_contact'), el.contact), field(t('s_phone'), el.phone)),
       h('div', {class:'f2'}, field(t('s_call'), el.callAs), field(t('s_best'), el.bestTime)),
       can('stores') ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
-      field(t('note'), el.note), dupBox, btn));
+      door ? door.el : null, field(t('note'), el.note), dupBox, btn));
   });
 }
 /* ---- voiding (2026-12-06): money, stock and check-in entries are never edited or deleted from the app. A wrong entry is voided with a
@@ -1503,6 +1569,10 @@ function storeSheet(id){
     const line = (label, val) => val ? h('div', {class:'row small'}, h('span', {class:'muted', style:'min-width:76px'}, label), h('span', {class:'grow'}, val)) : null;
     add(body, [
       h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn', id:'tier-todo'}, t('tier_todo')) : null, h('span', {class:'pill'}, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), demoTag(s), dupPill(id), recv ? h('span', {class:'pill crit'}, t('recv', vnd(recv))) : null),
+      doorOn() ? (hasDoor(s)
+        ? h('div', {class:'stack', id:'s-door'}, h('button', {class:'tbtn', style:'width:100%', type:'button', id:'s-door-view', 'aria-label': t('door'), onclick: () => photoSheet(doorView(s))}, h('img', {class:'door-img', alt: t('door'), loading:'lazy', src: blobSrc(s.door)})),
+            h('div', {class:'row'}, h('span', {class:'small muted grow'}, t('door') + ' · ' + t('door_by', nameOf(s.doorBy), s.doorAt ? fmtShort(ymd(new Date(s.doorAt))) : '—')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null))
+        : h('div', {class:'banner', id:'s-nodoor'}, icon('alert'), h('span', {class:'grow'}, t('door_none')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null)) : null,
       isMgr() && dupMap().has(id) ? h('p', {class:'small', id:'s-dup'}, t('dup_with', [...dupMap().get(id)].map(x => { const o = storeOf(x); return o ? o.name + '（' + nameOf(o.owner) + '）' : x; }).join('、'))) : null,
       h('div', {class:'stack'}, line(t('s_addr'), [s.addr, s.district].filter(Boolean).join(' · ')), line(t('s_contact'), s.contact), line(t('s_call'), s.callAs), line(t('s_phone'), s.phone), line(t('s_best'), s.bestTime), line(t('s_owner'), nameOf(s.owner)),
         du ? h('div', {class:'row small', id:'s-due'}, h('span', {class:'muted', style:'min-width:76px'}, t('s_due')), h('span', null, cycleOf(s) && !(ix.last.get(id) || {}).next ? t('due_by', fmtShort(du), cycleOf(s)) : fmtShort(du)), du < today() ? h('span', {class:'pill warn'}, t('late_n', diffDays(today(), du))) : null) : null,
@@ -1587,7 +1657,8 @@ function storeRow(s){
   const ix = IX(), lv = ix.last.get(s.id), recv = ix.recv.get(s.id) || 0;
   return h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)},
     h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, s.name), tierPill(s), flagPills(s.id), demoTag(s)),
-      h('span', {class:'s'}, [t('ty_' + (TYPES.includes(s.type) ? s.type : 'other')), s.district, lv ? t('last_visit', fmtShort(lv.date)) : t('never')].filter(Boolean).join(' · '))),
+      h('span', {class:'s'}, [t('ty_' + (TYPES.includes(s.type) ? s.type : 'other')), s.district, lv ? t('last_visit', fmtShort(lv.date)) : t('never')].filter(Boolean).join(' · ')),
+      doorPill(s) ? h('div', {class:'row'}, doorPill(s)) : null),
     h('div', {class:'end'}, stagePill(s.stage), recv > 0 ? h('span', {class:'muted'}, t('recv', vndShort(recv))) : null));
 }
 function vStores(){
@@ -2884,6 +2955,7 @@ function vBoard(){
         h('div', {class:'card'}, h('h2', null, t('attention')),
           mini(t('stale'), stale.map(o => h('button', {class:'item', type:'button', onclick: () => storeSheet(o.s.id)}, h('span', {class:'t grow'}, o.s.name), h('span', {class:'pill warn'}, o.n >= 999 ? t('never') : t('late_n', o.n))))),
           mini(t('fl_dorm_list'), dorm.map(o => h('button', {class:'item', type:'button', onclick: () => storeSheet(o.s.id)}, h('span', {class:'t grow'}, o.s.name), h('span', {class:'pill crit'}, t('fl_dorm', o.f.dorm))))),
+          doorOn() && S.c.stores.some(s => !hasDoor(s)) ? mini(t('door_todo') + ' · ' + S.c.stores.filter(s => !hasDoor(s)).length, S.c.stores.filter(s => !hasDoor(s)).slice(0, 8).map(s => h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)}, h('span', {class:'t grow'}, s.name), h('span', {class:'pill'}, nameOf(s.owner))))) : null,
           mini(t('to_tier'), grade.map(s => h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)}, h('span', {class:'t grow'}, s.name), h('span', {class:'pill'}, t('fl_s30', flowOf(s.id).s30))))),
           mini(t('stockout'), [...low.values()].slice(0, 5).map(v => h('button', {class:'item', type:'button', onclick: () => storeSheet(v.store)}, h('span', {class:'t grow'}, storeName(v.store)), h('span', {class:'pill ' + (v.stock === 'out' ? 'crit' : 'warn')}, t('sk_' + v.stock))))),
           mini(t('need_restock'), S.c.stores.map(s => ({s, k: ix.stock.get(s.id)})).filter(o => o.k && needOf(o.k).out).map(o => Object.assign(o, {nd: needOf(o.k)})).sort((x, y) => y.nd.out - x.nd.out || y.nd.n - x.nd.n).slice(0, 5).map(o => h('button', {class:'item', type:'button', onclick: () => storeSheet(o.s.id)}, h('span', {class:'t grow'}, o.s.name), h('span', {class:'pill crit'}, t('st_needs', o.nd.n, o.nd.out))))),
@@ -3012,7 +3084,7 @@ function vMStores(){
       selectEl('mowner', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; render(); }, {style:'width:auto', 'aria-label': t('s_owner')})),
     list.length ? h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, [t('s_name'), t('s_type'), t('s_district'), t('stage'), t('s_owner'), t('col_loc'), t('col_last')].map(x => h('th', null, x)), h('th', {class:'n', style:'white-space:normal;min-width:64px;line-height:1.25'}, t('col_s30')), h('th', {class:'n'}, t('col_recv')))),
       h('tbody', null, list.slice(0, ui.mlim || LIST_N).map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
-        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), flagPills(s.id), dupPill(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)), h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); })))) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
+        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), flagPills(s.id), doorPill(s), dupPill(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)), h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); })))) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
     moreBtn(list.length, ui.mlim || LIST_N, () => { ui.mlim = (ui.mlim || LIST_N) + LIST_N; render(); })
   ];
 }

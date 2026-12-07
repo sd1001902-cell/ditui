@@ -1,1 +1,1 @@
-web build 2026-12-07 19:40 roles: assistant, team leader {"v":"908f7e4982","sw":1}
+web build 2026-12-07 21:25 front-door photo {"v":"4a2d5ed1c7","sw":1}
