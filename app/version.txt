@@ -1,1 +1,1 @@
-web build 2026-12-07 17:23 v14 + AI through the Edge Function "ai" (grading, coach, drafting, translation; off until a manager switches it on) (supabase ditui, migration 007) {"v":"8baa23ed80","sw":1}
+web build 2026-12-07 18:05 AI daily reports {"v":"c062219489","sw":1}
