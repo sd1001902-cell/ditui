@@ -1,1 +1,1 @@
-web build 2026-12-06 03:13 v14 + in-app browser notice, home-screen hint, phone status reports and page-error log for managers, amount confirmation (supabase ditui, migration 005) {"v":"9e27f777db","sw":1}
+web build 2026-12-07 15:05 v14 + people correct their own name, administrators correct anyone's name and area (supabase ditui, migration 006) {"v":"0443e12760","sw":1}

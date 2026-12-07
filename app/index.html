@@ -420,7 +420,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '9e27f777db';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '0443e12760';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -4020,8 +4020,11 @@ async function webPeople(sb){
   const use = data => { for (const p of data || []){ S.names[p.id] = p.name; if (p.active) S.extra[p.id] = 1; else delete S.extra[p.id]; } S.people = data || []; V++; render(); };
   /* the list from last time first (it is what an opening without signal has), then the current one */
   if (!S.people && db && db.kv){ const c = await db.kv.get('people'); if (c && !S.people) use(c); }
-  let r = null; try { r = await sb.from('profiles').select('id,name,role,active'); } catch (e) {}
-  if (r && !r.error && r.data){ use(r.data); if (db && db.kv) db.kv.set('people', r.data); }
+  const asked = Date.now(); let r = null; try { r = await sb.from('profiles').select('id,name,role,active'); } catch (e) {}
+  if (r && !r.error && r.data){ use(r.data); if (db && db.kv) db.kv.set('people', r.data);
+    /* an administrator corrected this person's name while the page was open (a list asked for before the person's own
+       change does not count: it would put the old name back) */
+    const me = r.data.find(p => p.id === myId()); if (me && me.name && me.name !== S.me.name && asked > (DEV.named || 0)){ myNameIs(me.name); render(); } }
   else if (!S.people) use([]);
 }
 /* opened without signal from what the phone remembered: once the server answers, make sure the account is still allowed in */
@@ -4154,7 +4157,7 @@ function devWatch(){
   window.addEventListener('unhandledrejection', e => { const r = e.reason, m = String((r && r.message) || r || ''); if (!m || /abort|Failed to fetch|NetworkError|Load failed|timeout/i.test(m)) return;
     logClient('error', {msg: ('promise: ' + m).slice(0, 300), stack: r && r.stack ? String(r.stack).slice(0, 1500) : ''}); });
   devSoon(4000); setInterval(devBeat, 5 * 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) devSoon(3000); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; devSoon(3000); if (Date.now() - (DEV.ppl || 0) > 5 * 60000){ DEV.ppl = Date.now(); webPeople(BOOT.sb); } });
   window.addEventListener('online', () => devSoon(5000));
 }
 /* ---- managers: everyone's phones ---- */
@@ -4227,7 +4230,39 @@ function devSheet(){
   openSheet(t('dv_all'), b => { body = b; draw(); load(); }, true);
 }
 const roleName = r => t('r_' + (WROLES.includes(r) ? r : 'rep'));
-const wErr = e => { const m = String((e && e.message) || ''); const k = ['phone_taken', 'bad_phone', 'no_name', 'self', 'not_admin'].find(x => m.includes(x)); return k ? t('e_' + k) : errMsg(e); };
+const wErr = e => { const m = String((e && e.message) || ''); const k = ['phone_taken', 'bad_phone', 'no_name', 'name_taken', 'name_long', 'self', 'not_admin'].find(x => m.includes(x)); return k ? t('e_' + k) : errMsg(e); };
+/* ---- names (boss, 12/7: some were typed wrong when the accounts were made): a person corrects the name on their own account
+        (set_my_name, migration 006); an administrator corrects anyone's name and area in the accounts list (admin_set_user) ---- */
+Object.assign(D, {
+  w_edit:['修改','Sửa'], w_rename:['改名字','Sửa tên'], w_rename_ok:['名字已改','Đã sửa tên'], w_edit_t:['修改 {0} 的资料','Sửa thông tin của {0}'],
+  w_rename_d:['名字会显示在同事和主管的页面、日报和提成表里，请写真名。别人下次打开工作台时看到新名字。','Tên sẽ hiển thị trên trang của đồng nghiệp và quản lý, trong báo cáo ngày và bảng hoa hồng, hãy ghi tên thật. Người khác sẽ thấy tên mới khi mở lại trang.'],
+  w_edit_d:['手机号是登录用的，这里不能改。','Số điện thoại dùng để đăng nhập, không sửa được ở đây.'],
+  e_name_taken:['已经有同事用这个名字了。换一个能区分的写法，或者请管理员来改。','Đã có đồng nghiệp dùng tên này. Hãy viết khác đi để phân biệt, hoặc nhờ quản trị viên sửa.'],
+  e_name_long:['名字太长了，最多 40 个字。','Tên quá dài, tối đa 40 ký tự.']
+});
+const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim();
+/* the signed-in person's own name changed: what this page and this phone remember about it */
+function myNameIs(name, mine){
+  if (mine) DEV.named = Date.now();
+  S.me.name = name; BOOT.profile.name = name; S.names[myId()] = name; V++;
+  try { const c = JSON.parse(localStorage.getItem('dt.web.boot') || 'null'); if (c && c.profile){ c.profile.name = name; localStorage.setItem('dt.web.boot', JSON.stringify(c)); } } catch (e) {}
+}
+function renameSheet(){
+  openSheet(t('w_rename'), body => {
+    const nm = inputEl('w-newname', S.me.name || '', {autocomplete:'name', maxlength:'40'}), btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    body.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault(); const v = cleanName(nm.value);
+      if (!v) return toast(t('e_no_name'), 'crit');
+      if (v === S.me.name) return closeSheet();
+      btn.disabled = true;
+      let r; try { r = await BOOT.sb.rpc('set_my_name', {p_name: v}); } catch (x) { r = {error: x}; }
+      if (r.error){ btn.disabled = false; return toast(wErr(r.error), 'crit'); }
+      myNameIs(typeof r.data === 'string' && r.data ? r.data : v, true);
+      toast(t('w_rename_ok'), 'good'); closeSheet(); render(); webPeople(BOOT.sb);
+    }}, field(t('w_name'), nm), h('p', {class:'small muted'}, t('w_rename_d')), btn));
+    setTimeout(() => { try { nm.focus(); nm.select(); } catch (e) {} }, 60);
+  });
+}
 function pwSheet(){
   openSheet(t('w_pw'), body => {
     const p1 = h('input', {id:'w-pw1', type:'password', autocomplete:'new-password', class:'in'}), p2 = h('input', {id:'w-pw2', type:'password', autocomplete:'new-password', class:'in'});
@@ -4252,6 +4287,19 @@ async function signOut(){
 const loginMsg = (phone, pw) => '地推工作台 / Đội thị trường tor.tow\n网址 / Link: ' + location.origin + location.pathname + '\n手机号 / Số điện thoại: ' + phone + '\n初始密码 / Mật khẩu ban đầu: ' + pw + '\n第一次登录要改密码 / Lần đầu đăng nhập phải đổi mật khẩu.';
 function usersSheet(){
   const ui = {list: null, made: null, batch: false, out: ''};
+  const editUser = u => openSheet(t('w_edit_t', u.name || u.phone), b => {
+    const nm = inputEl('wu-ename', u.name || '', {autocomplete:'off', maxlength:'40'}), ar = inputEl('wu-earea', u.area || '', {autocomplete:'off', maxlength:'60'}), btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    b.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault(); const v = cleanName(nm.value);
+      if (!v) return toast(t('e_no_name'), 'crit');
+      btn.disabled = true;
+      let r; try { r = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: v, p_role: null, p_active: null, p_area: ar.value.trim()}); } catch (x) { r = {error: x}; }
+      if (r.error){ btn.disabled = false; return toast(wErr(r.error), 'crit'); }
+      if (u.id === myId()) myNameIs(v, true);
+      toast(t('saved'), 'good'); webPeople(BOOT.sb); usersSheet.reopen(); render();
+    }}, field(t('w_name'), nm), field(t('w_area'), ar), h('p', {class:'small muted'}, (u.phone || '') + ' · ' + t('w_edit_d')), btn));
+    setTimeout(() => { try { nm.focus(); } catch (e) {} }, 60);
+  });
   const load = async () => { const {data, error} = await BOOT.sb.rpc('admin_list_users'); if (error){ toast(wErr(error), 'crit'); ui.list = []; } else ui.list = data || []; draw(); };
   let body = null;
   const draw = () => {
@@ -4291,8 +4339,9 @@ function usersSheet(){
         h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, u.name || '—'), h('span', {class:'pill' + (u.role === 'admin' ? ' good' : '')}, roleName(u.role)),
             !u.active ? h('span', {class:'pill crit'}, t('w_inactive')) : u.must_change ? h('span', {class:'pill warn'}, t('w_first')) : null),
           h('span', {class:'s'}, [u.phone, u.area].filter(Boolean).join(' · ') + ' · ' + (u.last_sign_in_at ? t('w_last', fmtShort(String(u.last_sign_in_at).slice(0, 10))) : t('w_never'))),
-          u.id === myId() ? null : h('div', {class:'row'},
+          u.id === myId() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit'))) : h('div', {class:'row'},
             selectEl('wu-r-' + u.id, WROLES.map(r => [r, roleName(r)]), u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); } }, {'aria-label': t('w_role')}),
+            h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit')),
             h('button', {class:'btn sm', type:'button', onclick: () => confirmSheet(t('w_reset'), t('w_reset_q', u.name), t('w_reset'), async () => {
               const {data, error} = await BOOT.sb.rpc('admin_reset_password', {p_id: u.id}); if (error) return toast(wErr(error), 'crit');
               ui.made = {name: u.name, phone: u.phone, password: data.password, reset: true}; usersSheet.reopen(); })}, t('w_reset')),
@@ -4307,6 +4356,7 @@ function usersSheet(){
 function webMeCard(){
   if (!WEB) return null;
   return h('div', {class:'card', id:'w-acct'},
+    h('div', {class:'row'}, h('span', {class:'grow'}, t('w_name')), h('strong', {id:'w-myname'}, S.me.name || '—'), h('button', {class:'btn sm', type:'button', id:'w-rename', onclick: renameSheet}, icon('edit'), t('w_edit'))),
     h('div', {class:'row'}, h('span', {class:'grow'}, t('w_phone')), h('strong', null, BOOT.phone || '—')),
     h('div', {class:'row'}, h('span', {class:'grow'}, t('w_role_now')), h('span', {class:'pill'}, roleName(S.me.role))),
     S.me.role === 'admin' ? h('button', {class:'btn block', type:'button', id:'w-users', onclick: usersSheet}, icon('user'), t('w_users')) : null,
