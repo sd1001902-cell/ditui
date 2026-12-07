@@ -422,7 +422,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '0595a110bb';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '908f7e4982';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -815,7 +815,8 @@ const S = {
   route:'today', loaded:false, offline:false, slow:false, userDone:false,
   me:{id:null, name:'', isOwner:false, canEdit:false, canWrite:null},
   c:{stores:[], visits:[], tasks:[], orders:[], payments:[], lessons:[], qa:[], progress:[], handovers:[], moves:[], asks:[], reports:[], stock:[]},
-  all:{visits:[], orders:[], payments:[], moves:[], stock:[]},   /* the same four lists with voided entries still in them (S.c leaves those out) */
+  all:{visits:[], orders:[], payments:[], moves:[], stock:[]},
+  team:{stores:[], visits:[], orders:[], payments:[], moves:[], tasks:[], reports:[], stock:[]}, raw:{},   /* a leader's people's records (see teamSplit) */   /* the same four lists with voided entries still in them (S.c leaves those out) */
   demo:null, names:{}, extra:{}, after:[], sheetLive:null,
   ui:{q:'', stage:'all', mine:true, otab:'orders', period:'week', taskDate:today(), repDate:today(), fstage:null, ttab:'progress',
       mq:'', mstage:'all', mowner:'all', motab:'orders', mview:'list', mapMetric:'active', mapView:'city', mapSel:null}
@@ -842,6 +843,25 @@ function IX(){
 const myId = () => S.me.id || 'local-me';
 const isMgr = () => !userApi || S.me.canEdit || S.me.isOwner;
 const showMgr = () => S.userDone && isMgr();
+/* the two roles added 12/7 (web version). The assistant works in the managers' pages but may not do what is listed here
+   (the database refuses those too): rules, commission rule, company header and bank account, AI settings, hand-overs,
+   voiding or changing other people's entries, salons, deleting. A team leader is a rep who can also read their people's records. */
+const NO_ASST = {rules: 1, comm: 1, org: 1, ai: 1, handover: 1, void: 1, stores: 1, del: 1};
+const can = what => isMgr() && !(S.me.role === 'asst' && NO_ASST[what]);
+const isLead = () => S.me.role === 'lead';
+const isField = p => !!p && (p.role === 'rep' || p.role === 'lead');
+const fieldTabs = () => isLead() ? ['today', 'stores', 'team', 'kit', 'orders', 'training', 'me'] : FIELD;
+/* a leader's phone receives their people's records too. They are kept apart (S.team) so that every page a rep has shows the
+   leader exactly what it would show a rep; only the "team" page reads S.team. */
+const TEAM_OWN = {stores: (x, me) => x.owner === me, tasks: (x, me) => x.who === me, reports: (x, me) => x.by === me, stock: (x, me) => x.who === me};
+['visits', 'orders', 'payments', 'moves'].forEach(n => { TEAM_OWN[n] = (x, me, mine) => x.by === me || mine.has(x.store); });
+function teamSplit(){
+  const me = myId(), mine = new Set((S.raw.stores || []).filter(s => s.owner === me).map(s => s.id));
+  for (const n in TEAM_OWN){ if (!S.raw[n]) continue;
+    const own = [], tm = []; for (const x of S.raw[n]) (TEAM_OWN[n](x, me, mine) ? own : tm).push(x);
+    if (n in S.all){ S.all[n] = own; S.c[n] = own.filter(x => !x.void); } else S.c[n] = own;
+    S.team[n] = tm.filter(x => !x.void); }
+}
 const canWrite = () => S.me.canWrite !== false;
 const storeOf = id => IX().store.get(id);
 /* store location: coordinates and/or a Google Maps share link, pasted by the rep */
@@ -970,7 +990,8 @@ function subscribe(){
       revSeen[n] = rev;
       const rows = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id}));
       /* a voided check-in, order, payment or stock entry stays in the history but counts for nothing */
-      if (n in S.all){ S.all[n] = rows; S.c[n] = rows.filter(x => !x.void); } else S.c[n] = rows;
+      if (isLead() && TEAM_OWN[n]){ S.raw[n] = rows; teamSplit(); }
+      else if (n in S.all){ S.all[n] = rows; S.c[n] = rows.filter(x => !x.void); } else S.c[n] = rows;
       V++;
     }
     seen.add(n); if (seen.size === all.length) S.loaded = true;
@@ -1034,7 +1055,7 @@ function storeSelect(id, val, on){
 }
 
 function go(r){ S.route = r; try { if (location.hash !== '#' + r) location.hash = r; } catch (e) {} render(); }
-function hashRoute(){ const r = (location.hash || '').slice(1); return (FIELD.includes(r) || (MGR.includes(r) && isMgr())) ? r : null; }
+function hashRoute(){ const r = (location.hash || '').slice(1); return (fieldTabs().includes(r) || (MGR.includes(r) && isMgr())) ? r : null; }
 window.addEventListener('hashchange', () => { const r = hashRoute(); if (r && r !== S.route){ S.route = r; render(); } });
 function setLang(l){ lang = l; LS.set('dt.lang', l); render(); }
 const langSwitch = short => seg(short ? [['zh', '中'], ['vi', 'VI']] : [['zh', '中文'], ['vi', 'Tiếng Việt']], lang, setLang, t('language'));
@@ -1044,14 +1065,14 @@ function paintChrome(){
   const mgr = S.route.startsWith('m-');
   $('#app').className = 'app ' + (mgr ? 'mgr' : 'field');
   const navBtn = (r, short) => h('button', {class:'nav-btn', type:'button', 'aria-current': r === S.route ? 'page' : null, onclick: () => go(r)}, icon(NAVIC[r]), h('span', null, short === true && D['tab_' + r] ? t('tab_' + r) : t('nav_' + r)));
-  const items = mgr ? MGR : FIELD;
+  const items = mgr ? MGR : fieldTabs();
   fill($('#side'), 
     h('div', {class:'brand'}, h('span', {class:'brand-mark'}, icon('route')), h('div', null, h('strong', null, t('app')), h('small', null, mgr ? t('mode_mgr') : t('mode_field')))),
     ...(showMgr() ? [modeSwitch(mgr)] : []),
     h('nav', {class:'side-nav', 'aria-label': t('app')}, items.map(r => navBtn(r))),
     h('div', {class:'side-foot'}, langSwitch(), syncChip() || h('div', {class:'status'}, statusText())));
   fill($('#mtop'), h('span', {class:'mtop-title'}, t('app')), syncChip(true), showMgr() ? modeSwitch(mgr) : null, langSwitch(true));
-  $('#tabs').replaceChildren(...items.map(r => navBtn(r, true))); $('#tabs').classList.toggle('many', items.length > 7);
+  $('#tabs').replaceChildren(...items.map(r => navBtn(r, true))); $('#tabs').classList.toggle('many', items.length > 6);
 }
 let raf = 0;
 function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
@@ -1415,7 +1436,7 @@ function storeForm(id){
       btn.disabled = true;
       if (!s && !f.dupOk){ const dups = await findDups(el.phone.value, L, null); if (dups.length){ btn.disabled = false; showDups(dups); return; } }
       const data = {name, type: f.type, district: el.district.value.trim(), addr: el.addr.value.trim(), contact: el.contact.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), callAs: el.callAs.value.trim(), bestTime: el.bestTime.value.trim()};
-      if (isMgr()) data.tier = TIERS.includes(f.tier) ? f.tier : '';
+      if (can('stores')) data.tier = TIERS.includes(f.tier) ? f.tier : '';
       if (s || !L.empty) Object.assign(data, locFields(L));
       if (data.stage === 'active' && !(s && s.activeAt)) data.activeAt = today();
       if (!s && f.dupOf) data.dupOf = f.dupOf;
@@ -1428,7 +1449,7 @@ function storeForm(id){
       h('div', {class:'f'}, h('label', {for:'s-loc'}, t('s_loc')), el.loc, hereRow(el.loc, 's-here'), h('span', {class:'hint'}, t('loc_hint'))),
       h('div', {class:'f2'}, field(t('s_contact'), el.contact), field(t('s_phone'), el.phone)),
       h('div', {class:'f2'}, field(t('s_call'), el.callAs), field(t('s_best'), el.bestTime)),
-      isMgr() ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
+      can('stores') ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
       field(t('note'), el.note), dupBox, btn));
   });
 }
@@ -1444,7 +1465,7 @@ Object.assign(D, {
   void_settle:['这次对账生成的订单（{0}）会一起作废。','Đơn hàng sinh ra từ lần đối chiếu này ({0}) sẽ bị hủy cùng.'], void_go:['确认作废','Xác nhận hủy']
 });
 const HTBL = {visit:'visits', order:'orders', pay:'payments', move:'moves'}, VOID_H = 24;
-const canVoid = (tb, x) => !!x && !x.void && canWrite() && (isMgr() || (x.by === myId() && Date.now() - Date.parse(x.at) < VOID_H * 3600e3));
+const canVoid = (tb, x) => !!x && !x.void && canWrite() && (can('void') || (x.by === myId() && Date.now() - Date.parse(x.at) < VOID_H * 3600e3));
 function voidSheet(tb, x){
   const sid = x.store, linked = tb === 'moves' && x.kind === 'sold' ? S.all.orders.find(o => o.move === x.id && !o.void) : null;
   openSheet(t('void_title'), body => {
@@ -1487,7 +1508,7 @@ function storeSheet(id){
         du ? h('div', {class:'row small', id:'s-due'}, h('span', {class:'muted', style:'min-width:76px'}, t('s_due')), h('span', null, cycleOf(s) && !(ix.last.get(id) || {}).next ? t('due_by', fmtShort(du), cycleOf(s)) : fmtShort(du)), du < today() ? h('span', {class:'pill warn'}, t('late_n', diffDays(today(), du))) : null) : null,
         line(t('note'), s.note)),
       hasLoc(s) ? h('div', {class:'row'}, hasXY(s) ? h('span', {class:'small muted grow'}, locText(s)) : h('span', {class:'grow'}), extLink(mapUrl(s), 'btn sm', icon('pin'), t('open_map')), extLink(navUrl(s), 'btn sm', t('navigate')))
-        : h('div', {class:'row'}, h('span', {class:'pill warn'}, t('no_loc')), h('button', {class:'btn sm ghost', type:'button', onclick: () => storeForm(id)}, icon('pin'), t('mark_loc'))),
+        : h('div', {class:'row'}, h('span', {class:'pill warn'}, t('no_loc')), can('stores') || s.owner === myId() ? h('button', {class:'btn sm ghost', type:'button', onclick: () => storeForm(id)}, icon('pin'), t('mark_loc')) : null),
       (() => { const sk = ix.stock.get(id), on = sk ? qsum(sk.on) : 0; return h('div', {class:'card', style:'padding:12px 14px;gap:8px;background:var(--sunken)'},
         h('div', {class:'row'}, h('strong', {class:'grow'}, t('ledger')), sk ? h('span', {class:'pill acc', id:'sk-on'}, t('st_onhand', on)) : null),
         h('span', {class:'small muted'}, sk ? t('batch_n', sk.batches) + '｜' + t('st_sum', sk.in, sk.sold, sk.back) + '｜' + t('fl_s30', fl.s30) : t('st_none')),
@@ -1502,8 +1523,8 @@ function storeSheet(id){
         h('button', {class:'btn grow', type:'button', onclick: () => orderSheet(id)}, t('new_order')),
         h('button', {class:'btn grow', type:'button', onclick: () => paySheet(id)}, t('collect'))),
       h('div', {class:'row'},
-        h('button', {class:'btn sm ghost', type:'button', onclick: () => storeForm(id)}, icon('edit'), t('edit')), h('button', {class:'btn sm ghost', id:'s-kb', type:'button', onclick: () => kbSheet()}, icon('book'), t('kb')), h('button', {class:'btn sm ghost', id:'s-slip', type:'button', onclick: () => slipSheet(id)}, icon('doc'), t('tl_slip')), h('button', {class:'btn sm ghost', id:'s-msg', type:'button', onclick: () => msgSheet(id)}, icon('copy'), t('tl_msg')),
-        isMgr() ? h('button', {class:'btn sm ghost danger', type:'button', onclick: () => confirmSheet(t('del_store'), t('del_store_q', s.name), t('del'), () => W(col('stores').doc(id).delete(), t('deleted')))}, icon('trash'), t('del')) : null),
+        can('stores') || s.owner === myId() ? h('button', {class:'btn sm ghost', id:'s-edit', type:'button', onclick: () => storeForm(id)}, icon('edit'), t('edit')) : null, h('button', {class:'btn sm ghost', id:'s-kb', type:'button', onclick: () => kbSheet()}, icon('book'), t('kb')), h('button', {class:'btn sm ghost', id:'s-slip', type:'button', onclick: () => slipSheet(id)}, icon('doc'), t('tl_slip')), h('button', {class:'btn sm ghost', id:'s-msg', type:'button', onclick: () => msgSheet(id)}, icon('copy'), t('tl_msg')),
+        can('stores') ? h('button', {class:'btn sm ghost danger', type:'button', onclick: () => confirmSheet(t('del_store'), t('del_store_q', s.name), t('del'), () => W(col('stores').doc(id).delete(), t('deleted')))}, icon('trash'), t('del')) : null),
       h('h3', null, t('history')),
       hist.length ? h('div', {class:'list', id:'s-hist'}, hist.map(e => {
         const x = e.x, tb = HTBL[e.k], when = fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + nameOf(x.by);
@@ -1637,7 +1658,7 @@ function vMe(){
       h('div', {class:'row'}, h('span', {class:'grow'}, t('conn')), h('span', {class:'small muted'}, statusText())),
       S.standalone ? h('p', {class:'small muted'}, t('share_note')) : null,
       hasDemo() ? h('p', {class:'small muted'}, t('demo_note')) : null,
-      hasDemo() && isMgr() ? h('div', null, h('button', {class:'btn sm danger', type:'button', onclick: () => confirmSheet(t('demo_clear'), t('demo_q'), t('demo_clear'), clearDemo)}, icon('trash'), t('demo_clear'))) : null,
+      hasDemo() && can('del') ? h('div', null, h('button', {class:'btn sm danger', type:'button', onclick: () => confirmSheet(t('demo_clear'), t('demo_q'), t('demo_clear'), clearDemo)}, icon('trash'), t('demo_clear'))) : null,
       S.standalone ? h('div', null, h('button', {class:'btn sm', type:'button', onclick: () => confirmSheet(t('demo_reset'), t('demo_reset_q'), t('demo_reset'), () => { db.reset(seedData()); toast(t('demo_reset_ok'), 'good'); })}, t('demo_reset'))) : null))
   ];
 }
@@ -2083,7 +2104,7 @@ function vKit(){
     group('zalo', [row('tl-msg', 'chat', t('tl_msg'), t('tl_msg_d', MSGS.length), () => msgSheet())]),
     group('store', mine('store')),
     group('rep', [row('tl-kb', 'book', t('kb'), t('tl_kb_d'), () => kbSheet()), mine('rep')]),
-    isMgr() ? group('mgr', [mine('mgr'), row('org-open', 'edit', t('org'), t('org_d'), orgSheet), row('kit-add', 'plus', t('kit_add'), t('kit_add_d'), () => kitForm())]) : null
+    isMgr() ? group('mgr', [mine('mgr'), can('org') ? row('org-open', 'edit', t('org'), t('org_d'), orgSheet) : null, row('kit-add', 'plus', t('kit_add'), t('kit_add_d'), () => kitForm())]) : null
   ];
 }
 
@@ -2270,7 +2291,7 @@ function slipSheet(storeId){
       if (m.empty){ host.append(empty(t('slip_empty_last'))); act.hidden = true; return; }
       const doc = slipPaper(m); act.hidden = false;
       add(host, [h('p', {class:'small muted', id:'slip-note'}, t('slip_note') + (s ? '' : ' ' + t('slip_nostore'))),
-        !orgOf().stk ? h('div', {class:'banner', id:'slip-nobank'}, icon('alert'), h('span', null, t('slip_nobank')), isMgr() ? h('button', {class:'btn sm', type:'button', onclick: orgSheet}, t('org_fill')) : null) : null,
+        !orgOf().stk ? h('div', {class:'banner', id:'slip-nobank'}, icon('alert'), h('span', null, t('slip_nobank')), can('org') ? h('button', {class:'btn sm', type:'button', onclick: orgSheet}, t('org_fill')) : null) : null,
         doc,
         lang === 'zh' ? h('details', {class:'kb', id:'slip-terms-zh'}, h('summary', null, t('slip_terms_zh')), SLIP_TERMS_ZH.map(x => h('p', null, x))) : null]);
       add(act, [canSave() ? h('button', {class:'btn pri', id:'slip-word', type:'button', onclick: () => saveFile(slipName(m), slipDocx(m))}, icon('doc'), t('slip_word')) : null,
@@ -2982,7 +3003,7 @@ function vMStores(){
   const isMap = ui.mview === 'map';
   const mode = h('div', {class:'row', id:'mv-mode'}, seg([['list', t('mv_list')], ['map', t('mv_map')]], isMap ? 'map' : 'list', v => { ui.mview = v; render(); }, t('mv_map')),
     isMap ? selectEl('mowner-map', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; render(); }, {style:'width:auto', 'aria-label': t('s_owner')}) : null);
-  const head = h('header', {class:'page-head'}, h('h1', null, t('nav_m-stores') + ' ' + S.c.stores.length), h('div', {class:'row'}, h('button', {class:'btn', id:'ru-open', type:'button', onclick: rulesSheet}, t('rules')), h('button', {class:'btn', id:'ho-open', type:'button', onclick: handoverSheet}, t('handover')), h('button', {class:'btn pri', type:'button', onclick: () => storeForm()}, icon('plus'), t('new_store'))));
+  const head = h('header', {class:'page-head'}, h('h1', null, t('nav_m-stores') + ' ' + S.c.stores.length), h('div', {class:'row'}, can('rules') ? h('button', {class:'btn', id:'ru-open', type:'button', onclick: rulesSheet}, t('rules')) : null, can('handover') ? h('button', {class:'btn', id:'ho-open', type:'button', onclick: handoverSheet}, t('handover')) : null, h('button', {class:'btn pri', type:'button', onclick: () => storeForm()}, icon('plus'), t('new_store'))));
   if (isMap) return [head, mode, ...vStoreMap(S.c.stores.filter(x => ui.mowner === 'all' || x.owner === ui.mowner))];
   return [
     head, mode,
@@ -3005,7 +3026,7 @@ function vMOrders(){
   const stocked = S.c.stores.map(s => ({s, k: ix.stock.get(s.id)})).filter(o => o.k).map(o => Object.assign(o, {nd: needOf(o.k)})).sort((a, b) => b.nd.n - a.nd.n || qsum(b.k.on) - qsum(a.k.on));
   const body = ui.motab === 'stock' ? (stocked.length ? tbl([[t('store')], [t('s_owner')], [t('col_in'), 1], [t('col_sold'), 1], [t('col_back'), 1], [t('col_on'), 1], [t('col_out'), 1], [t('col_need'), 1], [t('col_recv'), 1]], stocked.map(o => h('tr', null, storeCell(o.s.id), h('td', null, nameOf(o.s.owner) + ' · ' + t('batch_n', o.k.batches)), h('td', {class:'n'}, String(o.k.in)), h('td', {class:'n'}, String(o.k.sold)), h('td', {class:'n'}, String(o.k.back)), h('td', {class:'n'}, h('strong', null, String(qsum(o.k.on)))), h('td', {class:'n'}, o.nd.out ? h('span', {class:'pill crit'}, String(o.nd.out)) : '—'), h('td', {class:'n'}, o.nd.n ? String(o.nd.n) : '—'), h('td', {class:'n'}, (ix.recv.get(o.s.id) || 0) > 0 ? vnd(ix.recv.get(o.s.id)) : '—')))) : empty(t('st_none')))
     : ui.motab === 'orders' ? (orders.length ? tbl([[t('date')], [t('store')], [t('who')], [t('items')], [t('amount'), 1], [t('status')]], orders.slice(0, 200).map(o => h('tr', null, h('td', null, fmtShort(o.date) + ' ' + fmtTime(o.at)), storeCell(o.store), h('td', null, nameOf(o.by)), h('td', {class:'wrap'}, o.items || '—'), h('td', {class:'n'}, vnd(o.amount)),
-      h('td', null, selectEl('os-' + o.id, OSTATUS.map(x => [x, t('os_' + x)]), OSTATUS.includes(o.status) ? o.status : 'new', v => W(col('orders').doc(o.id).update({status: v}), t('saved')), {'aria-label': t('status')}))))) : empty(t('no_orders')))
+      h('td', null, can('void') ? selectEl('os-' + o.id, OSTATUS.map(x => [x, t('os_' + x)]), OSTATUS.includes(o.status) ? o.status : 'new', v => W(col('orders').doc(o.id).update({status: v}), t('saved')), {'aria-label': t('status')}) : t('os_' + (OSTATUS.includes(o.status) ? o.status : 'new')))))) : empty(t('no_orders')))
     : ui.motab === 'pays' ? (pays.length ? tbl([[t('date')], [t('store')], [t('who')], [t('method')], [t('note')], [t('amount'), 1]], pays.slice(0, 200).map(p => h('tr', null, h('td', null, fmtShort(p.date) + ' ' + fmtTime(p.at)), storeCell(p.store), h('td', null, nameOf(p.by)), h('td', null, t('me_' + (p.method === 'bank' ? 'bank' : 'cash')), p.method === 'bank' ? null : cashHeld(p) ? [' ', h('span', {class:'pill warn'}, t('cash_held')), ' ', h('button', {class:'btn sm', type:'button', onclick: async () => { if (await markDep(p.id)) toast(t('cash_marked'), 'good'); }}, t('cash_mgr_ok'))] : p.dep ? h('span', {class:'small muted'}, ' · ' + t('cash_dep_on', fmtShort(String(p.dep).slice(0, 10)))) : null), h('td', {class:'wrap'}, p.note || '—'), h('td', {class:'n'}, vnd(p.amount))))) : empty(t('no_pays')))
     : (owed.length ? tbl([[t('store')], [t('s_owner')], [t('col_last')], [t('col_recv'), 1], ['']], owed.map(o => { const lv = ix.last.get(o.s.id); return h('tr', null, storeCell(o.s.id), h('td', null, nameOf(o.s.owner)), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, vnd(o.n)), h('td', null, h('button', {class:'btn sm', type:'button', onclick: () => paySheet(o.s.id)}, t('collect')))); })) : empty(t('no_recv')));
   return [
@@ -3225,32 +3246,40 @@ Object.assign(D, {
 });
 Object.assign(ICONS, {cal:'M7 3v4M17 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'});
 MGR.push('m-month'); NAVIC['m-month'] = 'cal';
-const COMM0 = {n: 33, bonus: 200000, pct: 3};
+const COMM0 = {n: 33, bonus: 200000, pct: 3, lead: 1.5};
 const commRules = () => { const r = Object.assign({}, COMM0), x = S.comm || {}; for (const k in COMM0) if (x[k] != null && x[k] !== '' && Number(x[k]) >= 0) r[k] = Number(x[k]); return r; };
 const ymOf = d => String(d || '').slice(0, 7);
 const ymLabel = ym => lang === 'zh' ? ym.slice(0, 4) + ' 年 ' + Number(ym.slice(5)) + ' 月' : 'Tháng ' + ym.slice(5) + '/' + ym.slice(0, 4);
 const ymList = () => { const out = [], d = parseYmd(today()); d.setDate(1); for (let i = 0; i < 13; i++){ out.push(ymd(d).slice(0, 7)); d.setMonth(d.getMonth() - 1); } return out; };
 /* each store's first delivery (among the entries this person can see; voided ones are already left out of S.c) */
 function firstIns(){ const m = new Map(); for (const x of S.c.moves) if (x.kind === 'in'){ const c = m.get(x.store); if (!c || x.at < c.at) m.set(x.store, x); } return m; }
-const payWho = p => { const pr = (S.people || []).find(x => x.id === p.by); return pr && pr.role !== 'rep' ? ((storeOf(p.store) || {}).owner || p.by) : p.by; };
+const payWho = p => { const pr = (S.people || []).find(x => x.id === p.by); return pr && !isField(pr) ? ((storeOf(p.store) || {}).owner || p.by) : p.by; };
 function commAll(ym){
   const R = commRules(), by = new Map(), get = id => { if (!by.has(id)) by.set(id, {id, stores: [], paid: 0, wait: 0}); return by.get(id); };
   for (const [sid, mv] of firstIns()) if (ymOf(mv.date) === ym && mv.by) get(mv.by).stores.push({id: sid, date: mv.date});
   for (const p of S.c.payments) if (ymOf(p.date) === ym){ const g = get(payWho(p)), a = Number(p.amount) || 0; if (cashHeld(p)) g.wait += a; else g.paid += a; }
+  /* a leader also gets a share of what their people collected (12/7): the payments that count for the members, at R.lead % */
+  const ppl = S.people || [];
+  for (const L of ppl) if (L.role === 'lead'){ const ms = ppl.filter(p => p.leader === L.id).map(p => p.id); if (ms.length) get(L.id).members = ms; }
   const out = [...by.values()];
-  for (const g of out){ g.n = g.stores.length; g.extra = Math.max(0, g.n - R.n); g.bonus = g.extra * R.bonus; g.cut = Math.round(g.paid * R.pct / 100); g.total = g.bonus + g.cut; g.stores.sort((a, b) => a.date < b.date ? -1 : 1); }
+  for (const g of out){ g.n = g.stores.length; g.extra = Math.max(0, g.n - R.n); g.bonus = g.extra * R.bonus; g.cut = Math.round(g.paid * R.pct / 100);
+    g.team = (g.members || []).reduce((n, id) => n + ((by.get(id) || {}).paid || 0), 0); g.lead = Math.round(g.team * R.lead / 100);
+    g.total = g.bonus + g.cut + g.lead; g.stores.sort((a, b) => a.date < b.date ? -1 : 1); }
   return out.sort((a, b) => b.total - a.total || b.n - a.n || nameOf(a.id).localeCompare(nameOf(b.id)));
 }
 /* the rep's own estimate on "我的" */
 function commCard(){
   if (isMgr() || S.standalone) return null;
   const R = commRules(), ym = today().slice(0, 7), g = commAll(ym).find(x => x.id === myId()) || {n: 0, extra: 0, bonus: 0, paid: 0, cut: 0, wait: 0, total: 0};
+  /* a leader's own phone has the members' payments apart (S.team), so their share is added here */
+  if (isLead()){ g.team = teamPaid(ym).paid; g.lead = Math.round(g.team * R.lead / 100); g.total = g.bonus + g.cut + g.lead; }
   return sec(t('cm_mine'), null, h('div', {class:'card', id:'cm-mine'},
     h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_new', g.n)), h('strong', {id:'cm-bonus'}, vnd(g.bonus))),
     h('div', {class:'meter', role:'img', 'aria-label': g.n + ' / ' + R.n}, h('span', {style:'width:' + Math.min(100, R.n ? Math.round(g.n / R.n * 100) : 100) + '%'})),
     h('span', {class:'small muted'}, g.extra ? t('cm_mine_over', g.extra) : t('cm_mine_gap', R.n, vnd(R.bonus), Math.max(0, R.n - g.n))),
     h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_paid', vnd(g.paid), R.pct)), h('strong', {id:'cm-cut'}, vnd(g.cut))),
     g.wait ? h('span', {class:'pill warn', id:'cm-wait', style:'align-self:flex-start;white-space:normal'}, t('cm_mine_wait', vnd(g.wait))) : null,
+    isLead() ? h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_team', vnd(g.team), R.lead)), h('strong', {id:'cm-lead'}, vnd(g.lead))) : null,
     h('div', {class:'row', style:'border-top:1px solid var(--line);padding-top:8px'}, h('strong', {class:'grow'}, t('cm_total')), h('strong', {id:'cm-total', style:'font-size:17px'}, vnd(g.total))),
     h('span', {class:'small muted'}, t('cm_mine_note'))));
 }
@@ -3261,9 +3290,9 @@ function commRuleSheet(){
     const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault(); const data = {};
-      for (const k in COMM0){ const v = Number(String(el[k].value).replace(/[\s.,](?=\d{3}\b)/g, '').replace(',', '.')); if (!(v >= 0) || (k === 'pct' && v > 100)) return toast(t('cm_bad'), 'crit'); data[k] = v; }
+      for (const k in COMM0){ const v = Number(String(el[k].value).replace(/[\s.,](?=\d{3}\b)/g, '').replace(',', '.')); if (!(v >= 0) || ((k === 'pct' || k === 'lead') && v > 100)) return toast(t('cm_bad'), 'crit'); data[k] = v; }
       btn.disabled = true; if (await W(db.doc('meta/comm').set(Object.assign(data, {by: myId(), at: new Date().toISOString()})), t('saved'))) closeSheet(); else btn.disabled = false;
-    }}, h('p', {class:'small muted'}, t('cm_how')), num('n', t('cm_n')), num('bonus', t('cm_b')), num('pct', t('cm_p')), btn));
+    }}, h('p', {class:'small muted'}, t('cm_how')), num('n', t('cm_n')), num('bonus', t('cm_b')), num('pct', t('cm_p')), num('lead', t('cm_l')), btn));
   });
 }
 function commStoresSheet(g){
@@ -3322,12 +3351,12 @@ function vMonth(){
   const ui = S.ui, ym = ui.ym || (ui.ym = today().slice(0, 7)), tab = ui.motab2 || (ui.motab2 = 'comm'), R = commRules(), Rf = rules();
   let body;
   if (tab === 'comm'){
-    const list = commAll(ym), tot = k => list.reduce((n, g) => n + g[k], 0);
-    body = [h('p', {class:'small muted', id:'cm-rule-now'}, t('cm_rule_now', R.n, vnd(R.bonus), R.pct) + ' ' + t('cm_how')),
-      list.length ? tblOf([[t('cm_who')], [t('cm_new'), 1], [t('cm_extra', R.n), 1], [t('cm_bonus'), 1], [t('cm_paid'), 1], [t('cm_cut', R.pct), 1], [t('cm_wait'), 1], [t('cm_total'), 1]],
+    const list = commAll(ym), tot = k => list.reduce((n, g) => n + g[k], 0), led = list.some(g => g.members);
+    body = [h('p', {class:'small muted', id:'cm-rule-now'}, t('cm_rule_now', R.n, vnd(R.bonus), R.pct) + ' ' + t('cm_how') + (led ? ' ' + t('cm_how_lead', R.lead) : '')),
+      list.length ? tblOf([[t('cm_who')], [t('cm_new'), 1], [t('cm_extra', R.n), 1], [t('cm_bonus'), 1], [t('cm_paid'), 1], [t('cm_cut', R.pct), 1], [t('cm_wait'), 1]].concat(led ? [[t('cm_team'), 1], [t('cm_lead', R.lead), 1]] : [], [[t('cm_total'), 1]]),
         list.map(g => h('tr', {'data-who': g.id}, h('td', null, h('strong', null, nameOf(g.id))), h('td', {class:'n'}, g.n ? h('button', {class:'linkish', type:'button', onclick: () => commStoresSheet(g)}, String(g.n)) : '0'), h('td', {class:'n'}, String(g.extra)), h('td', {class:'n'}, vnd(g.bonus)),
-          h('td', {class:'n'}, vnd(g.paid)), h('td', {class:'n'}, vnd(g.cut)), h('td', {class:'n'}, g.wait ? h('span', {class:'pill warn'}, vnd(g.wait)) : '—'), h('td', {class:'n'}, h('strong', null, vnd(g.total)))))
-          .concat([h('tr', {class:'sum'}, h('td', null, h('strong', null, t('cm_total'))), h('td', {class:'n'}, String(tot('n'))), h('td', {class:'n'}, String(tot('extra'))), h('td', {class:'n'}, vnd(tot('bonus'))), h('td', {class:'n'}, vnd(tot('paid'))), h('td', {class:'n'}, vnd(tot('cut'))), h('td', {class:'n'}, tot('wait') ? vnd(tot('wait')) : '—'), h('td', {class:'n'}, h('strong', {id:'cm-sum'}, vnd(tot('total')))))]), 'cm-table') : empty(t('cm_none'))];
+          h('td', {class:'n'}, vnd(g.paid)), h('td', {class:'n'}, vnd(g.cut)), h('td', {class:'n'}, g.wait ? h('span', {class:'pill warn'}, vnd(g.wait)) : '—'), led ? [h('td', {class:'n'}, g.members ? vnd(g.team) : '—'), h('td', {class:'n'}, g.members ? vnd(g.lead) : '—')] : null, h('td', {class:'n'}, h('strong', null, vnd(g.total)))))
+          .concat([h('tr', {class:'sum'}, h('td', null, h('strong', null, t('cm_total'))), h('td', {class:'n'}, String(tot('n'))), h('td', {class:'n'}, String(tot('extra'))), h('td', {class:'n'}, vnd(tot('bonus'))), h('td', {class:'n'}, vnd(tot('paid'))), h('td', {class:'n'}, vnd(tot('cut'))), h('td', {class:'n'}, tot('wait') ? vnd(tot('wait')) : '—'), led ? [h('td', {class:'n'}, '—'), h('td', {class:'n'}, vnd(tot('lead')))] : null, h('td', {class:'n'}, h('strong', {id:'cm-sum'}, vnd(tot('total')))))]), 'cm-table') : empty(t('cm_none'))];
   } else if (tab === 'shade'){
     const rows = shadeLedger(ym), d0 = today(), tot = k => rows.reduce((n, r) => n + r[k], 0);
     body = [h('p', {class:'small muted'}, t('sl_note')),
@@ -3351,7 +3380,7 @@ function vMonth(){
   }
   return [
     h('header', {class:'page-head'}, h('div', null, h('h1', null, t('nav_m-month')), h('p', {class:'muted'}, t('mo_hint'))),
-      h('div', {class:'row'}, tab === 'comm' ? h('button', {class:'btn', id:'cm-rule', type:'button', onclick: commRuleSheet}, icon('edit'), t('cm_rule')) : null,
+      h('div', {class:'row'}, tab === 'comm' && can('comm') ? h('button', {class:'btn', id:'cm-rule', type:'button', onclick: commRuleSheet}, icon('edit'), t('cm_rule')) : null,
         h('button', {class:'btn pri', id:'mo-xlsx', type:'button', onclick: e => exportMonth(ym, e.currentTarget)}, icon('dl'), t('mo_xlsx')))),
     h('div', {class:'row'}, selectEl('mo-ym', ymList().map(x => [x, ymLabel(x)]), ym, v => { ui.ym = v; render(); }, {'aria-label': t('mo_month'), style:'max-width:200px'}),
       seg([['comm', t('mo_comm')], ['shade', t('mo_shade')], ['audit', t('mo_audit')]], tab, v => { ui.motab2 = v; render(); }, t('nav_m-month'))),
@@ -3418,8 +3447,8 @@ function monthSheets(ym){
       rows: orders.filter(o => o.status !== 'cancel').map(o => [o.date, fmtTime(o.at), sName(o.store), sArea(o.store), nameOf(o.by), o.items || '', Number(o.amount) || 0, t('os_' + (OSTATUS.includes(o.status) ? o.status : 'new'))])},
     {name: t('x_moves'), cols: [C('x_date', 12, 'd'), C('x_store', 28), C('x_area', 16), C('x_rep', 18), C('x_kind', 12), C('x_batch', 8, 'n'), C('x_shade', 26), C('x_product', 24), C('x_qty', 10, 'n'), C('x_price', 14, 'n'), C('x_due', 22, 'n')], sum: [8, 10],
       rows: moves.flatMap(m => Object.keys(m.items || {}).map(sh => { const o = SHADES.find(x => x.s === sh), q = Number(m.items[sh]) || 0; return [m.date, sName(m.store), sArea(m.store), nameOf(m.by), kindName(m.kind), m.kind === 'in' && m.batch ? Number(m.batch) : '', shn(sh), o ? (lang === 'zh' ? o.p.zh : o.p.vi) : '', q, o ? o.p.price : '', m.kind === 'sold' && o ? Math.round(q * o.p.price * RATE) : '']; }))},
-    {name: t('x_comm'), cols: [C('cm_who', 20), {h: t('cm_new'), w: 12, k: 'n'}, {h: t('cm_extra', R.n), w: 14, k: 'n'}, {h: t('cm_bonus'), w: 16, k: 'n'}, {h: t('cm_paid'), w: 22, k: 'n'}, {h: t('cm_cut', R.pct), w: 18, k: 'n'}, {h: t('cm_wait'), w: 18, k: 'n'}, {h: t('cm_total'), w: 16, k: 'n'}], sum: [1, 2, 3, 4, 5, 6, 7],
-      rows: comm.map(g => [nameOf(g.id), g.n, g.extra, g.bonus, g.paid, g.cut, g.wait, g.total])},
+    {name: t('x_comm'), cols: [C('cm_who', 20), {h: t('cm_new'), w: 12, k: 'n'}, {h: t('cm_extra', R.n), w: 14, k: 'n'}, {h: t('cm_bonus'), w: 16, k: 'n'}, {h: t('cm_paid'), w: 22, k: 'n'}, {h: t('cm_cut', R.pct), w: 18, k: 'n'}, {h: t('cm_wait'), w: 18, k: 'n'}, {h: t('cm_team'), w: 18, k: 'n'}, {h: t('cm_lead', R.lead), w: 18, k: 'n'}, {h: t('cm_total'), w: 16, k: 'n'}], sum: [1, 2, 3, 4, 5, 6, 8, 9],
+      rows: comm.map(g => [nameOf(g.id), g.n, g.extra, g.bonus, g.paid, g.cut, g.wait, g.team, g.lead, g.total])},
     {name: t('x_shades'), cols: [C('x_shade', 26), C('x_product', 24), {h: t('sl_in'), w: 12, k: 'n'}, {h: t('sl_sold'), w: 12, k: 'n'}, {h: t('sl_back'), w: 12, k: 'n'}, {h: t('sl_amt'), w: 18, k: 'n'}, {h: t('sl_on'), w: 12, k: 'n'}, {h: t('sl_stores'), w: 12, k: 'n'}, {h: t('sl_last'), w: 14, k: 'd'}], sum: [2, 3, 4, 5, 6],
       rows: shades.map(r => [shn(r.s), lang === 'zh' ? r.p.zh : r.p.vi, r.in, r.sold, r.back, Math.round(r.sold * r.p.price * RATE), r.on, r.stores, r.last || ''])},
     {name: t('x_recv'), cols: [C('x_store', 28), C('x_area', 16), C('x_owner', 18), C('x_recv_amt', 18, 'n'), C('x_last', 14, 'd')], sum: [3],
@@ -3518,7 +3547,7 @@ function teamFacts(d){
   const ids = new Set(); const add = x => { if (x) ids.add(x); };
   S.c.visits.filter(v => v.date === d).forEach(v => add(v.by)); S.c.orders.filter(o => o.date === d).forEach(o => add(o.by)); S.c.payments.filter(p => p.date === d).forEach(p => add(p.by));
   S.c.moves.filter(m => m.date === d).forEach(m => add(m.by)); S.c.tasks.filter(x => x.date === d).forEach(x => add(x.who));
-  const reps = (S.people || []).filter(p => p.active && p.role === 'rep').map(p => p.id), per = [...ids].map(id => repFacts(id, d)), ix = IX();
+  const reps = (S.people || []).filter(p => p.active && isField(p)).map(p => p.id), per = [...ids].map(id => repFacts(id, d)), ix = IX();
   const vs = S.c.visits.filter(v => v.date === d), ps = S.c.payments.filter(p => p.date === d), mv = S.c.moves.filter(m => m.date === d), q = k => mv.filter(m => m.kind === k).reduce((n, m) => n + qsum(m.items), 0);
   const heldBy = {}; S.c.payments.filter(p => p.method === 'cash' && !p.dep).forEach(p => { heldBy[p.by] = (heldBy[p.by] || 0) + (Number(p.amount) || 0); });
   const handed = (S.c.reports || []).filter(r => r.date === d && r.kind === 'rep');
@@ -3584,7 +3613,7 @@ function dailyCard(){
 /* managers: who has handed in, and the team report, on the daily report page */
 function teamDailyCard(d){
   if (!S.web || !isMgr()) return null;
-  const reps = (S.people || []).filter(p => p.active && p.role === 'rep'), handed = (S.c.reports || []).filter(r => r.date === d && r.kind === 'rep'), tr = reportOf(d, 'team');
+  const reps = (S.people || []).filter(p => p.active && isField(p)), handed = (S.c.reports || []).filter(r => r.date === d && r.kind === 'rep'), tr = reportOf(d, 'team');
   const read = r => openSheet(t('dr_of', nameOf(r.by)) + ' · ' + fmtDay(r.date), b => { b.append(h('div', {class:'f'}, h('span', {class:'lab'}, t('dr_zh')), h('pre', {class:'report'}, r.zh || '—')), h('div', {class:'f'}, h('span', {class:'lab'}, t('dr_vi')), h('pre', {class:'report'}, r.vi || '—'))); }, true);
   const others = handed.filter(r => !reps.some(p => p.id === r.by));
   return h('section', {class:'sec', id:'dr-team'}, h('div', {class:'sec-head'}, h('h2', null, t('dr_team')),
@@ -3634,12 +3663,12 @@ if (WEB){ MGR.splice(MGR.indexOf('m-report'), 0, 'm-stock'); NAVIC['m-stock'] = 
 
 /* what the books say everyone holds, per shade: units and testers */
 let _skV = -1, _sk = null;
-function STK(){
-  if (_skV === V && _sk) return _sk;
+function STK(){ if (_skV === V && _sk) return _sk; _sk = stkCalc(S.c.stock || [], S.c.moves); _skV = V; return _sk; }
+function stkCalc(stock, moves){
   const wh = {}, tw = {}, ppl = new Map(), shop = {}, shopT = {}, sold = {};
   const P = id => { let p = ppl.get(id); if (!p){ p = {id, on:{}, tst:{}, wait:[], n: 0}; ppl.set(id, p); } return p; };
   const add = (o, m, sign) => { for (const sh in m || {}) o[sh] = (o[sh] || 0) + sign * (Number(m[sh]) || 0); };
-  for (const x of S.c.stock || []){
+  for (const x of stock){
     if (x.kind === 'recv'){ add(wh, x.items, 1); add(tw, x.tst, 1); }
     else if (x.kind === 'out' && x.who){ add(wh, x.items, -1); add(tw, x.tst, -1); const p = P(x.who); p.n++; add(p.on, x.items, 1); add(p.tst, x.tst, 1); if (!x.ack) p.wait.push(x); }
     else if (x.kind === 'ret' && x.who){ add(wh, x.items, 1); add(tw, x.tst, 1); const p = P(x.who); p.n++; add(p.on, x.items, -1); add(p.tst, x.tst, -1); }
@@ -3647,12 +3676,12 @@ function STK(){
   }
   /* what the reps recorded at the salons: a delivery leaves the hands of whoever recorded it, a return comes back to them;
      a delivery "with testers" hands over one tester of each shade in it */
-  for (const m of S.c.moves){
+  for (const m of moves){
     if (m.kind === 'in'){ const p = P(m.by); add(p.on, m.items, -1); add(shop, m.items, 1); if (m.testers > 0) for (const sh in m.items || {}){ p.tst[sh] = (p.tst[sh] || 0) - 1; shopT[sh] = (shopT[sh] || 0) + 1; } }
     else if (m.kind === 'back'){ add(P(m.by).on, m.items, 1); add(shop, m.items, -1); }
     else if (m.kind === 'sold'){ add(shop, m.items, -1); add(sold, m.items, 1); }
   }
-  _sk = {wh, tw, ppl, shop, shopT, sold}; _skV = V; return _sk;
+  return {wh, tw, ppl, shop, shopT, sold};
 }
 const kcNeg = o => Object.keys(o || {}).some(sh => o[sh] < 0);
 const kcQty = x => { const a = qsum(x.items), b = qsum(x.tst), sg = n => x.kind === 'adj' && n > 0 ? '+' + n : String(n); return [x.items && Object.keys(x.items).length ? t('kc_unit') + ' ' + sg(a) : null, x.tst && Object.keys(x.tst).length ? t('kc_tst') + ' ' + sg(b) : null].filter(Boolean).join(' · '); };
@@ -3713,7 +3742,7 @@ function stockPerson(uid){
 }
 /* recording an entry. who: preselected person (out / ret / adj); adj without who starts at the warehouse */
 function stockForm(kind, who){
-  const k = STK(), ppl = (S.people || []).filter(p => p.active).sort((a, b) => (a.role === 'rep' ? 0 : 1) - (b.role === 'rep' ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
+  const k = STK(), ppl = (S.people || []).filter(p => p.active).sort((a, b) => (isField(a) ? 0 : 1) - (isField(b) ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
   openSheet(t('kc_' + kind) + (who && kind !== 'adj' ? ' · ' + nameOf(who) : ''), body => {
     let holder = who || '', bucket = 'u', q = {u:{}, t:{}};
     const adj = kind === 'adj', sumEl = h('p', {class:'small', id:'kc-sum'}), note = inputEl('kc-note', '', {maxlength:'200', autocomplete:'off'}), grid = h('div', {class:'stack', id:'kc-grid'}), fillN = h('input', {id:'kc-fill-n', type:'text', inputmode:'numeric', autocomplete:'off', placeholder:'0', style:'width:72px', 'aria-label': t('kc_fill')});
@@ -3781,7 +3810,7 @@ function vStock(){
     body = [h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_unit')), kcTable(null, [[t('kc_wh'), k.wh], [t('kc_ppl'), on], [t('kc_shop'), k.shop], [t('kc_sold'), k.sold]], 'kc-units')),
       h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_tst')), kcTable(null, [[t('kc_wh'), k.tw], [t('kc_ppl'), ts], [t('kc_given'), k.shopT]], 'kc-testers'))];
   } else if (tab === 'ppl'){
-    const ids = new Set([...k.ppl.keys()].filter(id => { const p = k.ppl.get(id); return p.n > 0 || qsum(p.on) || qsum(p.tst) || kcNeg(p.on); })); (S.people || []).filter(p => p.active && p.role === 'rep').forEach(p => ids.add(p.id));
+    const ids = new Set([...k.ppl.keys()].filter(id => { const p = k.ppl.get(id); return p.n > 0 || qsum(p.on) || qsum(p.tst) || kcNeg(p.on); })); (S.people || []).filter(p => p.active && isField(p)).forEach(p => ids.add(p.id));
     const list = [...ids].map(id => ({id, name: nameOf(id), p: k.ppl.get(id) || {on:{}, tst:{}, wait:[]}})).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     body = list.length ? h('div', {class:'list', id:'kc-people'}, list.map(o => h('button', {class:'item', type:'button', 'data-person': o.id, onclick: () => stockPerson(o.id)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, o.name), h('span', {class:'s'}, t('kc_both', qsum(o.p.on), qsum(o.p.tst)))),
       h('div', {class:'end'}, kcNeg(o.p.on) || kcNeg(o.p.tst) ? h('span', {class:'pill crit'}, t('kc_neg')) : null, o.p.wait.length ? h('span', {class:'pill warn'}, t('kc_wait', o.p.wait.length)) : null)))) : empty(t('kc_no_ppl'));
@@ -3802,6 +3831,74 @@ function vStock(){
     anyNeg ? h('div', {class:'banner', id:'kc-neg'}, icon('alert'), h('span', null, t('kc_neg_d'))) : null,
     seg([['shade', t('kc_t_shade')], ['ppl', t('kc_t_ppl')], ['shop', t('kc_t_shop')], ['log', t('kc_t_log')]], tab, v => { ui.kctab = v; render(); }, t('nav_m-stock')),
     body
+  ];
+}
+/* ================= team leaders (boss, 12/7: "地推组长能看到自己下面的 3-4 个地推人员的情况。他能分享他下面人员销售额的 1.5%") =================
+   A leader is a rep who can also READ the records of the reps an admin put under them (migration 010). The phone keeps those
+   records apart in S.team (teamSplit in a-core.js); this page is the only place that shows them, and it has no way to change
+   anything. The leader's share is worked out from the same payments that count for the members' own commission. */
+Object.assign(D, {
+  nav_team:['小组','Nhóm'], tab_team:['小组','Nhóm'], tm_title:['我的小组','Nhóm của tôi'],
+  tm_hint:['你名下组员的门店、拜访、回款、库存和日报。只能看，不能改。','Tiệm, lượt ghé, khoản thu, hàng đang giữ và báo cáo của các thành viên trong nhóm bạn. Chỉ xem, không sửa được.'],
+  tm_none:['还没有人分到你这一组。请管理员在“我的 › 账号管理”里给组员选你做组长。','Chưa có ai trong nhóm của bạn. Nhờ quản trị viên chọn bạn làm trưởng nhóm cho các thành viên trong “Tôi › Quản lý tài khoản”.'],
+  tm_month:['本月组长提成（预估）','Hoa hồng trưởng nhóm tháng này (ước tính)'], tm_month_d:['组员回款 {0} × {1}%','Thành viên đã thu {0} × {1}%'],
+  tm_wait:['组员手上还有现金 {0} 没转进公司账户，转入后才计入。','Thành viên còn giữ {0} tiền mặt chưa chuyển về công ty; chuyển xong mới được tính.'],
+  tm_today:['今天：拜访 {0} · 回款 {1}','Hôm nay: ghé {0} · thu {1}'], tm_mon:['本月：拜访 {0} · 新开 {1} · 回款 {2}','Tháng này: ghé {0} · mở mới {1} · thu {2}'],
+  tm_rep_in:['日报已交','Đã nộp báo cáo'], tm_rep_no:['日报没交','Chưa nộp báo cáo'], tm_cash:['手上现金 {0}','Giữ tiền mặt {0}'], tm_inactive:['已停用','Đã ngừng'],
+  tm_of:['{0} 的情况','Tình hình của {0}'], tm_visits:['今天的拜访','Lượt ghé hôm nay'], tm_no_visits:['今天还没有拜访记录','Hôm nay chưa có lượt ghé nào'], tm_report:['今日日报','Báo cáo hôm nay'],
+  tm_stock:['手上的货','Hàng đang giữ'], tm_stores:['门店（{0}）','Tiệm ({0})'], tm_on:['在店 {0} 支','tại tiệm {0} cây'], tm_owed:['欠 {0}','nợ {0}'], tm_no_stores:['还没有门店','Chưa có tiệm nào'],
+  cm_team:['组员回款','Thành viên đã thu'], cm_lead:['组长提成 {0}%','Hoa hồng trưởng nhóm {0}%'], cm_l:['组长拿组员回款的百分之几（%）','Trưởng nhóm hưởng bao nhiêu % khoản thu của thành viên (%)'],
+  cm_how_lead:['组长另拿组员回款的 {0}%（公司额外出，不从组员的提成里扣）；按组员计入提成的同一笔回款算，以现在的分组为准。','Trưởng nhóm được thêm {0}% khoản thu của thành viên (công ty chi thêm, không trừ vào hoa hồng của thành viên); tính trên chính các khoản thu được tính hoa hồng của thành viên, theo cách chia nhóm hiện tại.'],
+  cm_mine_team:['组员回款 {0} × {1}%','Thành viên đã thu {0} × {1}%'],
+  w_leader:['组长','Trưởng nhóm'], w_no_leader:['不分组','Không thuộc nhóm'], w_members:['组员 {0} 人','{0} thành viên'], w_led_by:['组长：{0}','Trưởng nhóm: {0}']
+});
+Object.assign(ICONS, {group:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.6 3.5 2.3 3.5 5.2'});
+NAVIC.team = 'group';
+const teamIds = () => { const l = (S.people || []).filter(p => p.leader === myId()).map(p => p.id); return l.length || S.people ? l : (S.me.team || []); };
+/* whose payment it is: the member who recorded it; one recorded by the office for a member's salon counts for that member */
+function tmPayWho(p, ids, owner){ if (ids.has(p.by)) return p.by; const o = owner.get(p.store), pr = (S.people || []).find(x => x.id === p.by); return o && ids.has(o) && !(pr && isField(pr)) ? o : null; }
+/* what the members collected in a month: counted (reached the company) and still held as cash */
+function teamPaid(ym){
+  const ids = new Set(teamIds()), owner = new Map(S.team.stores.map(s => [s.id, s.owner])), r = {paid: 0, wait: 0, by: {}};
+  for (const p of S.team.payments){ if (ymOf(p.date) !== ym) continue; const w = tmPayWho(p, ids, owner); if (!w) continue; const a = Number(p.amount) || 0, g = r.by[w] || (r.by[w] = {paid: 0, wait: 0});
+    if (cashHeld(p)){ r.wait += a; g.wait += a; } else { r.paid += a; g.paid += a; } }
+  return r;
+}
+function teamMember(id){
+  const d = today(), ms = monthStart(d), ym = d.slice(0, 7), ids = new Set(teamIds()), owner = new Map(S.team.stores.map(s => [s.id, s.owner])), names = new Map(S.team.stores.map(s => [s.id, s.name]));
+  const vs = S.team.visits.filter(v => v.by === id), pays = S.team.payments.filter(p => tmPayWho(p, ids, owner) === id), stores = S.team.stores.filter(s => s.owner === id);
+  return {id, names, stores, visitsToday: vs.filter(v => v.date === d).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1), visitsMonth: vs.filter(v => v.date >= ms).length,
+    opened: stores.filter(s => s.activeAt && s.activeAt >= ms).length, paidToday: sum(pays.filter(p => p.date === d), 'amount'), paidMonth: sum(pays.filter(p => ymOf(p.date) === ym && !cashHeld(p)), 'amount'),
+    cash: sum(S.team.payments.filter(p => p.by === id && cashHeld(p)), 'amount'), report: S.team.reports.find(r => r.by === id && r.date === d && r.kind === 'rep') || null};
+}
+function teamSheet(id){
+  openSheet(t('tm_of', nameOf(id)), body => {
+    const m = teamMember(id), k = stkCalc(S.team.stock, S.team.moves), p = k.ppl.get(id) || {on:{}, tst:{}}, on = {}, owed = {};
+    for (const x of S.team.moves) on[x.store] = (on[x.store] || 0) + (x.kind === 'in' ? 1 : -1) * qsum(x.items);
+    for (const o of S.team.orders) if (o.status !== 'cancel') owed[o.store] = (owed[o.store] || 0) + (Number(o.amount) || 0);
+    for (const x of S.team.payments) owed[x.store] = (owed[x.store] || 0) - (Number(x.amount) || 0);
+    body.append(
+      statsRow(stat(t('k_visits'), String(m.visitsMonth)), stat(t('k_new'), String(m.opened)), stat(t('k_paid'), vndShort(m.paidMonth))),
+      m.cash ? h('p', {class:'small', id:'tm-cash'}, h('span', {class:'pill warn', style:'white-space:normal'}, t('tm_cash', vnd(m.cash)))) : null,
+      h('div', {class:'f'}, h('span', {class:'lab'}, t('tm_visits')), m.visitsToday.length ? h('div', {class:'list', id:'tm-visits'}, m.visitsToday.map(v => h('div', {class:'item'}, h('div', {class:'stack grow'},
+        h('span', {class:'t'}, fmtTime(v.at) + ' · ' + (m.names.get(v.store) || '—')), h('span', {class:'s'}, t('pu_' + (PURPOSES.includes(v.purpose) ? v.purpose : 'care')) + ' · ' + t('re_' + (RESULTS.includes(v.result) ? v.result : 'good'))), v.note ? h('span', {class:'s'}, v.note) : null)))) : h('p', {class:'small muted'}, t('tm_no_visits'))),
+      h('div', {class:'f'}, h('span', {class:'lab'}, t('tm_report')), m.report ? h('pre', {class:'report', id:'tm-report'}, tx(m.report)) : h('p', {class:'small muted'}, t('tm_rep_no'))),
+      h('div', {class:'f'}, h('span', {class:'lab'}, t('tm_stock')), h('p', {class:'small', id:'tm-stock'}, t('kc_both', qsum(p.on), qsum(p.tst))), qsum(p.on) || qsum(p.tst) || kcNeg(p.on) ? kcTable(null, [[t('kc_unit'), p.on], [t('kc_tst'), p.tst]], 'tm-stock-table') : null),
+      h('div', {class:'f'}, h('span', {class:'lab'}, t('tm_stores', m.stores.length)), m.stores.length ? h('div', {class:'list', id:'tm-stores'}, m.stores.slice(0, 200).map(s => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t'}, s.name || '—'),
+        h('span', {class:'s'}, [s.district, t('tm_on', on[s.id] || 0), owed[s.id] > 0 ? t('tm_owed', vnd(owed[s.id])) : null].filter(Boolean).join(' · '))), stagePill(s.stage)))) : h('p', {class:'small muted'}, t('tm_no_stores'))));
+  }, true);
+}
+function vTeam(){
+  const ids = teamIds(), ym = today().slice(0, 7), R = commRules(), tp = teamPaid(ym), ppl = S.people || [];
+  return [
+    h('header', {class:'page-head'}, h('div', null, h('h1', null, t('tm_title')), h('p', {class:'muted'}, t('tm_hint')))),
+    ids.length ? [
+      sec(t('tm_month'), null, h('div', {class:'card', id:'tm-comm'}, h('div', {class:'row'}, h('span', {class:'grow'}, t('tm_month_d', vnd(tp.paid), R.lead)), h('strong', {id:'tm-lead', style:'font-size:17px'}, vnd(Math.round(tp.paid * R.lead / 100)))),
+        tp.wait ? h('span', {class:'pill warn', id:'tm-wait', style:'align-self:flex-start;white-space:normal'}, t('tm_wait', vnd(tp.wait))) : null)),
+      h('div', {class:'list', id:'tm-list'}, ids.map(id => ({m: teamMember(id), pr: ppl.find(p => p.id === id)})).sort((a, b) => nameOf(a.m.id).localeCompare(nameOf(b.m.id))).map(({m, pr}) => h('button', {class:'item', type:'button', 'data-member': m.id, onclick: () => teamSheet(m.id)},
+        h('div', {class:'stack grow'}, h('span', {class:'t'}, nameOf(m.id)), h('span', {class:'s'}, t('tm_today', m.visitsToday.length, vndShort(m.paidToday))), h('span', {class:'s'}, t('tm_mon', m.visitsMonth, m.opened, vndShort(m.paidMonth)))),
+        h('div', {class:'end'}, pr && !pr.active ? h('span', {class:'pill'}, t('tm_inactive')) : h('span', {class:'pill ' + (m.report ? 'good' : '')}, t(m.report ? 'tm_rep_in' : 'tm_rep_no')), m.cash ? h('span', {class:'pill warn'}, t('tm_cash', vndShort(m.cash))) : null))))
+    ] : empty(t('tm_none'))
   ];
 }
 /* ================= web version: a copy of the data on the phone, only changes fetched, and an outbox =================
@@ -3863,7 +3960,7 @@ async function webDb2(sb, me){
   const cache = new Map(), shadow = new Map(), pend = new Map(), subs = new Map(), dsubs = new Map(), tracked = new Map(), fresh = new Set(), urls = new Map();
   const C = n => { if (!cache.has(n)) cache.set(n, new Map()); return cache.get(n); };
   const key = (t, id) => t + '/' + id;
-  let meta = {v: SYNC_V, role: me.role, cur: {}, srv: {}, full: {}, win: {}, gone: null}, queue = [], legacy = false, refusedCb = null;
+  let meta = {v: SYNC_V, role: me.scope || me.role, cur: {}, srv: {}, full: {}, win: {}, gone: null}, queue = [], legacy = false, refusedCb = null;
   const fullRun = new Map();   // table -> ids seen while it is being fetched whole
   const refull = new Set();    // tables whose copy is over a month old: shown as they are, then fetched whole once more
   const st = {net: navigator.onLine !== false, busy: false, syncing: false, again: false, wait: 0, timer: 0, lastSync: 0};
@@ -3917,7 +4014,7 @@ async function webDb2(sb, me){
   try {
     const [sk, sv, keys, vals, m, out] = await idbRun(idb, ['snap', 'rows', 'kv', 'out'], 'readonly', tx => Promise.all([idbGet(tx.objectStore('snap').getAllKeys()), idbGet(tx.objectStore('snap').getAll()),
       idbGet(tx.objectStore('rows').getAllKeys()), idbGet(tx.objectStore('rows').getAll()), idbGet(tx.objectStore('kv').get('meta')), idbGet(tx.objectStore('out').getAll())]));
-    if (m && m.v === SYNC_V && m.role === me.role){
+    if (m && m.v === SYNC_V && m.role === (me.scope || me.role)){
       meta = Object.assign(meta, m);
       for (let i = 0; i < sk.length; i++){ const tb = C(String(sk[i])); for (const [id, d] of JSON.parse(sv[i])) tb.set(id, d); }
       for (let i = 0; i < keys.length; i++){ const k = String(keys[i]), j = k.indexOf('/'), v = vals[i]; if (v && v.d !== undefined) C(k.slice(0, j)).set(k.slice(j + 1), v.d); else C(k.slice(0, j)).delete(k.slice(j + 1)); }
@@ -4255,7 +4352,7 @@ Object.assign(D, {
   w_short:['密码至少 6 位','Mật khẩu ít nhất 6 ký tự'], w_weak:['这个密码太常见，容易被猜到，换一个','Mật khẩu này quá phổ biến, dễ bị đoán; hãy chọn mật khẩu khác'], w_diff:['两次输入的不一样','Hai lần nhập không giống nhau'],
   w_users:['账号管理','Quản lý tài khoản'], w_users_d:['开账号、重置密码、停用离职的人','Mở tài khoản, đặt lại mật khẩu, khóa người đã nghỉ'],
   w_new:['新建账号','Tạo tài khoản'], w_name:['姓名','Họ tên'], w_role:['角色','Vai trò'], w_area:['负责区域（可不填）','Khu vực phụ trách (không bắt buộc)'],
-  r_rep:['地推','Thị trường'], r_mgr:['主管','Quản lý'], r_admin:['管理员','Quản trị'],
+  r_rep:['地推','Thị trường'], r_lead:['地推组长','Trưởng nhóm thị trường'], r_asst:['助理','Trợ lý'], r_mgr:['主管','Quản lý'], r_admin:['管理员','Quản trị'],
   w_create:['建账号','Tạo tài khoản'], w_made:['账号已建好。把下面这段发给 {0}，第一次登录要改密码：','Đã tạo tài khoản. Gửi đoạn dưới cho {0}, lần đầu đăng nhập phải đổi mật khẩu:'],
   w_newpw:['新的初始密码。把下面这段发给 {0}：','Mật khẩu ban đầu mới. Gửi đoạn dưới cho {0}:'],
   w_copy:['复制这段','Chép đoạn này'], w_reset:['重置密码','Đặt lại mật khẩu'], w_reset_q:['给 {0} 重置一个新的初始密码？旧密码马上失效。','Đặt lại mật khẩu ban đầu mới cho {0}? Mật khẩu cũ hết hiệu lực ngay.'],
@@ -4268,7 +4365,7 @@ Object.assign(D, {
   e_self:['不能停用自己，也不能取消自己的管理员','Không thể khóa hay bỏ quyền quản trị của chính mình'], e_not_admin:['只有管理员能做这件事','Chỉ quản trị viên làm được việc này'],
   w_people:['{0} 人在用，{1} 人已停用','{0} người đang dùng, {1} người đã khóa'], w_count:['{0} 人','{0} người']
 });
-const WROLES = ['rep', 'mgr', 'admin'];
+const WROLES = ['rep', 'lead', 'asst', 'mgr', 'admin'], WSTAFF = ['asst', 'mgr', 'admin'];
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
 /* address of an uploaded photo: the web version keeps them in Supabase Storage, the Claude team version in the page's own store */
 const blobSrc = id => WEB ? (db && db.localUrl && db.localUrl(id)) || WEB.url + '/storage/v1/object/public/photos/' + String(id).split('/').map(encodeURIComponent).join('/') : '/_blob/' + encodeURIComponent(id);
@@ -4346,7 +4443,7 @@ function webDb(sb){
 }
 function webUser(sb, P){
   return {
-    me: async () => ({id: P.id, name: P.name || '', isOwner: P.role === 'admin', canEdit: P.role === 'mgr' || P.role === 'admin'}),
+    me: async () => ({id: P.id, name: P.name || '', isOwner: P.role === 'admin', canEdit: WSTAFF.includes(P.role)}),
     can: async () => true,
     profiles: async ids => { const o = {}, list = ids.filter(isUuid); if (!list.length) return o; const {data} = await sb.from('profiles').select('id,name').in('id', list); (data || []).forEach(p => { o[p.id] = {name: p.name}; }); return o; },
     search: async q => { q = String(q || '').trim(); if (!q) return []; const {data} = await sb.from('profiles').select('id,name').ilike('name', '%' + q.replace(/[%_]/g, '') + '%').eq('active', true).limit(20); return data || []; }
@@ -4366,8 +4463,13 @@ async function webPeople(sb){
   const use = data => { for (const p of data || []){ S.names[p.id] = p.name; if (p.active) S.extra[p.id] = 1; else delete S.extra[p.id]; } S.people = data || []; V++; render(); };
   /* the list from last time first (it is what an opening without signal has), then the current one */
   if (!S.people && db && db.kv){ const c = await db.kv.get('people'); if (c && !S.people) use(c); }
-  const asked = Date.now(); let r = null; try { r = await sb.from('profiles').select('id,name,role,active'); } catch (e) {}
+  const asked = Date.now(); let r = null; try { r = await sb.from('profiles').select('id,name,role,active,leader'); } catch (e) {}
+  if (!r || r.error){ try { r = await sb.from('profiles').select('id,name,role,active'); } catch (e) {} }   /* a database from before 12/7 has no "leader" */
   if (r && !r.error && r.data){ use(r.data); if (db && db.kv) db.kv.set('people', r.data);
+    /* a leader whose people changed: the phone's copy was built for the old team, so start over with the new one (once per change) */
+    if (isLead()){ const sig = r.data.filter(p => p.leader === myId()).map(p => p.id).sort().join(','), had = (S.me.team || []).slice().sort().join(',');
+      let done = null; try { done = sessionStorage.getItem('dt.team'); } catch (e) {}
+      if (sig !== had && done !== sig){ try { sessionStorage.setItem('dt.team', sig); } catch (e) {} location.reload(); return; } }
     /* an administrator corrected this person's name while the page was open (a list asked for before the person's own
        change does not count: it would put the old name back) */
     const me = r.data.find(p => p.id === myId()); if (me && me.name && me.name !== S.me.name && asked > (DEV.named || 0)){ myNameIs(me.name); render(); } }
@@ -4479,14 +4581,14 @@ function aiWhy(e){
   return base + (e.detail ? ' ' + e.detail : '');
 }
 async function aiStatsLoad(force){
-  if (!WEB || !isMgr() || navigator.onLine === false) return;
+  if (!WEB || !can('ai') || navigator.onLine === false) return;
   if (force !== true && S.aiStatAt && Date.now() - S.aiStatAt < 60000) return;
   S.aiStatAt = Date.now();
   try { const r = await BOOT.sb.rpc('ai_stats'); if (!r.error && r.data){ S.aiStat = r.data; render(); } } catch (e) {}
 }
 const aiCfg = () => Object.assign({on: false, provider: '', model: '', model2: '', perDay: 60, mgrPerDay: 300, teamPerDay: 2000}, S.ai || {});
 function aiCard(){
-  if (!WEB || !isMgr()) return null;
+  if (!WEB || !can('ai')) return null;
   S.after.push(() => { aiStatsLoad(); });
   const c = aiCfg(), st = S.aiStat, tr = S.aiTry;   /* the result of "try it" is kept in S so that it survives the page being drawn again */
   const tryBtn = h('button', {class:'btn sm', type:'button', id:'ai-try', disabled: !!(tr && tr.busy), onclick: async () => {
@@ -4635,7 +4737,7 @@ function devIssues(){
     else if (x.pending > 0 && (age > 30 * 60000 || old > 30 * 60000)) out.push({d, k:'stuck', n: x.pending, w: 3});
     else if (x.mode === 'inapp' && age < 7 * 864e5) out.push({d, k:'inapp', w: 2});
   }
-  for (const p of ppl){ const age = seenBy[p.id]; if (p.active && p.role === 'rep' && age != null && age > 3 * 864e5 && !out.some(o => o.d.uid === p.id)) out.push({d: (S.devs || []).filter(d => d.uid === p.id).sort((a, b) => a.updated_at < b.updated_at ? 1 : -1)[0], k:'silent', n: Math.floor(age / 864e5), w: 1}); }
+  for (const p of ppl){ const age = seenBy[p.id]; if (p.active && isField(p) && age != null && age > 3 * 864e5 && !out.some(o => o.d.uid === p.id)) out.push({d: (S.devs || []).filter(d => d.uid === p.id).sort((a, b) => a.updated_at < b.updated_at ? 1 : -1)[0], k:'silent', n: Math.floor(age / 864e5), w: 1}); }
   return out.sort((a, b) => b.w - a.w || (a.d.updated_at < b.d.updated_at ? 1 : -1));
 }
 const devIssueText = o => o.k === 'failed' ? t('dv_failed', o.n) : o.k === 'stuck' ? t('dv_stuck', o.n) : o.k === 'silent' ? t('dv_silent', o.n) : t('dv_inapp', (o.d.data || {}).app || t('w_inapp_some'));
@@ -4782,7 +4884,7 @@ function usersSheet(){
           const btn = e.currentTarget, rows = $('#wu-lines').value.split('\n').map(x => x.split(/[,，\t]/).map(y => y.trim())).filter(x => x[0] && x[1]);
           if (!rows.length) return; btn.disabled = true; let ok = 0, bad = 0; const lines = [];
           for (const [n, p, r] of rows){
-            const rr = /管理|admin|quản trị/i.test(r || '') ? 'admin' : /主管|mgr|quản lý/i.test(r || '') ? 'mgr' : 'rep';
+            const rr = /管理|admin|quản trị/i.test(r || '') ? 'admin' : /主管|mgr|quản lý/i.test(r || '') ? 'mgr' : /助理|asst|trợ lý/i.test(r || '') ? 'asst' : /组长|lead|trưởng nhóm/i.test(r || '') ? 'lead' : 'rep';
             const {data, error} = await BOOT.sb.rpc('admin_create_user', {p_phone: p, p_name: n, p_role: rr, p_area: null});
             if (error){ bad++; lines.push(n + ' · ' + p + ' · ✗ ' + wErr(error)); } else { ok++; lines.push(n + '\n' + loginMsg(data.phone, data.password)); }
           }
@@ -4793,9 +4895,11 @@ function usersSheet(){
       ui.list == null ? h('div', {class:'skeleton'}) : h('div', {class:'list', id:'wu-list'}, list.map(u => h('div', {class:'item'},
         h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, u.name || '—'), h('span', {class:'pill' + (u.role === 'admin' ? ' good' : '')}, roleName(u.role)),
             !u.active ? h('span', {class:'pill crit'}, t('w_inactive')) : u.must_change ? h('span', {class:'pill warn'}, t('w_first')) : null),
-          h('span', {class:'s'}, [u.phone, u.area].filter(Boolean).join(' · ') + ' · ' + (u.last_sign_in_at ? t('w_last', fmtShort(String(u.last_sign_in_at).slice(0, 10))) : t('w_never'))),
+          h('span', {class:'s'}, [u.phone, u.area, u.role === 'lead' ? t('w_members', list.filter(x => x.leader === u.id).length) : null].filter(Boolean).join(' · ') + ' · ' + (u.last_sign_in_at ? t('w_last', fmtShort(String(u.last_sign_in_at).slice(0, 10))) : t('w_never'))),
           u.id === myId() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit'))) : h('div', {class:'row'},
-            selectEl('wu-r-' + u.id, WROLES.map(r => [r, roleName(r)]), u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); } }, {'aria-label': t('w_role')}),
+            selectEl('wu-r-' + u.id, WROLES.map(r => [r, roleName(r)]), u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_role')}),
+            u.role === 'rep' && (u.leader || list.some(x => x.role === 'lead' && x.active)) ? selectEl('wu-l-' + u.id, [['', t('w_no_leader')]].concat(list.filter(x => x.role === 'lead' && (x.active || x.id === u.leader)).map(x => [x.id, t('w_led_by', x.name || '—')])), u.leader || '', async v => {
+              const {error} = await BOOT.sb.rpc('admin_set_leader', {p_id: u.id, p_leader: v || null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_leader')}) : null,
             h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit')),
             h('button', {class:'btn sm', type:'button', onclick: () => confirmSheet(t('w_reset'), t('w_reset_q', u.name), t('w_reset'), async () => {
               const {data, error} = await BOOT.sb.rpc('admin_reset_password', {p_id: u.id}); if (error) return toast(wErr(error), 'crit');
@@ -5205,19 +5309,19 @@ function vMTraining(){
 }
 
 /* ================= start ================= */
-const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth, 'm-stock': vStock};
+const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth, 'm-stock': vStock, team: vTeam};
 (function init(){
   if (WEB){
     /* web version: BOOT (src/w-boot.js) has signed the person in; the database is the team's Supabase project */
     const P = BOOT.profile, sb = BOOT.sb;
     S.web = true;
-    S.me = {id: P.id, name: P.name || '', isOwner: P.role === 'admin', canEdit: P.role === 'mgr' || P.role === 'admin', canWrite: true, role: P.role};
+    S.me = {id: P.id, name: P.name || '', isOwner: P.role === 'admin', canEdit: WSTAFF.includes(P.role), canWrite: true, role: P.role, team: Array.isArray(P.team) ? P.team : []};
     userApi = webUser(sb, P); sample = null; WSAMPLE = webSample(sb);
     S.userDone = true;
     const r0 = hashRoute(); if (r0) S.route = r0; else if (isMgr() && window.innerWidth >= 900) S.route = 'm-board';
     paint();
     /* a copy of the data on the phone plus an outbox (w-sync.js) when the browser allows it, otherwise straight to the server */
-    webDb2(sb, {id: P.id, role: P.role}).catch(() => null).then(d2 => {
+    webDb2(sb, {id: P.id, role: P.role, scope: P.role === 'lead' ? 'lead:' + (Array.isArray(P.team) ? P.team.slice().sort().join(',') : '') : P.role}).catch(() => null).then(d2 => {
       db = d2 || webDb(sb); assets = d2 ? d2.assets : webAssets(sb, P.id);
       if (d2){ d2.onState(() => { render(); devSoon(); }); d2.onRefused(webRefused); }
       subscribe(); webPeople(sb); versionWatch(); devWatch(); if (BOOT.offline) webVerify(sb);
