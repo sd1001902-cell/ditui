@@ -425,7 +425,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4d8cc6f919';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'f1b709b86e';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -2877,8 +2877,9 @@ function msgSheet(storeId){
       out of the visits (splitOnline), so they never count as a visit, never move the revisit date, and need no position or
       on-site photo. A chat screenshot may be attached; for a message the form reminds once. If the owner says stock is low
       or out, the salon goes onto the rep's due list.
-   2. a progress line per salon ("每个店是不是要做一个跟进的时间轴？这样员工和管理都能明确现在的进度"): eight steps worked out
-      from what is already recorded, and the next step with its date.
+   2. a progress line per salon ("每个店是不是要做一个跟进的时间轴？这样员工和管理都能明确现在的进度"): six steps worked out
+      from what is already recorded, and the next step with its date. Boss, 12/9 16:57: no "tried the shades and added
+      Zalo" step and no grading step; the line only says what has happened, it is not a script to follow.
    3. the salon's history as a timeline by day, with the events that were not in it before (registered, front-door photo,
       became a partner, handed over, online follow-ups). */
 Object.assign(D, {
@@ -2889,18 +2890,18 @@ Object.assign(D, {
   ct_shot_ask:['还没附聊天截图。有的话请传一张；没有，再点一次保存。','Chưa đính kèm ảnh chụp trò chuyện. Nếu có hãy tải lên; nếu không, bấm lưu lần nữa.'],
   ct_saved:['线上回访已记录','Đã ghi theo dõi trực tuyến'], ct_log:['记为线上回访','Ghi là theo dõi online'], ct_from:['发了消息：{0}','Đã gửi tin: {0}'],
   ct_said_low:['店主说快卖完','Chủ tiệm báo sắp hết'], ct_said_out:['店主说缺货','Chủ tiệm báo hết hàng'], ct_n:['线上回访 {0} 次','Theo dõi online {0} lần'], h_contact:['线上回访','Theo dõi online'],
-  pg_title:['跟进进度','Tiến độ theo dõi'], pg_reg:['登记','Đăng ký'], pg_visit:['第一次到店','Ghé lần đầu'], pg_try:['试色并加 Zalo','Thử màu & kết bạn Zalo'], pg_in:['首批铺货','Giao lô đầu'],
-  pg_count:['第一次对账','Đối soát lần đầu'], pg_pay:['第一次回款','Thu tiền lần đầu'], pg_restock:['补货','Bổ sung hàng'], pg_tier:['定级','Xếp hạng'],
+  pg_title:['跟进进度','Tiến độ theo dõi'], pg_reg:['登记','Đăng ký'], pg_visit:['第一次到店','Ghé lần đầu'], pg_in:['首批铺货','Giao lô đầu'],
+  pg_count:['第一次对账','Đối soát lần đầu'], pg_pay:['第一次回款','Thu tiền lần đầu'], pg_restock:['补货','Bổ sung hàng'],
   pg_next:['下一步','Bước tiếp theo'], pg_at:['进度','Tiến độ'], pg_late:['只看逾期的','Chỉ xem tiệm trễ hạn'], pg_any:['全部进度','Mọi tiến độ'],
-  nx_visit:['去第一次拜访','Ghé tiệm lần đầu'], nx_try:['让店主试色、加 Zalo','Mời chủ tiệm thử màu, kết bạn Zalo'], nx_in:['促成首批铺货','Chốt giao lô đầu'], nx_count:['到店对账（铺货后还没对过）','Đến đối soát (chưa đối soát từ khi giao hàng)'],
-  nx_pay:['收款 {0}','Thu {0}'], nx_tier:['请主管定级','Nhờ quản lý xếp hạng'], nx_care:['按周期回访','Ghé lại theo chu kỳ'], nx_paused:['已暂停','Đã tạm dừng'], nx_due:['{0} 前','trước {0}'],
+  nx_visit:['去第一次拜访','Ghé tiệm lần đầu'], nx_in:['促成首批铺货','Chốt giao lô đầu'], nx_count:['到店对账（铺货后还没对过）','Đến đối soát (chưa đối soát từ khi giao hàng)'],
+  nx_pay:['收款 {0}','Thu {0}'], nx_care:['按周期回访','Ghé lại theo chu kỳ'], nx_paused:['已暂停','Đã tạm dừng'], nx_due:['{0} 前','trước {0}'],
   ev_reg:['登记门店','Đăng ký tiệm'], ev_door:['加了正门照片','Thêm ảnh mặt tiền'], ev_active:['开始合作','Bắt đầu hợp tác'], ev_handed:['换负责人：{0} → {1}','Đổi người phụ trách: {0} → {1}']
 });
-const CHANNELS = ['zalo', 'call', 'video'], PSTEPS = ['reg', 'visit', 'try', 'in', 'count', 'pay', 'restock', 'tier'];
+const CHANNELS = ['zalo', 'call', 'video'], PSTEPS = ['reg', 'visit', 'in', 'count', 'pay', 'restock'];
 /* ---- what each salon has been through, in one pass over the records ---- */
 function progIndex(visits, moves, pays, contacts){
   const m = new Map(), G = id => { let o = m.get(id); if (!o){ o = {ins: []}; m.set(id, o); } return o; }, min = (o, k, d) => { if (d && (!o[k] || d < o[k])) o[k] = d; };
-  for (const v of visits){ const o = G(v.store); min(o, 'visit', v.date); if (Array.isArray(v.steps)){ if (v.steps.includes('try')) min(o, 'tr', v.date); if (v.steps.includes('zalo')) min(o, 'za', v.date); } }
+  for (const v of visits) min(G(v.store), 'visit', v.date);
   for (const x of moves){ const o = G(x.store); if (x.kind === 'in') o.ins.push(x.date); else if (x.kind === 'sold') min(o, 'count', x.date); }
   for (const p of pays) min(G(p.store), 'pay', p.date);
   for (const c of contacts || []){ const o = G(c.store); o.cn = (o.cn || 0) + 1; if (!o.c || String(c.at) > String(o.c.at)) o.c = c; }
@@ -2909,11 +2910,11 @@ function progIndex(visits, moves, pays, contacts){
 }
 let _pxV = -1, _px = null;
 const PX = () => { if (_pxV !== V || !_px){ _px = progIndex(S.c.visits, S.c.moves, S.c.payments, S.c.contacts); _pxV = V; } return _px; };
-/* the dates of the eight steps (null = not yet) and how far the salon has come */
+/* the dates of the six steps (null = not yet) and how far the salon has come */
 function pathOf(s, px){
   const o = (px || PX()).get(s.id) || {ins: []}, d = {
-    reg: s.createdAt ? ymd(new Date(s.createdAt)) : (o.visit || s.activeAt || o.ins[0] || '—'), visit: o.visit || null, try: o.tr && o.za ? (o.tr > o.za ? o.tr : o.za) : null,
-    in: o.ins[0] || (s.stage === 'active' && s.activeAt) || null, count: o.count || null, pay: o.pay || null, restock: o.ins[1] || null, tier: TIERS.includes(s.tier) ? s.tier : null};
+    reg: s.createdAt ? ymd(new Date(s.createdAt)) : (o.visit || s.activeAt || o.ins[0] || '—'), visit: o.visit || null,
+    in: o.ins[0] || (s.stage === 'active' && s.activeAt) || null, count: o.count || null, pay: o.pay || null, restock: o.ins[1] || null};
   let at = 0; PSTEPS.forEach((k, i) => { if (d[k]) at = i; });
   return {d, at, key: PSTEPS[at], n: PSTEPS.filter(k => d[k]).length};
 }
@@ -2923,8 +2924,8 @@ function saidLow(id){ const o = PX().get(id), c = o && o.c, lv = IX().last.get(i
 function nextOf(s, pg){
   pg = pg || pathOf(s); const lv = IX().last.get(s.id), recv = Math.max(0, IX().recv.get(s.id) || 0), du = dueOf(s), late = du && du < today() ? diffDays(today(), du) : 0;
   if (s.stage === 'paused') return {k: 'paused', txt: t('nx_paused'), due: null, late: 0};
-  if (s.stage !== 'active'){ const k = !pg.d.visit ? 'visit' : !pg.d.try ? 'try' : 'in', nd = lv && lv.next ? lv.next : null; return {k, txt: t('nx_' + k), due: nd, late: nd && nd < today() ? diffDays(today(), nd) : 0}; }
-  const k = !pg.d.count ? 'count' : recv > 0 ? 'pay' : toTier(s) ? 'tier' : 'care';
+  if (s.stage !== 'active'){ const k = !pg.d.visit ? 'visit' : 'in', nd = lv && lv.next ? lv.next : null; return {k, txt: t('nx_' + k), due: nd, late: nd && nd < today() ? diffDays(today(), nd) : 0}; }
+  const k = !pg.d.count ? 'count' : recv > 0 ? 'pay' : 'care';
   return {k, txt: k === 'pay' ? t('nx_pay', vnd(recv)) : t('nx_' + k), due: du, late};
 }
 /* the block at the top of a salon's page */
@@ -2933,7 +2934,7 @@ function progBlock(s){
   return h('div', {class:'card', id:'s-prog', style:'padding:12px 14px;gap:8px'},
     h('div', {class:'row'}, h('strong', {class:'grow'}, t('pg_title')), h('span', {class:'small muted', id:'s-prog-n'}, pg.n + ' / ' + PSTEPS.length)),
     h('div', {class:'chips wrap', id:'s-steps'}, PSTEPS.map(k => { const v = pg.d[k], on = !!v;
-      return h('span', {class:'pill' + (on ? ' good' : ''), 'data-step': k, 'data-on': on ? '1' : '0', style: on ? null : 'opacity:.6'}, (on ? '✓ ' : '') + t('pg_' + k) + (on && /^\d{4}-/.test(String(v)) ? ' ' + fmtShort(v) : on && k === 'tier' ? ' ' + v : '')); })),
+      return h('span', {class:'pill' + (on ? ' good' : ''), 'data-step': k, 'data-on': on ? '1' : '0', style: on ? null : 'opacity:.6'}, (on ? '✓ ' : '') + t('pg_' + k) + (on && /^\d{4}-/.test(String(v)) ? ' ' + fmtShort(v) : '')); })),
     h('div', {class:'stack', id:'s-next', style:'gap:6px'},
       h('div', {class:'row', style:'align-items:baseline'}, h('span', {class:'small muted'}, t('pg_next')), h('strong', {class:'grow', style:'font-size:14px'}, nx.txt + (nx.due ? ' · ' + t('nx_due', fmtShort(nx.due)) : ''))),
       nx.late || said ? h('div', {class:'row'}, nx.late ? h('span', {class:'pill warn'}, t('late_n', nx.late)) : null, said ? h('span', {class:'pill crit'}, t('ct_said_' + said.stock)) : null) : null));
