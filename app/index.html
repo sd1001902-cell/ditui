@@ -423,7 +423,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '2dbf528068';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '897edfa48a';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -1266,6 +1266,15 @@ function doorPick(s, back){
   }});
   return h('label', {class:'btn sm' + (hasDoor(s) ? ' ghost' : ' pri'), id:'s-door-btn', for:'s-door-file'}, icon('camera'), t(hasDoor(s) ? 'door_retake' : 'door_take'), input);
 }
+/* ---- one path for a walk-in at a new salon (boss, 12/9: "先新增门店，然后还要去今日任务里做一张临时拜访卡，这样是不是有两步操作") ----
+   The check-in form offers "new salon" where the salon is chosen; a new salon saved from the field pages goes straight on to
+   its check-in (purpose: prospecting; the front-door photo and position were just given, so they are not asked again).
+   Closing that check-in leaves the salon saved. A salon added from the managers' pages stays as it was: saved, back to the list. */
+Object.assign(D, {
+  visit_new:['＋ 新店（不在列表里）','＋ Tiệm mới (chưa có trong danh sách)'], visit_new_btn:['店不在列表里？新增门店','Tiệm chưa có trong danh sách? Thêm tiệm'],
+  visit_after_new:['门店已保存。接着把这次拜访记下来；现在不打卡，点右上角关闭就行。','Đã lưu tiệm. Ghi tiếp lượt ghé này; nếu chưa check-in thì bấm đóng ở góc trên bên phải.']
+});
+async function visitAfterNew(id){ for (let i = 0; i < 30 && !storeOf(id); i++) await new Promise(r => setTimeout(r, 50)); visitSheet({storeId: id, purpose: 'develop', fresh: true}); }
 function visitSheet(pre){
   pre = pre || {};
   const st0 = pre.storeId ? storeOf(pre.storeId) : null, now = new Date();
@@ -1336,7 +1345,10 @@ function visitSheet(pre){
       afterVisit(f.store);
     }},
       pre.storeId ? h('div', {class:'stack'}, h('strong', null, st0 ? st0.name : t('gone_store')), h('span', {class:'small muted'}, [st0 && st0.addr, st0 && st0.district].filter(Boolean).join(' · ')))
-        : field(t('store'), storeSelect('v-store', '', v => { f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); if (door) door.el.hidden = !doorNeed(s); })),
+        : [field(t('store'), (() => { const sel = storeSelect('v-store', '', v => { if (v === '__new') return storeForm(); f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); if (door) door.el.hidden = !doorNeed(s); });
+            if (canWrite()) sel.insertBefore(h('option', {value:'__new'}, t('visit_new')), sel.children[1] || null); return sel; })()),
+          canWrite() ? h('button', {class:'linkish', id:'v-new-store', type:'button', style:'align-self:flex-start', onclick: () => storeForm()}, t('visit_new_btn')) : null],
+      pre.fresh ? h('p', {class:'small', id:'v-fresh'}, t('visit_after_new')) : null,
       h('p', {class:'small muted'}, t('time_now', fmtTime(now.toISOString()))),
       h('div', {class:'f2'},
         field(t('purpose'), selectEl('v-purpose', PURPOSES.map(p => [p, t('pu_' + p)]), f.purpose, v => { f.purpose = v; shelf.hidden = !['care','order'].includes(v); sb.draw(); })),
@@ -1509,8 +1521,9 @@ function storeForm(id){
       if (data.stage === 'active' && !(s && s.activeAt)) data.activeAt = today();
       if (!s && f.dupOf) data.dupOf = f.dupOf;
       if (door && door.get()){ const d = door.get(), fields = await doorSave(d); if (!fields){ btn.disabled = false; return toast(t('door_fail'), 'crit'); } Object.assign(data, fields); if (L.empty) Object.assign(data, doorXY(null, d) || {}); }
-      const p = s ? col('stores').doc(s.id).update(data) : col('stores').doc(newId()).set(Object.assign(data, {createdAt: new Date().toISOString(), createdBy: myId()}));
-      if (await W(p, t('saved'))){ if (s) storeSheet(s.id); else closeSheet(); } else btn.disabled = false;
+      const nid = s ? s.id : newId();
+      const p = s ? col('stores').doc(s.id).update(data) : col('stores').doc(nid).set(Object.assign(data, {createdAt: new Date().toISOString(), createdBy: myId()}));
+      if (await W(p, t('saved'))){ if (s) storeSheet(s.id); else if (String(S.route).indexOf('m-') === 0) closeSheet(); else visitAfterNew(nid); } else btn.disabled = false;
     }},
       field(t('s_name'), el.name),
       h('div', {class:'f2'}, field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; })), field(t('stage'), selectEl('s-stage', STAGES.map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }))),
