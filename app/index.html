@@ -425,7 +425,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'cbdb57fa6d';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '056d153cc1';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -649,7 +649,7 @@ const D = {
   my_name:['我的名字','Tên của tôi'], name_ph:['填写后显示在日报和成员表里','Nhập để hiện trong báo cáo và bảng nhân viên'],
   demo_reset:['恢复示例数据','Khôi phục dữ liệu mẫu'], demo_reset_q:['将清空这台设备上录入的全部内容，恢复成初始的示例数据。无法撤销。','Sẽ xóa toàn bộ nội dung đã nhập trên thiết bị này và khôi phục dữ liệu mẫu ban đầu. Không thể hoàn tác.'], demo_reset_ok:['已恢复示例数据','Đã khôi phục dữ liệu mẫu'],
 
-  st_lead:['潜在','Tiềm năng'], st_talk:['洽谈中','Đang đàm phán'], st_active:['已合作','Đang hợp tác'], st_paused:['暂停','Tạm dừng'],
+  st_lead:['潜在','Tiềm năng'], st_talk:['洽谈中','Đang đàm phán'], st_active:['已合作','Đang hợp tác'], st_paused:['暂停','Tạm dừng'], st_lost:['拒绝合作','Từ chối hợp tác'],
   ty_nail:['美甲店','Tiệm nail'], ty_spa:['美容院 / Spa','Spa / thẩm mỹ'], ty_hair:['美发店','Salon tóc'],
   ty_grocery:['杂货店','Tạp hóa'], ty_mini:['便利店/小超市','Siêu thị mini'], ty_beauty:['美妆店','Cửa hàng mỹ phẩm'], ty_pharmacy:['药房','Nhà thuốc'], ty_wholesale:['批发商','Đại lý sỉ'], ty_other:['其他','Khác'],
   pu_develop:['新店开发','Mở điểm mới'], pu_care:['维护拜访','Chăm sóc điểm bán'], pu_order:['订货 / 补货','Lấy đơn / bổ sung hàng'], pu_collect:['收款','Thu tiền'],
@@ -743,7 +743,8 @@ const SHADES = CATALOG.flatMap(p => p.shades.map(s => ({s, p})));
 const qsum = m => Object.values(m || {}).reduce((n, v) => n + (Number(v) || 0), 0);
 /* restock need of one store: bring every shade back to the quantity of its latest batch */
 const needOf = k => { let n = 0, out = 0; for (const sh in k.par || {}){ const on = k.on[sh] || 0; if (on < k.par[sh]) n += k.par[sh] - on; if (on <= 0 && k.par[sh] > 0) out++; } return {n, out}; };
-const STAGES = ['lead','talk','active','paused'], TYPES = ['nail','spa','hair','beauty','grocery','mini','pharmacy','wholesale','other'];
+const STAGES = ['lead','talk','active','paused','lost'],   /* lost (12/12): refused; the salon is in the public pool, see src/b6-follow.js */
+      STAGES_PICK = cur => STAGES.filter(k => k !== 'lost' || cur === 'lost'), TYPES = ['nail','spa','hair','beauty','grocery','mini','pharmacy','wholesale','other'];
 const PURPOSES = ['develop','care','order','collect'], RESULTS = ['good','follow','absent','reject'], STOCKS = ['none','ok','low','out'];
 const OSTATUS = ['new','done','cancel'], METHODS = ['cash','bank'];
 
@@ -819,7 +820,7 @@ const S = {
   me:{id:null, name:'', isOwner:false, canEdit:false, canWrite:null},
   c:{stores:[], visits:[], tasks:[], orders:[], payments:[], lessons:[], qa:[], progress:[], handovers:[], moves:[], asks:[], reports:[], stock:[], contacts:[]},
   all:{visits:[], orders:[], payments:[], moves:[], stock:[], contacts:[]},
-  team:{stores:[], visits:[], orders:[], payments:[], moves:[], tasks:[], reports:[], stock:[], contacts:[]}, raw:{},   /* a leader's people's records (see teamSplit) */   /* the same four lists with voided entries still in them (S.c leaves those out) */
+  team:{stores:[], visits:[], orders:[], payments:[], moves:[], tasks:[], reports:[], stock:[], contacts:[]}, raw:{}, pool:[],   /* a leader's people's records (see teamSplit) */   /* the same four lists with voided entries still in them (S.c leaves those out) */
   demo:null, names:{}, extra:{}, after:[], sheetLive:null,
   ui:{q:'', stage:'all', mine:true, otab:'orders', period:'week', taskDate:today(), repDate:today(), fstage:null, ttab:'progress',
       mq:'', mstage:'all', mowner:'all', motab:'orders', mview:'list', mapMetric:'active', mapView:'city', mapSel:null}
@@ -864,7 +865,17 @@ function teamSplit(){
     const own = [], tm = []; for (const x of S.raw[n]) (TEAM_OWN[n](x, me, mine) ? own : tm).push(x);
     if (n in S.all){ S.all[n] = own; S.c[n] = own.filter(x => !x.void); } else S.c[n] = own;
     S.team[n] = tm.filter(x => !x.void); }
+  /* 011: refused salons of people outside the team arrive too (the pool); they are neither the leader's nor the team's */
+  if (S.raw.stores){ const tid = new Set((S.people || []).filter(p => p.leader === me).map(p => p.id).concat(S.me.team || []));
+    S.pool = S.raw.stores.filter(s => s.stage === 'lost' && s.owner !== me); S.team.stores = S.team.stores.filter(s => tid.has(s.owner)); }
   splitOnline();
+}
+/* the public pool: salons marked as refused. A field rep receives other people's refused salons; they are kept out of the
+   rep's own list (S.c.stores stays "my salons") and shown only in the pool. Managers see every salon anyway. */
+function splitPool(){
+  const me = myId(), l = S.c.stores || [];
+  if (isMgr()){ S.pool = l.filter(s => s.stage === 'lost'); return; }
+  S.pool = l.filter(s => s.stage === 'lost' && s.owner !== me); if (S.pool.length) S.c.stores = l.filter(s => !(s.stage === 'lost' && s.owner !== me));
 }
 /* online follow-ups (boss, 12/9: "线上回访是不能顶替到店的") are stored with the visits, marked "online", and taken out of them
    here, in one place: every page that counts or dates visits sees only the ones made at the salon; S.c.contacts holds the rest. */
@@ -1001,7 +1012,7 @@ function subscribe(){
       const rows = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id}));
       /* a voided check-in, order, payment or stock entry stays in the history but counts for nothing */
       if (isLead() && TEAM_OWN[n]){ S.raw[n] = rows; teamSplit(); }
-      else { if (n in S.all){ S.all[n] = rows; S.c[n] = rows.filter(x => !x.void); } else S.c[n] = rows; if (n === 'visits') splitOnline(); }
+      else { if (n in S.all){ S.all[n] = rows; S.c[n] = rows.filter(x => !x.void); } else S.c[n] = rows; if (n === 'visits') splitOnline(); if (n === 'stores') splitPool(); }
       V++;
     }
     seen.add(n); if (seen.size === all.length) S.loaded = true;
@@ -1047,7 +1058,7 @@ const empty = msg => h('div', {class:'empty'}, msg);
 const LIST_N = 100;
 const moreBtn = (total, shown, on) => total > shown ? h('button', {class:'btn block', id:'more', type:'button', onclick: on}, t('more_n', Math.min(LIST_N, total - shown), total)) : null;
 const demoTag = x => x && x.demo ? h('span', {class:'pill demo'}, t('demo')) : null;
-const stagePill = s => h('span', {class:'pill ' + ({talk:'warn', active:'good'}[s] || '')}, t('st_' + (STAGES.includes(s) ? s : 'lead')));
+const stagePill = s => h('span', {class:'pill ' + ({talk:'warn', active:'good', lost:'crit'}[s] || '')}, t('st_' + (STAGES.includes(s) ? s : 'lead')));
 const purposePill = p => h('span', {class:'pill acc'}, t('pu_' + (PURPOSES.includes(p) ? p : 'care')));
 function seg(opts, val, on, label){
   return h('div', {class:'seg', role:'group', 'aria-label':label}, opts.map(([v, l]) => h('button', {type:'button', 'aria-pressed': String(v === val), onclick: () => on(v)}, l)));
@@ -1289,7 +1300,7 @@ function visitSheet(pre){
   const st0 = pre.storeId ? storeOf(pre.storeId) : null, now = new Date();
   const f = {store: pre.storeId || '', purpose: pre.purpose || (st0 && st0.stage !== 'active' ? 'develop' : 'care'), result:'good', stock:'none', display:false, stage: st0 ? st0.stage : 'lead', file:null, meta:null, steps:[]};
   openSheet(t('checkin'), body => {
-    const stageSel = selectEl('v-stage', STAGES.map(s => [s, t('st_' + s)]), f.stage, v => { f.stage = v; });
+    const stageSel = selectEl('v-stage', STAGES_PICK(f.stage).map(s => [s, t('st_' + s)]), f.stage, v => { f.stage = v; });
     const shelf = h('div', {class:'f2', hidden: !['care','order'].includes(f.purpose)},
       field(t('stock'), selectEl('v-stock', STOCKS.map(s => [s, t('sk_' + s)]), f.stock, v => { f.stock = v; })),
       h('label', {class:'check', style:'min-height:40px;align-self:end'}, h('input', {type:'checkbox', id:'v-display', onchange: e => { f.display = e.target.checked; }}), t('display_ok')));
@@ -1546,7 +1557,7 @@ function storeForm(id){
       h('div', {class:'f2'}, field(t('s_district'), el.district), field(t('s_addr'), el.addr)),
       h('div', {class:'f'}, h('label', {for:'s-loc'}, t('s_loc')), el.loc, hereRow(el.loc, 's-here'), h('span', {class:'hint'}, t('loc_hint'))),
       s ? null : h('div', {class:'tl-day', id:'s-later'}, t('new_later')),
-      h('div', {class:'f2'}, field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; })), field(t('stage'), selectEl('s-stage', STAGES.map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }))),
+      h('div', {class:'f2'}, field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; })), field(t('stage'), selectEl('s-stage', STAGES_PICK(f.stage).map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }))),
       h('div', {class:'f2'}, field(t('s_contact'), el.contact), field(t('s_phone'), el.phone)),
       h('div', {class:'f2'}, field(t('s_call'), el.callAs), field(t('s_best'), el.bestTime)),
       can('stores') ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
@@ -1608,7 +1619,7 @@ function storeSheet(id){
         ? h('div', {class:'stack', id:'s-door'}, h('button', {class:'tbtn', style:'width:100%', type:'button', id:'s-door-view', 'aria-label': t('door'), onclick: () => photoSheet(doorView(s))}, h('img', {class:'door-img', alt: t('door'), loading:'lazy', src: blobSrc(s.door)})),
             h('div', {class:'row'}, h('span', {class:'small muted grow'}, t('door') + ' · ' + t('door_by', nameOf(s.doorBy), s.doorAt ? fmtShort(ymd(new Date(s.doorAt))) : '—')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null))
         : h('div', {class:'banner', id:'s-nodoor'}, icon('alert'), h('span', {class:'grow'}, t('door_none')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null)) : null,
-      missBanner(s),
+      missBanner(s), lostBanner(s),
       isMgr() && dupMap().has(id) ? h('p', {class:'small', id:'s-dup'}, t('dup_with', [...dupMap().get(id)].map(x => { const o = storeOf(x); return o ? o.name + '（' + nameOf(o.owner) + '）' : x; }).join('、'))) : null,
       h('div', {class:'stack'}, line(t('s_addr'), [s.addr, s.district].filter(Boolean).join(' · ')), line(t('s_contact'), s.contact), line(t('s_call'), s.callAs), line(t('s_phone'), s.phone), line(t('s_best'), s.bestTime), line(t('s_owner'), nameOf(s.owner)),
         du ? h('div', {class:'row small', id:'s-due'}, h('span', {class:'muted', style:'min-width:76px'}, t('s_due')), h('span', null, cycleOf(s) && !(ix.last.get(id) || {}).next ? t('due_by', fmtShort(du), cycleOf(s)) : fmtShort(du)), du < today() ? h('span', {class:'pill warn'}, t('late_n', diffDays(today(), du))) : null) : null,
@@ -1630,7 +1641,7 @@ function storeSheet(id){
         h('button', {class:'btn grow', type:'button', onclick: () => paySheet(id)}, t('collect')),
         canWrite() ? h('button', {class:'btn grow', id:'s-online', type:'button', onclick: () => contactSheet(id)}, t('ct_btn')) : null),
       h('div', {class:'row'},
-        can('stores') || s.owner === myId() ? h('button', {class:'btn sm ghost', id:'s-edit', type:'button', onclick: () => storeForm(id)}, icon('edit'), t('edit')) : null, h('button', {class:'btn sm ghost', id:'s-kb', type:'button', onclick: () => kbSheet()}, icon('book'), t('kb')), h('button', {class:'btn sm ghost', id:'s-slip', type:'button', onclick: () => slipSheet(id)}, icon('doc'), t('tl_slip')), h('button', {class:'btn sm ghost', id:'s-msg', type:'button', onclick: () => msgSheet(id)}, icon('copy'), t('tl_msg')),
+        can('stores') || s.owner === myId() ? h('button', {class:'btn sm ghost', id:'s-edit', type:'button', onclick: () => storeForm(id)}, icon('edit'), t('edit')) : null, loseBtn(s), h('button', {class:'btn sm ghost', id:'s-kb', type:'button', onclick: () => kbSheet()}, icon('book'), t('kb')), h('button', {class:'btn sm ghost', id:'s-slip', type:'button', onclick: () => slipSheet(id)}, icon('doc'), t('tl_slip')), h('button', {class:'btn sm ghost', id:'s-msg', type:'button', onclick: () => msgSheet(id)}, icon('copy'), t('tl_msg')),
         can('stores') ? h('button', {class:'btn sm ghost danger', type:'button', onclick: () => confirmSheet(t('del_store'), t('del_store_q', s.name), t('del'), () => W(col('stores').doc(id).delete(), t('deleted')))}, icon('trash'), t('del')) : null),
       h('h3', null, t('history')),
       hist.length ? h('div', {class:'list', id:'s-hist'}, tlDays(hist).map(e => {
@@ -1713,6 +1724,7 @@ function vStores(){
     h('header', {class:'page-head'}, h('h1', null, t('nav_stores')), h('button', {class:'btn pri', type:'button', onclick: () => storeForm()}, icon('plus'), t('new_store'))),
     h('input', {id:'q', type:'search', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.q, oninput: e => { ui.q = e.target.value; ui.slim = LIST_N; render(); }}),
     h('div', {class:'chips'}, [['all', t('all')]].concat(STAGES.map(k => [k, t('st_' + k)])).map(([k, l]) => h('button', {class:'chip', type:'button', 'aria-pressed': String(ui.stage === k), onclick: () => { ui.stage = k; render(); }}, l + ' ' + counts[k]))),
+    poolBtn(),
     h('label', {class:'check small'}, h('input', {type:'checkbox', id:'mine', checked: ui.mine, onchange: e => { ui.mine = e.target.checked; render(); }}), t('only_mine')),
     list.length ? h('div', {class:'list'}, list.slice(0, ui.slim || LIST_N).map(storeRow)) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
     moreBtn(list.length, ui.slim || LIST_N, () => { ui.slim = (ui.slim || LIST_N) + LIST_N; render(); })
@@ -1817,7 +1829,7 @@ const cycleOf = s => s && s.stage === 'active' ? rules()[TIERS.includes(s.tier) 
 const tierPill = s => s && TIERS.includes(s.tier) ? h('span', {class:'pill acc'}, t('tier_n', s.tier)) : null;
 /* when the store should be seen next: the date agreed at the last visit, else last visit + the cycle of its tier */
 /* a partner salon nobody has checked in at yet counts from the day it became a partner, its first delivery (boss, 12/9) */
-function dueOf(s){ const lv = IX().last.get(s.id), n = cycleOf(s); if (!lv) return n && s.activeAt ? addDays(s.activeAt, n) : null; if (lv.next) return lv.next; return n ? addDays(lv.date, n) : null; }
+function dueOf(s){ if (s.stage === 'lost') return null; const lv = IX().last.get(s.id), n = cycleOf(s); if (!lv) return n && s.activeAt ? addDays(s.activeAt, n) : null; if (lv.next) return lv.next; return n ? addDays(lv.date, n) : null; }
 /* an active store past its growing period that nobody has graded yet */
 const toTier = s => s.stage === 'active' && !TIERS.includes(s.tier) && !!s.activeAt && diffDays(today(), s.activeAt) >= rules().grow;
 /* shades in the store with no recorded sale for `slow` days; a store with stock and no recorded sale for `dorm` days.
@@ -2935,6 +2947,7 @@ function saidLow(id){ const o = PX().get(id), c = o && o.c, lv = IX().last.get(i
 function nextOf(s, pg){
   pg = pg || pathOf(s); const lv = IX().last.get(s.id), recv = Math.max(0, IX().recv.get(s.id) || 0), du = dueOf(s), late = du && du < today() ? diffDays(today(), du) : 0;
   if (s.stage === 'paused') return {k: 'paused', txt: t('nx_paused'), due: null, late: 0};
+  if (s.stage === 'lost') return {k: 'lost', txt: t('nx_lost'), due: null, late: 0};
   if (s.stage !== 'active'){ const k = !pg.d.visit ? 'visit' : 'in', nd = lv && lv.next ? lv.next : null; return {k, txt: t('nx_' + k), due: nd, late: nd && nd < today() ? diffDays(today(), nd) : 0}; }
   const k = !pg.d.count ? 'count' : recv > 0 ? 'pay' : 'care';
   return {k, txt: k === 'pay' ? t('nx_pay', vnd(recv)) : t('nx_' + k), due: du, late};
@@ -2955,7 +2968,8 @@ function tlExtra(s){
   const ev = [], add = (at, txt, by) => { if (at) ev.push({k: 'ev', at: String(at).length === 10 ? at + 'T00:00:00.000Z' : at, x: {date: String(at).length === 10 ? at : ymd(new Date(at)), txt, by}}); };
   add(s.createdAt, t('ev_reg'), s.createdBy); if (s.doorAt) add(s.doorAt, t('ev_door'), s.doorBy);
   if (s.activeAt) add(s.activeAt, t('ev_active'), null);
-  if (s.handedAt && s.prevOwner) add(s.handedAt, t('ev_handed', nameOf(s.prevOwner), nameOf(s.owner)), null);
+  if (s.handedAt && s.prevOwner) add(s.claimedAt && s.claimedBy === s.owner ? s.claimedAt : s.handedAt, t('ev_handed', nameOf(s.prevOwner), nameOf(s.owner)), null);
+  for (const x of Array.isArray(s.lostLog) ? s.lostLog : []) if (x && x.at) add(x.at, t('ev_lost', x.why || '—'), x.by);
   return ev.concat((S.all.contacts || []).filter(c => c.store === s.id).map(c => ({k: 'contact', at: c.at, x: c})));
 }
 function tlDays(list){ const out = []; let cur = null; for (const e of list){ const d = (e.x && e.x.date) || String(e.at).slice(0, 10); if (d !== cur){ cur = d; out.push({day: d}); } out.push(e); } return out; }
@@ -3023,11 +3037,84 @@ function missBanner(s){
   return h('div', {class:'banner', id:'s-miss'}, icon('alert'), h('span', {class:'grow'}, t('miss_line', missText(m))), doorMay(s) ? h('button', {class:'btn sm', type:'button', id:'s-miss-btn', onclick: () => storeForm(s.id)}, t('miss_fill')) : null);
 }
 function missCard(){
-  const me = myId(), list = S.c.stores.filter(s => s.owner === me && s.stage !== 'paused' && storeMiss(s).length).sort((a, b) => String(b.createdAt || '') < String(a.createdAt || '') ? -1 : 1); if (!list.length) return null;
+  const me = myId(), list = S.c.stores.filter(s => s.owner === me && s.stage !== 'paused' && s.stage !== 'lost' && storeMiss(s).length).sort((a, b) => String(b.createdAt || '') < String(a.createdAt || '') ? -1 : 1); if (!list.length) return null;
   const el = sec(t('miss_today') + ' · ' + list.length, null, h('div', {class:'list'}, list.slice(0, 5).map(s => h('button', {class:'item', type:'button', 'data-miss': s.id, onclick: () => storeSheet(s.id)},
       h('div', {class:'stack grow'}, h('span', {class:'t'}, s.name), h('span', {class:'s'}, t('miss_line', missText(storeMiss(s))))), stagePill(s.stage)))),
     list.length > 5 ? h('p', {class:'small muted'}, t('miss_more', list.length - 5)) : null);
   el.id = 'miss-card'; return el;
+}
+/* ================= refused salons and the public pool (boss, 12/12) =================
+   "有的店铺我们跟进一次两次以后，最后没合作…要有一个拒绝合作的选项，然后也要有个库…其他员工就可以自己去跟进".
+   The rep (or a manager) marks a salon that is not a partner as refused, with the reason: stage 'lost'. Such a salon is in the
+   pool: every field rep sees it there (name, address, door photo, who tried and why; not the visits) and can take it. Taking
+   goes through the database (pool_claim, web-src/sql/011_pool.sql): the salon becomes the taker's, a prospect again, with its
+   history. Until someone takes it, its rep can take it back. Web version only. */
+Object.assign(D, {
+  pool:['公共库','Kho chung'], pool_n:['公共库 · {0}','Kho chung · {0}'],
+  pool_hint:['同事跟进后没谈成的店。觉得自己能谈下来，点进去接手：这家店归你，以前的跟进记录也看得到。','Các tiệm đồng nghiệp đã theo nhưng chưa hợp tác. Nếu thấy mình thuyết phục được, hãy mở ra và nhận: tiệm thuộc về bạn và bạn xem được lịch sử theo dõi trước đó.'],
+  pool_empty:['公共库里现在没有门店','Kho chung hiện chưa có tiệm nào'], pool_by:['{0} · {1}：{2}','{0} · {1}: {2}'], pool_tried:['试过 {0} 人','{0} người đã thử'], pool_log:['之前的跟进','Những lần theo trước'],
+  pool_take:['我来跟进','Tôi nhận theo'], pool_take2:['确定接手？再点一次','Xác nhận nhận? Bấm lần nữa'], pool_taken:['已归到你名下','Tiệm đã thuộc về bạn'], pool_late:['这家店刚被别人接手了，或者原来的同事拿回去了','Tiệm này vừa được người khác nhận, hoặc đồng nghiệp cũ đã lấy lại'],
+  pool_net:['要有网才能接手','Cần có mạng để nhận tiệm'], pool_stock:['这家店有寄卖记录，要主管做交接','Tiệm này có hàng ký gửi, cần quản lý bàn giao'], pool_fail:['没接手成功，稍后再试','Chưa nhận được, hãy thử lại sau'],
+  lose_btn:['拒绝合作','Từ chối hợp tác'], lose_title:['标记为拒绝合作','Đánh dấu từ chối hợp tác'],
+  lose_hint:['这家店会进公共库，其他同事可以接手跟进。在别人接手之前，你可以点“重新跟进”拿回来。','Tiệm sẽ vào kho chung, đồng nghiệp khác có thể nhận theo. Trước khi có người nhận, bạn có thể bấm “Theo lại” để lấy về.'],
+  lose_why:['为什么没谈成','Vì sao chưa hợp tác'], lose_why_need:['写一句原因','Hãy ghi lý do'], lose_done:['已放进公共库','Đã đưa vào kho chung'],
+  lost_line:['已标记拒绝合作，在公共库里，其他同事可以接手。','Đã đánh dấu từ chối hợp tác, đang ở kho chung, đồng nghiệp khác có thể nhận.'], relive:['重新跟进','Theo lại'], relive_done:['已拿回来，继续跟进','Đã lấy lại, tiếp tục theo'],
+  ev_lost:['拒绝合作：{0}','Từ chối hợp tác: {0}'], nx_lost:['在公共库里，等人接手','Trong kho chung, chờ người nhận']
+});
+function poolOn(){ return !!WEB; }
+function lostWhy(s){ return [s.lostBy ? nameOf(s.lostBy) : null, s.lostAt ? fmtShort(s.lostAt) : null].filter(Boolean).join(' · ') + (s.lostWhy ? '：' + s.lostWhy : ''); }
+function lostBanner(s){
+  if (s.stage !== 'lost') return null;
+  return h('div', {class:'banner', id:'s-lost'}, icon('alert'), h('div', {class:'stack grow'}, h('span', null, t('lost_line')), h('span', {class:'small'}, lostWhy(s))),
+    doorMay(s) ? h('button', {class:'btn sm', type:'button', id:'s-relive', onclick: async e => { e.currentTarget.disabled = true;
+      if (await W(col('stores').doc(s.id).update({stage: STAGES.includes(s.lostFrom) && s.lostFrom !== 'lost' ? s.lostFrom : 'lead'}), t('relive_done'))) storeSheet(s.id); }}, t('relive')) : null);
+}
+/* only a salon that is not (yet) a partner: one with goods in it is ended by a manager, with the goods taken back */
+function loseBtn(s){ return poolOn() && doorMay(s) && (s.stage === 'lead' || s.stage === 'talk') ? h('button', {class:'btn sm ghost danger', id:'s-lose', type:'button', onclick: () => loseSheet(s.id)}, t('lose_btn')) : null; }
+function loseSheet(id){
+  const s = storeOf(id); if (!s) return;
+  openSheet(t('lose_title'), body => {
+    const why = h('textarea', {id:'lose-why', rows:'3', maxlength:'300'}), btn = h('button', {class:'btn pri block', type:'submit', id:'lose-go'}, t('lose_btn'));
+    body.append(h('form', {class:'form', onsubmit: async e => {
+      e.preventDefault(); const txt = why.value.trim(); if (txt.length < 2) return toast(t('lose_why_need'), 'crit');
+      btn.disabled = true; const at = new Date();
+      const up = {stage: 'lost', lostAt: ymd(at), lostBy: myId(), lostWhy: txt, lostFrom: s.stage, lostLog: (Array.isArray(s.lostLog) ? s.lostLog : []).concat([{by: myId(), at: at.toISOString(), why: txt}]).slice(-10)};
+      if (await W(col('stores').doc(id).update(up), t('lose_done'))) storeSheet(id); else btn.disabled = false;
+    }}, h('div', {class:'card', style:'background:var(--sunken)'}, h('strong', null, s.name), h('span', {class:'small muted'}, t('lose_hint'))), field(t('lose_why'), why), btn));
+  });
+}
+function poolBtn(){ return poolOn() && isField(S.me) ? h('button', {class:'btn block', id:'pool-open', type:'button', onclick: () => poolSheet()}, t('pool_n', S.pool.length)) : null; }
+function poolSheet(){
+  openSheet(t('pool'), body => {
+    const list = S.pool.slice().sort((a, b) => String(a.lostAt || '') < String(b.lostAt || '') ? 1 : -1);
+    body.append(h('p', {class:'small muted'}, t('pool_hint')), list.length ? h('div', {class:'list', id:'pool-list'}, list.map(s => h('button', {class:'item', type:'button', 'data-pool': s.id, onclick: () => poolStore(s.id)},
+      h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, s.name), Array.isArray(s.lostLog) && s.lostLog.length > 1 ? h('span', {class:'pill'}, t('pool_tried', new Set(s.lostLog.map(x => x.by)).size)) : null),
+        h('span', {class:'s'}, [t('ty_' + (TYPES.includes(s.type) ? s.type : 'other')), s.district, s.addr].filter(Boolean).join(' · ')), h('span', {class:'s'}, lostWhy(s)))))) : empty(t('pool_empty')));
+  });
+}
+function poolStore(id){
+  const s = S.pool.find(x => x.id === id); if (!s) return poolSheet();
+  openSheet(s.name, body => {
+    const btn = h('button', {class:'btn pri block', type:'button', id:'pool-take'}, t('pool_take')); let sure = false;
+    const log = (Array.isArray(s.lostLog) && s.lostLog.length ? s.lostLog : [{by: s.lostBy, at: s.lostAt, why: s.lostWhy}]).slice().reverse();
+    btn.onclick = async () => {
+      if (!sure){ sure = true; btn.textContent = t('pool_take2'); return; }
+      const st = syncState(); if (st && !st.net) return toast(t('pool_net'), 'crit');
+      btn.disabled = true; let r = null;
+      try { r = await Promise.race([BOOT.sb.rpc('pool_claim', {p_store: id}), new Promise(res => setTimeout(() => res(null), 15000))]); } catch (e) { r = null; }
+      if (!r || r.error){ btn.disabled = false; sure = false; btn.textContent = t('pool_take'); return toast(t(r && /has_stock/.test(r.error.message || '') ? 'pool_stock' : 'pool_fail'), 'crit'); }
+      try { if (db && db.refresh) await db.refresh(); } catch (e) {}
+      if (!r.data){ toast(t('pool_late'), 'crit'); return poolSheet(); }
+      for (let i = 0; i < 100 && !(storeOf(id) && storeOf(id).owner === myId()); i++) await new Promise(res => setTimeout(res, 100));
+      toast(t('pool_taken'), 'good'); if (storeOf(id)) storeSheet(id); else closeSheet();
+    };
+    body.append(h('div', {class:'form'},
+      h('div', {class:'stack'}, h('span', {class:'small muted'}, [t('ty_' + (TYPES.includes(s.type) ? s.type : 'other')), s.district, s.addr].filter(Boolean).join(' · ') || '—')),
+      hasDoor(s) && assets ? h('img', {class:'door-img', id:'pool-door', alt: t('door'), loading:'lazy', src: blobSrc(s.door)}) : null,
+      hasLoc(s) ? h('div', {class:'row'}, extLink(mapUrl(s), 'btn sm', icon('pin'), t('open_map')), extLink(navUrl(s), 'btn sm', t('navigate'))) : null,
+      h('h3', null, t('pool_log')), h('div', {class:'list', id:'pool-log'}, log.map(x => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t', style:'font-weight:500'}, x.why || '—'), h('span', {class:'s'}, [x.by ? nameOf(x.by) : null, x.at ? fmtShort(String(x.at).slice(0, 10)) : null].filter(Boolean).join(' · ')))))),
+      btn));
+  });
 }
 
 /* ================= charts ================= */

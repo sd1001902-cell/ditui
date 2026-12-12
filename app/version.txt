@@ -1,1 +1,1 @@
-web build 2026-12-12 13:10 bare salon first, complete later {"v":"cbdb57fa6d","sw":1}
+web build 2026-12-12 13:00 refused salons and the public pool {"v":"056d153cc1","sw":1}
