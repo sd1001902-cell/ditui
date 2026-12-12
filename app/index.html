@@ -425,7 +425,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'f1b709b86e';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'cbdb57fa6d';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -1281,7 +1281,7 @@ function doorPick(s, back){
    Closing that check-in leaves the salon saved. A salon added from the managers' pages stays as it was: saved, back to the list. */
 Object.assign(D, {
   visit_new:['＋ 新店（不在列表里）','＋ Tiệm mới (chưa có trong danh sách)'], visit_new_btn:['店不在列表里？新增门店','Tiệm chưa có trong danh sách? Thêm tiệm'],
-  visit_after_new:['门店已保存。接着把这次拜访记下来；现在不打卡，点右上角关闭就行。','Đã lưu tiệm. Ghi tiếp lượt ghé này; nếu chưa check-in thì bấm đóng ở góc trên bên phải.']
+  visit_after_new:['门店已保存。可以现在接着打卡；要先进店，点右上角关闭，出来以后在“门店”里点这家店，补资料、打卡。','Đã lưu tiệm. Có thể check-in ngay; nếu vào tiệm trước thì bấm đóng ở góc trên bên phải, ra khỏi tiệm thì mở tiệm này trong “Tiệm” để bổ sung thông tin và check-in.']
 });
 async function visitAfterNew(id){ for (let i = 0; i < 30 && !storeOf(id); i++) await new Promise(r => setTimeout(r, 50)); visitSheet({storeId: id, purpose: 'develop', fresh: true}); }
 function visitSheet(pre){
@@ -1297,6 +1297,9 @@ function visitSheet(pre){
     const locIn = inputEl('v-loc', '', {placeholder: t('loc_ph'), autocomplete:'off'});
     const locF = h('div', {class:'f', hidden: !st0 || hasLoc(st0)}, h('label', {for:'v-loc'}, t('loc_add')), locIn, hereRow(locIn, 'v-here'), h('span', {class:'hint'}, t('loc_hint')));
     const preview = h('div', {class:'row'}), sb = stepBox(f);
+    const who = {contact: inputEl('v-contact', '', {autocomplete:'off'}), phone: inputEl('v-phone', '', {type:'tel', inputmode:'tel'}), callAs: inputEl('v-call', '', {placeholder: t('s_call_ph'), autocomplete:'off'})};
+    const whoNeed = s => !!s && doorMay(s) && storeMiss(s).includes('who');
+    const whoF = h('div', {class:'form', id:'v-who', hidden: !whoNeed(st0)}, h('div', {class:'tl-day'}, t('v_who')), h('div', {class:'f2'}, field(t('s_contact'), who.contact), field(t('s_phone'), who.phone)), field(t('s_call'), who.callAs));
     const doorNeed = s => doorOn() && !!s && !hasDoor(s) && doorMay(s);
     const door = doorOn() ? doorField('v-door', () => { const s = storeOf(f.store); return s ? s.name : ''; }, () => { const s = storeOf(f.store); return s ? [s.addr, s.district].filter(Boolean).join(' · ') : ''; }, true) : null;
     if (door) door.el.hidden = !doorNeed(st0);
@@ -1345,6 +1348,7 @@ function visitSheet(pre){
       if (photoData) for (const v of S.c.visits.filter(v => v.photoData && v.id !== id).sort((x, y) => x.at < y.at ? 1 : -1).slice(KEEP_LOCAL - 1)) await col('visits').doc(v.id).update({photoData: null}).catch(() => {});
       const s = storeOf(f.store);
       if (s){ const up = {}; if (f.stage !== s.stage){ up.stage = f.stage; if (f.stage === 'active' && !s.activeAt) up.activeAt = ymd(at); } if (!L.empty) Object.assign(up, locFields(L));
+        if (!whoF.hidden) for (const k of ['contact', 'phone', 'callAs']){ const v = who[k].value.trim(); if (v && !s[k]) up[k] = v; }
         if (wantDoor){ const d = door.get(), fields = await doorSave(d); if (fields){ Object.assign(up, fields); if (L.empty) Object.assign(up, doorXY(s, d) || {}); } else toast(t('door_fail'), 'crit'); }
         if (Object.keys(up).length) await W(col('stores').doc(s.id).update(up)); }
       if (pre.taskId) await W(col('tasks').doc(pre.taskId).update({status:'done', doneAt: at.toISOString(), visit: id}));
@@ -1354,7 +1358,7 @@ function visitSheet(pre){
       afterVisit(f.store);
     }},
       pre.storeId ? h('div', {class:'stack'}, h('strong', null, st0 ? st0.name : t('gone_store')), h('span', {class:'small muted'}, [st0 && st0.addr, st0 && st0.district].filter(Boolean).join(' · ')))
-        : [field(t('store'), (() => { const sel = storeSelect('v-store', '', v => { if (v === '__new') return storeForm(); f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); if (door) door.el.hidden = !doorNeed(s); });
+        : [field(t('store'), (() => { const sel = storeSelect('v-store', '', v => { if (v === '__new') return storeForm(); f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); whoF.hidden = !whoNeed(s); if (door) door.el.hidden = !doorNeed(s); });
             if (canWrite()) sel.insertBefore(h('option', {value:'__new'}, t('visit_new')), sel.children[1] || null); return sel; })()),
           canWrite() ? h('button', {class:'linkish', id:'v-new-store', type:'button', style:'align-self:flex-start', onclick: () => storeForm()}, t('visit_new_btn')) : null],
       pre.fresh ? h('p', {class:'small', id:'v-fresh'}, t('visit_after_new')) : null,
@@ -1364,7 +1368,7 @@ function visitSheet(pre){
         field(t('result'), selectEl('v-result', RESULTS.map(r => [r, t('re_' + r)]), f.result, v => { f.result = v; }))),
       shelf, sb.box,
       h('div', {class:'f2'}, field(t('stage'), stageSel), field(t('next'), next, t('next_hint'))),
-      locF, door ? door.el : null, field(t('note'), note), photo, photo ? preview : null, btn);
+      whoF, locF, door ? door.el : null, field(t('note'), note), photo, photo ? preview : null, btn);
     body.append(form);
   });
 }
@@ -1513,35 +1517,40 @@ function storeForm(id){
   openSheet(s ? t('edit_store') : t('new_store'), body => {
     const el = {name: inputEl('s-name', f.name, {required:true, autocomplete:'off'}), district: inputEl('s-district', f.district), addr: inputEl('s-addr', f.addr), contact: inputEl('s-contact', f.contact), phone: inputEl('s-phone', f.phone, {type:'tel', inputmode:'tel'}), callAs: inputEl('s-call', f.callAs, {placeholder: t('s_call_ph'), autocomplete:'off'}), bestTime: inputEl('s-best', f.bestTime, {placeholder: t('s_best_ph'), autocomplete:'off'}), loc: inputEl('s-loc', locText(s), {placeholder: t('loc_ph'), autocomplete:'off'}), note: h('textarea', {id:'s-note', rows:'2'}, f.note || '')};
     const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), dupBox = h('div', {class:'form', id:'s-dups', hidden: true});
-    const door = !s && doorOn() ? doorField('s-door', () => el.name.value.trim(), () => [el.addr.value.trim(), el.district.value.trim()].filter(Boolean).join(' · '), !can('stores')) : null;
+    /* boss, 12/12: a rep at a new salon saves what he has (even without the door photo) and completes it after the visit or back at the office */
+    const door = !s && doorOn() ? doorField('s-door', () => el.name.value.trim(), () => [el.addr.value.trim(), el.district.value.trim()].filter(Boolean).join(' · '), false) : null;
     const showDups = list => { fill(dupBox, h('div', {class:'banner'}, icon('alert'), h('strong', {class:'grow'}, t('dup_title'))), h('p', {class:'small'}, t('dup_d')), h('div', {class:'list'}, list.map(dupLine)),
-      h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'dup-back', onclick: () => { dupBox.hidden = true; }}, t('dup_back')), h('button', {class:'btn grow', type:'button', id:'dup-go', onclick: () => { f.dupOk = true; f.dupOf = list[0].id; dupBox.hidden = true; btn.click(); }}, t('dup_go'))));
+      h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'dup-back', onclick: () => { dupBox.hidden = true; }}, t('dup_back')), h('button', {class:'btn grow', type:'button', id:'dup-go', onclick: () => { f.dupOk = true; f.dupOf = list[0].id; dupBox.hidden = true; btn.click(); }}, t(s ? 'dup_go_edit' : 'dup_go'))));
       dupBox.hidden = false; try { dupBox.scrollIntoView({block:'nearest'}); } catch (e) {} };
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault();
       const name = el.name.value.trim(); if (!name) return toast(t('need_name'), 'crit');
       const L = parseLoc(el.loc.value); if (L.bad) return toast(t('loc_bad'), 'crit');
-      if (door && !door.get() && (door.busy() || !can('stores'))) return toast(t(door.busy() ? 'wm_wait' : 'door_need'), 'crit');
+      if (door && !door.get() && door.busy()) return toast(t('wm_wait'), 'crit');
       btn.disabled = true;
-      if (!s && !f.dupOk){ const dups = await findDups(el.phone.value, L, null); if (dups.length){ btn.disabled = false; showDups(dups); return; } }
+      /* a salon saved bare is checked for doubles when its phone or position is added later */
+      const newPhone = !!s && phoneKey(el.phone.value).length >= 9 && phoneKey(el.phone.value) !== phoneKey(s.phone), newXY = !!s && !hasXY(s) && typeof L.lat === 'number';
+      if (!f.dupOk && (!s || newPhone || newXY)){ const dups = await findDups(s && !newPhone ? '' : el.phone.value, s && !newXY ? null : L, s ? s.id : null); if (dups.length){ btn.disabled = false; showDups(dups); return; } }
       const data = {name, type: f.type, district: el.district.value.trim(), addr: el.addr.value.trim(), contact: el.contact.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), callAs: el.callAs.value.trim(), bestTime: el.bestTime.value.trim()};
       if (can('stores')) data.tier = TIERS.includes(f.tier) ? f.tier : '';
       if (s || !L.empty) Object.assign(data, locFields(L));
       if (data.stage === 'active' && !(s && s.activeAt)) data.activeAt = today();
-      if (!s && f.dupOf) data.dupOf = f.dupOf;
+      if (f.dupOf) data.dupOf = f.dupOf;
       if (door && door.get()){ const d = door.get(), fields = await doorSave(d); if (!fields){ btn.disabled = false; return toast(t('door_fail'), 'crit'); } Object.assign(data, fields); if (L.empty) Object.assign(data, doorXY(null, d) || {}); }
       const nid = s ? s.id : newId();
       const p = s ? col('stores').doc(s.id).update(data) : col('stores').doc(nid).set(Object.assign(data, {createdAt: new Date().toISOString(), createdBy: myId()}));
       if (await W(p, t('saved'))){ if (s) storeSheet(s.id); else if (String(S.route).indexOf('m-') === 0) closeSheet(); else visitAfterNew(nid); } else btn.disabled = false;
     }},
-      field(t('s_name'), el.name),
-      h('div', {class:'f2'}, field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; })), field(t('stage'), selectEl('s-stage', STAGES.map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }))),
+      s ? null : h('p', {class:'small', id:'s-new-hint'}, t('new_hint')),
+      field(t('s_name'), el.name), door ? door.el : null,
       h('div', {class:'f2'}, field(t('s_district'), el.district), field(t('s_addr'), el.addr)),
       h('div', {class:'f'}, h('label', {for:'s-loc'}, t('s_loc')), el.loc, hereRow(el.loc, 's-here'), h('span', {class:'hint'}, t('loc_hint'))),
+      s ? null : h('div', {class:'tl-day', id:'s-later'}, t('new_later')),
+      h('div', {class:'f2'}, field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; })), field(t('stage'), selectEl('s-stage', STAGES.map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }))),
       h('div', {class:'f2'}, field(t('s_contact'), el.contact), field(t('s_phone'), el.phone)),
       h('div', {class:'f2'}, field(t('s_call'), el.callAs), field(t('s_best'), el.bestTime)),
       can('stores') ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
-      door ? door.el : null, field(t('note'), el.note), dupBox, btn));
+      field(t('note'), el.note), dupBox, btn));
   });
 }
 /* ---- voiding (2026-12-06): money, stock and check-in entries are never edited or deleted from the app. A wrong entry is voided with a
@@ -1599,6 +1608,7 @@ function storeSheet(id){
         ? h('div', {class:'stack', id:'s-door'}, h('button', {class:'tbtn', style:'width:100%', type:'button', id:'s-door-view', 'aria-label': t('door'), onclick: () => photoSheet(doorView(s))}, h('img', {class:'door-img', alt: t('door'), loading:'lazy', src: blobSrc(s.door)})),
             h('div', {class:'row'}, h('span', {class:'small muted grow'}, t('door') + ' · ' + t('door_by', nameOf(s.doorBy), s.doorAt ? fmtShort(ymd(new Date(s.doorAt))) : '—')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null))
         : h('div', {class:'banner', id:'s-nodoor'}, icon('alert'), h('span', {class:'grow'}, t('door_none')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null)) : null,
+      missBanner(s),
       isMgr() && dupMap().has(id) ? h('p', {class:'small', id:'s-dup'}, t('dup_with', [...dupMap().get(id)].map(x => { const o = storeOf(x); return o ? o.name + '（' + nameOf(o.owner) + '）' : x; }).join('、'))) : null,
       h('div', {class:'stack'}, line(t('s_addr'), [s.addr, s.district].filter(Boolean).join(' · ')), line(t('s_contact'), s.contact), line(t('s_call'), s.callAs), line(t('s_phone'), s.phone), line(t('s_best'), s.bestTime), line(t('s_owner'), nameOf(s.owner)),
         du ? h('div', {class:'row small', id:'s-due'}, h('span', {class:'muted', style:'min-width:76px'}, t('s_due')), h('span', null, cycleOf(s) && !(ix.last.get(id) || {}).next ? t('due_by', fmtShort(du), cycleOf(s)) : fmtShort(du)), du < today() ? h('span', {class:'pill warn'}, t('late_n', diffDays(today(), du))) : null) : null,
@@ -1677,6 +1687,7 @@ function vToday(){
     sec(t('today_route'), h('button', {class:'btn sm', type:'button', onclick: () => visitSheet()}, icon('plus'), t('adhoc')),
       mine.length ? h('ol', {class:'route'}, stops) : empty(t('no_tasks'))),
     adhoc.length ? sec(t('adhoc_list'), null, h('div', {class:'list'}, adhoc.map(v => h('button', {class:'item', type:'button', onclick: () => storeSheet(v.store)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, storeName(v.store)), h('span', {class:'s'}, fmtTime(v.at) + ' · ' + t('re_' + (RESULTS.includes(v.result) ? v.result : 'good')))), purposePill(v.purpose))))) : null,
+    missCard(),
     due.length ? sec(t('due'), null, h('div', {class:'list'}, due.map(o => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('div', {class:'row'}, h('button', {class:'linkish', type:'button', onclick: () => storeSheet(o.s.id)}, o.s.name), tierPill(o.s), h('span', {class:'pill ' + (o.du < d ? 'warn' : '')}, o.du < d ? t('late_n', diffDays(d, o.du)) : t('due_today')), o.said ? h('span', {class:'pill crit'}, t('ct_said_' + o.said.stock)) : null), h('span', {class:'s'}, t('due_on', fmtShort(o.du)))), hasLoc(o.s) ? extLink(navUrl(o.s), 'btn sm', icon('route'), t('navigate')) : null, h('button', {class:'btn sm', type:'button', onclick: () => visitSheet({storeId: o.s.id})}, t('checkin')))))) : null,
     got.length ? sec(t('ho_new'), null, h('div', {class:'list'}, got.map(s => h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, s.name), h('span', {class:'s'}, t('ho_from_who', nameOf(s.prevOwner)))), stagePill(s.stage))))) : null,
     dailyCard()
@@ -1687,7 +1698,7 @@ function storeRow(s){
   return h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)},
     h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, s.name), tierPill(s), flagPills(s.id), demoTag(s)),
       h('span', {class:'s'}, [t('ty_' + (TYPES.includes(s.type) ? s.type : 'other')), s.district, lv ? t('last_visit', fmtShort(lv.date)) : t('never')].filter(Boolean).join(' · ')),
-      doorPill(s) ? h('div', {class:'row'}, doorPill(s)) : null),
+      doorPill(s) || missPill(s) ? h('div', {class:'row'}, doorPill(s), missPill(s)) : null),
     h('div', {class:'end'}, stagePill(s.stage), recv > 0 ? h('span', {class:'muted'}, t('recv', vndShort(recv))) : null));
 }
 function vStores(){
@@ -2986,6 +2997,38 @@ function contactSheet(storeId, pre){
       field(t('ct_note'), note), field(t('ct_next'), next), shot ? field(t('ct_shot'), shot) : null, g.box, btn));
   });
 }
+/* ================= a salon saved before everything is known (boss, 12/12) =================
+   "资料不全可以先保存…出店以后或者回公司以后再整理": a new salon needs only its name. What is still missing (front-door photo,
+   an address or position, a contact or phone) is marked on the salon, listed on the rep's Today page, and can be added from the
+   salon page or, for the contact, in the check-in. The check-in of a salon without a door photo still asks for one. */
+Object.assign(D, {
+  new_hint:['知道多少先填多少，有店名就能保存。正门照片、联系人、电话可以出店以后或回公司再补。','Biết đến đâu điền đến đó, chỉ cần tên tiệm là lưu được. Ảnh mặt tiền, người liên hệ, số điện thoại có thể bổ sung sau khi ra khỏi tiệm hoặc khi về công ty.'],
+  new_later:['下面这些可以出店以后再补','Các mục dưới đây có thể bổ sung sau'],
+  miss_title:['资料待补','Cần bổ sung'], miss_door:['正门照片','ảnh mặt tiền'], miss_place:['地址或位置','địa chỉ hoặc vị trí'], miss_who:['联系人或电话','người liên hệ hoặc SĐT'],
+  miss_line:['资料待补：{0}','Cần bổ sung: {0}'], miss_fill:['补全资料','Bổ sung'], miss_today:['资料待补的门店','Tiệm cần bổ sung thông tin'], miss_more:['还有 {0} 家，在“门店”里看','Còn {0} tiệm nữa, xem trong “Tiệm”'],
+  v_who:['补门店资料（现在知道的话）','Bổ sung thông tin tiệm (nếu đã biết)'], dup_go_edit:['不是同一家，继续保存','Không phải cùng tiệm, vẫn lưu']
+});
+function storeMiss(s){
+  const m = []; if (!s) return m;
+  if (doorOn() && !hasDoor(s)) m.push('door');
+  if (!hasLoc(s) && !String(s.addr || '').trim()) m.push('place');
+  if (!String(s.contact || '').trim() && !String(s.phone || '').trim()) m.push('who');
+  return m;
+}
+function missText(m){ return m.map(k => t('miss_' + k)).join(' · '); }
+/* the door photo has its own mark; this one is for the rest */
+function missPill(s){ return storeMiss(s).some(k => k !== 'door') ? h('span', {class:'pill warn store-miss'}, t('miss_title')) : null; }
+function missBanner(s){
+  const m = storeMiss(s).filter(k => k !== 'door'); if (!m.length) return null;
+  return h('div', {class:'banner', id:'s-miss'}, icon('alert'), h('span', {class:'grow'}, t('miss_line', missText(m))), doorMay(s) ? h('button', {class:'btn sm', type:'button', id:'s-miss-btn', onclick: () => storeForm(s.id)}, t('miss_fill')) : null);
+}
+function missCard(){
+  const me = myId(), list = S.c.stores.filter(s => s.owner === me && s.stage !== 'paused' && storeMiss(s).length).sort((a, b) => String(b.createdAt || '') < String(a.createdAt || '') ? -1 : 1); if (!list.length) return null;
+  const el = sec(t('miss_today') + ' · ' + list.length, null, h('div', {class:'list'}, list.slice(0, 5).map(s => h('button', {class:'item', type:'button', 'data-miss': s.id, onclick: () => storeSheet(s.id)},
+      h('div', {class:'stack grow'}, h('span', {class:'t'}, s.name), h('span', {class:'s'}, t('miss_line', missText(storeMiss(s))))), stagePill(s.stage)))),
+    list.length > 5 ? h('p', {class:'small muted'}, t('miss_more', list.length - 5)) : null);
+  el.id = 'miss-card'; return el;
+}
 
 /* ================= charts ================= */
 function niceMax(v){ if (v <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 4, 6, 8, 10]) if (v <= k * p) return k * p; return 10 * p; }
@@ -3233,7 +3276,7 @@ function vMStores(){
       selectEl('mlate', [['all', t('pg_any')], ['late', t('pg_late')]], ui.mlate || 'all', v => { ui.mlate = v; ui.mlim = LIST_N; render(); }, {style:'width:auto', 'aria-label': t('pg_at')})),
     list.length ? h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, [t('s_name'), t('s_type'), t('s_district'), t('stage'), t('pg_at'), t('pg_next'), t('s_owner'), t('col_loc'), t('col_last')].map(x => h('th', null, x)), h('th', {class:'n', style:'white-space:normal;min-width:64px;line-height:1.25'}, t('col_s30')), h('th', {class:'n'}, t('col_recv')))),
       h('tbody', null, list.slice(0, ui.mlim || LIST_N).map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
-        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), flagPills(s.id), doorPill(s), dupPill(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)),
+        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), flagPills(s.id), doorPill(s), missPill(s), dupPill(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)),
         (() => { const pg = pathOf(s), nx = nextOf(s, pg); return [h('td', {'data-prog': pg.key}, t('pg_' + pg.key) + ' ' + pg.n + '/' + PSTEPS.length), h('td', {'data-next': nx.k}, h('div', {class:'row'}, h('span', null, nx.txt + (nx.due ? ' · ' + fmtShort(nx.due) : '')), nx.late ? h('span', {class:'pill warn'}, t('late_n', nx.late)) : null))]; })(),
         h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); })))) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
     moreBtn(list.length, ui.mlim || LIST_N, () => { ui.mlim = (ui.mlim || LIST_N) + LIST_N; render(); })
