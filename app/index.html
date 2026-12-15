@@ -338,6 +338,25 @@ tr.on td{background:var(--accent-soft)}
 .tbtn{padding:0;border:0;background:none;border-radius:8px;cursor:pointer;flex:none}
 .tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .photo-full{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
+.who-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.who-row .who-pron{flex:none;max-width:100%}
+.who-row input{flex:1 1 150px}
+.pick{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pick-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 11px;text-align:left;cursor:pointer;color:inherit}
+.pick-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.pick-btn .ic{width:16px;height:16px;flex:none;color:var(--muted)}
+.pick-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-ph{color:var(--muted)}
+.pick-panel{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);min-width:0}
+.pick-panel[hidden]{display:none}
+.pick-ctl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pick-sel{display:flex;gap:8px;min-width:0}
+.pick-sel select{flex:1;min-width:0;width:auto}
+.pick-list{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pick-item{padding:10px 12px}
+.pick-item[aria-selected="true"]{background:var(--accent-soft)}
+.pick-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.pick-extra .t{color:var(--accent-ink)}
 .tl-day{font-size:12px;font-weight:600;color:var(--muted);padding:10px 2px 2px;letter-spacing:.02em}
 .tl-ev{background:transparent;border-style:dashed;padding-top:8px;padding-bottom:8px}
 .door-img{width:100%;height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
@@ -425,7 +444,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '056d153cc1';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '1994ba0135';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -620,7 +639,7 @@ const D = {
   got_it:['知道了','Đã hiểu'], local_only:['体验版 · 数据只存在本机','Bản dùng thử · dữ liệu chỉ lưu trên máy này'],
   no_save:['这个浏览器无法保存数据，刷新后会恢复成示例数据。','Trình duyệt này không lưu được dữ liệu, tải lại trang sẽ trở về dữ liệu mẫu.'],
   s_loc:['位置（谷歌地图）','Vị trí (Google Maps)'], loc_ph:['粘贴坐标或谷歌地图分享链接','Dán tọa độ hoặc link chia sẻ Google Maps'],
-  loc_hint:['在店里点「用我现在的位置」就填好了。不在店里时，也可以在谷歌地图里长按门店所在的点，复制坐标（如 10.776889, 106.700806）或分享链接贴到这里。','Khi đang ở tiệm, bấm «Dùng vị trí hiện tại» là xong. Khi không ở tiệm, có thể nhấn giữ đúng điểm cửa hàng trong Google Maps, sao chép tọa độ (ví dụ 10.776889, 106.700806) hoặc link chia sẻ rồi dán vào đây.'], loc_here:['用我现在的位置','Dùng vị trí hiện tại'], loc_check:['在谷歌地图里核对','Kiểm tra trên Google Maps'], loc_getting:['正在定位…','Đang lấy vị trí…'], loc_got:['已填入现在的位置，误差约 {0} 米。','Đã điền vị trí hiện tại, sai số khoảng {0} m.'], loc_weak:['误差有点大：站到店门口或走到室外，再点一次。','Sai số hơi lớn: hãy đứng ở cửa tiệm hoặc ra ngoài trời rồi bấm lại.'], loc_fail:['没拿到位置：请允许这个网页使用位置（浏览器提示时点允许，或在手机设置里打开），到室外再试一次。','Không lấy được vị trí: hãy cho phép trang này dùng vị trí (bấm Cho phép khi trình duyệt hỏi, hoặc bật trong cài đặt điện thoại), rồi ra ngoài trời thử lại.'],
+  loc_hint:['在店里点「用我现在的位置」；不在店里，粘贴谷歌地图的坐标或分享链接。','Ở tiệm thì bấm «Dùng vị trí hiện tại»; không ở tiệm thì dán tọa độ hoặc link chia sẻ Google Maps.'], loc_here:['用我现在的位置','Dùng vị trí hiện tại'], loc_check:['在谷歌地图里核对','Kiểm tra trên Google Maps'], loc_getting:['正在定位…','Đang lấy vị trí…'], loc_got:['已填入现在的位置，误差约 {0} 米。','Đã điền vị trí hiện tại, sai số khoảng {0} m.'], loc_weak:['误差有点大：站到店门口或走到室外，再点一次。','Sai số hơi lớn: hãy đứng ở cửa tiệm hoặc ra ngoài trời rồi bấm lại.'], loc_fail:['没拿到位置：请允许这个网页使用位置（浏览器提示时点允许，或在手机设置里打开），到室外再试一次。','Không lấy được vị trí: hãy cho phép trang này dùng vị trí (bấm Cho phép khi trình duyệt hỏi, hoặc bật trong cài đặt điện thoại), rồi ra ngoài trời thử lại.'],
   loc_bad:['位置没认出来：请粘贴坐标（如 10.776889, 106.700806）或谷歌地图的分享链接。','Chưa nhận ra vị trí: hãy dán tọa độ (ví dụ 10.776889, 106.700806) hoặc link chia sẻ Google Maps.'],
   open_map:['在谷歌地图中打开','Mở trong Google Maps'], navigate:['导航','Chỉ đường'], no_loc:['未标位置','Chưa có vị trí'], mark_loc:['标注位置','Ghi vị trí'], loc_ok:['已标注','Đã ghi vị trí'],
   loc_add:['补充这家店的位置（可选）','Bổ sung vị trí điểm bán (không bắt buộc)'], col_loc:['位置','Vị trí'],
@@ -674,7 +693,10 @@ const D = {
   today_route:['今日路线','Lộ trình hôm nay'], no_tasks:['今天还没有安排任务。可以直接做一次临时拜访。','Hôm nay chưa có nhiệm vụ. Bạn có thể check-in ngoài kế hoạch.'],
   adhoc:['临时拜访打卡','Check-in ngoài kế hoạch'], checkin:['到店打卡','Check-in tại điểm'], checked:['已打卡 {0}','Đã check-in {0}'],
   adhoc_list:['今日临时拜访','Ghé thăm ngoài kế hoạch hôm nay'], due:['到期该跟进的门店','Điểm bán đến hạn theo dõi'], due_on:['约定 {0} 跟进','Hẹn theo dõi {0}'],
-  pick_store:['请先选择门店','Vui lòng chọn điểm bán'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
+  pick_store:['请先选择门店','Vui lòng chọn điểm bán'],
+  pick_q:['搜店名、地址、区、联系人或电话','Tìm tên tiệm, địa chỉ, quận, SĐT'], pick_owed:['有欠款','Còn nợ'], pick_dist:['全部区域','Mọi khu vực'],
+  pick_total:['共 {0} 家','Tổng {0} tiệm'], pick_found:['找到 {0} 家','Tìm thấy {0} tiệm'], pick_none:['没找到。换个字试试，或者清掉筛选。','Không tìm thấy. Thử từ khác hoặc bỏ bộ lọc.'],
+  pick_recent:['今天要去和最近去过的','Hôm nay sẽ ghé và mới ghé gần đây'], pick_byname:['全部（按店名）','Tất cả (theo tên tiệm)'], pick_clear:['清掉搜索和筛选','Xóa tìm kiếm và bộ lọc'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
   my_stores:['我的门店','Điểm bán của tôi'], other_stores:['其他门店','Điểm bán khác'],
   purpose:['拜访目的','Mục đích'], result:['拜访结果','Kết quả'], stock:['库存情况','Tồn kho'], display_ok:['陈列达标','Trưng bày đạt chuẩn'],
   stage:['门店阶段','Giai đoạn'], note:['备注','Ghi chú'], next:['下次跟进日期','Ngày theo dõi tiếp'], photo:['现场照片','Ảnh tại tiệm'],
@@ -1067,12 +1089,87 @@ function selectEl(id, opts, val, on, attrs){
   return h('select', Object.assign({id, onchange: e => on && on(e.target.value)}, attrs || {}), opts.map(([v, l]) => { const o = h('option', {value: v}, l); if (v === val) o.selected = true; return o; }));
 }
 const inputEl = (id, val, attrs) => h('input', Object.assign({id, type:'text', value: val || ''}, attrs || {}));
-const field = (label, ctl, hint) => h('div', {class:'f'}, h('label', {for: ctl.id}, label), ctl, hint ? h('span', {class:'hint'}, hint) : null);
+const field = (label, ctl, hint) => h('div', {class:'f'}, h('label', {for: (ctl.dataset && ctl.dataset.for) || ctl.id}, label), ctl, hint ? h('span', {class:'hint'}, hint) : null);
 const moneyInput = id => inputEl(id, '', {inputmode:'numeric', autocomplete:'off', placeholder:'0', oninput: e => { const n = digits(e.target.value); e.target.value = n ? nf.format(n) : ''; }});
-function storeSelect(id, val, on){
-  const me = myId(), all = S.c.stores.slice().sort((a, b) => a.name.localeCompare(b.name));
-  const grp = (label, list) => list.length ? h('optgroup', {label}, list.map(s => { const o = h('option', {value: s.id}, s.name + (s.district ? ' · ' + s.district : '')); if (s.id === val) o.selected = true; return o; })) : null;
-  return h('select', {id, onchange: e => on && on(e.target.value)}, h('option', {value:''}, t('choose')), grp(t('my_stores'), all.filter(s => s.owner === me)), grp(t('other_stores'), all.filter(s => s.owner !== me)));
+/* choosing one salon (boss, 12/15: "这里要做一个搜索和分类功能，随着门店增加，大家要一直下拉找门店，很费事").
+   Every form that asks for a salon (check-in, order, payment, consignment slip, Zalo messages) used a long native dropdown.
+   Now a field that opens, in place, a search box (name, address, area, contact, phone; Vietnamese accents optional), filters
+   by stage, area and, for managers, owner, today's route and recent salons on top, and the list; a tap picks and closes.
+   opts.extra: [[value, label]] rows always offered (the check-in's "new salon"); opts.owed: a chip for salons that owe. */
+const foldTxt = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+const PICK_N = 30;
+function storeSelect(id, val, on, opts){
+  opts = opts || {};
+  const me = myId(), st = {open: false, q: '', stage: 'all', dist: '', owner: '', lim: PICK_N, val: val || ''};
+  const btn = h('button', {type:'button', id, class:'pick-btn', 'aria-expanded':'false', 'data-value': st.val, onclick: () => toggle()});
+  const q = h('input', {id: id + '-q', type:'search', autocomplete:'off', placeholder: t('pick_q'), 'aria-label': t('pick_q'), oninput: e => { st.q = e.target.value; st.lim = PICK_N; draw(); }});
+  const ctl = h('div', {class:'pick-ctl'}), count = h('div', {class:'small muted', id: id + '-n'}), list = h('div', {class:'pick-list', id: id + '-list', role:'listbox'});
+  const panel = h('div', {class:'pick-panel', id: id + '-panel', hidden: true}, q, ctl, count, list);
+  const wrap = h('div', {class:'pick', 'data-for': id}, btn, panel);
+  const pool = () => S.c.stores.filter(s => s.stage !== 'lost' || s.owner === me || isMgr());
+  const distKey = s => foldTxt(s.district);
+  function face(){
+    const s = st.val && st.val !== '__new' ? storeOf(st.val) : null;
+    fill(btn, s ? h('span', {class:'pick-name'}, h('strong', null, s.name), s.district ? h('span', {class:'muted'}, ' · ' + s.district) : null)
+                : h('span', {class:'pick-name pick-ph'}, t('choose')), s ? stagePill(s.stage) : null, icon(st.open ? 'up' : 'down'));
+    btn.setAttribute('aria-expanded', String(st.open)); btn.dataset.value = st.val;
+  }
+  function toggle(force){
+    st.open = force == null ? !st.open : force; panel.hidden = !st.open; face();
+    if (st.open){ draw(); try { q.focus({preventScroll: true}); } catch (e) {} setTimeout(() => { try { panel.scrollIntoView({block:'nearest'}); } catch (e) {} }, 30); }
+  }
+  function pick(v){ st.val = v; toggle(false); try { btn.scrollIntoView({block:'nearest'}); } catch (e) {} if (on) on(v); }
+  function row(s){
+    const ix = IX(), recv = Math.max(0, ix.recv.get(s.id) || 0), sel = s.id === st.val;
+    return h('button', {class:'item pick-item', type:'button', role:'option', 'aria-selected': String(sel), 'data-store': s.id, onclick: () => pick(s.id)},
+      h('div', {class:'stack grow', style:'min-width:0'}, h('span', {class:'t'}, (sel ? '✓ ' : '') + s.name),
+        h('span', {class:'s pick-sub'}, [s.district, s.addr].filter(Boolean).join(' · ') || '—'),
+        s.owner !== me || recv > 0 ? h('span', {class:'s'}, [s.owner !== me ? nameOf(s.owner) : null, recv > 0 ? t('recv', vnd(recv)) : null].filter(Boolean).join(' · ')) : null),
+      stagePill(s.stage));
+  }
+  function draw(){
+    const all = pool(), ix = IX(), owes = s => (ix.recv.get(s.id) || 0) > 0;
+    /* the filters: counts follow the other filters, so every chip says what it would give */
+    const words = foldTxt(st.q).split(' ').filter(Boolean), dq = st.q.replace(/\D/g, '');
+    const hit = s => { if (!words.length) return true; const hay = foldTxt([s.name, s.addr, s.district, s.contact, s.callAs].join(' ')); return words.every(w => hay.includes(w)) || (dq.length >= 3 && String(s.phone || '').replace(/\D/g, '').includes(dq)); };
+    const byQ = all.filter(hit), byOwner = byQ.filter(s => !st.owner || s.owner === st.owner), byDist = byOwner.filter(s => !st.dist || distKey(s) === st.dist);
+    const stages = STAGES.filter(k => byDist.some(s => s.stage === k)), chips = [['all', t('all'), byDist.length]].concat(opts.owed ? [['owed', t('pick_owed'), byDist.filter(owes).length]] : []).concat(stages.map(k => [k, t('st_' + k), byDist.filter(s => s.stage === k).length]));
+    if (!chips.some(c => c[0] === st.stage)) st.stage = 'all';
+    const dists = new Map(); for (const s of byOwner){ const k = distKey(s); if (!k) continue; const d = dists.get(k) || {n: 0, label: s.district.trim()}; d.n++; dists.set(k, d); }
+    const owners = new Map(); for (const s of byQ) owners.set(s.owner, (owners.get(s.owner) || 0) + 1);
+    fill(ctl,
+      chips.length > 2 || st.stage !== 'all' ? h('div', {class:'chips', id: id + '-stage'}, chips.map(([k, l, n]) => h('button', {class:'chip', type:'button', 'data-k': k, 'aria-pressed': String(st.stage === k), onclick: () => { st.stage = k; st.lim = PICK_N; draw(); }}, l + ' ' + n))) : null,
+      dists.size > 1 || owners.size > 1 || st.dist || st.owner ? h('div', {class:'pick-sel'},
+        dists.size > 1 || st.dist ? h('select', {id: id + '-dist', 'aria-label': t('pick_dist'), onchange: e => { st.dist = e.target.value; st.lim = PICK_N; draw(); }},
+          [['', t('pick_dist') + ' ' + byOwner.length]].concat([...dists.entries()].sort((a, b) => b[1].n - a[1].n || a[1].label.localeCompare(b[1].label)).map(([k, d]) => [k, d.label + ' ' + d.n]))
+            .map(([v, l]) => { const o = h('option', {value: v}, l); if (v === st.dist) o.selected = true; return o; })) : null,
+        owners.size > 1 || st.owner ? h('select', {id: id + '-owner', 'aria-label': t('owner_any'), onchange: e => { st.owner = e.target.value; st.lim = PICK_N; draw(); }},
+          [['', t('owner_any')]].concat([...owners.entries()].sort((a, b) => (a[0] === me ? -1 : b[0] === me ? 1 : b[1] - a[1])).map(([k, n]) => [k, nameOf(k) + ' ' + n]))
+            .map(([v, l]) => { const o = h('option', {value: v}, l); if (v === st.owner) o.selected = true; return o; })) : null) : null);
+    let res = byDist.filter(s => st.stage === 'all' || (st.stage === 'owed' ? owes(s) : s.stage === st.stage));
+    const plain = !words.length && !dq && st.stage === 'all' && !st.dist && !st.owner;
+    /* best first: a name that starts with what was typed, then a name that contains it, then the rest; otherwise by name */
+    const rank = s => { if (!words.length) return 0; const n = foldTxt(s.name); return n.startsWith(words[0]) ? 0 : words.every(w => n.includes(w)) ? 1 : 2; };
+    res.sort((a, b) => rank(a) - rank(b) || (st.stage === 'owed' ? (ix.recv.get(b.id) || 0) - (ix.recv.get(a.id) || 0) : 0) || a.name.localeCompare(b.name));
+    /* with nothing typed or chosen: today's route and the salons visited in the last 14 days come first */
+    let top = [];
+    if (plain){
+      const d = today(), c14 = addDays(d, -13), route = new Map((S.c.tasks || []).filter(x => x.date === d && x.who === me).map(x => [x.store, -1]));
+      const score = s => route.has(s.id) ? '9' : (ix.last.get(s.id) && ix.last.get(s.id).date >= c14 ? '1' + ix.last.get(s.id).at : '');
+      top = res.filter(s => score(s)).sort((a, b) => score(b) < score(a) ? -1 : score(b) > score(a) ? 1 : 0).slice(0, 6);
+    }
+    count.textContent = plain ? t('pick_total', res.length) : t('pick_found', res.length);
+    const extra = (opts.extra || []).map(([v, l]) => h('button', {class:'item pick-item pick-extra', type:'button', role:'option', 'data-store': v, onclick: () => pick(v)}, h('span', {class:'t grow'}, l)));
+    fill(list,
+      top.length ? h('div', {class:'tl-day'}, t('pick_recent')) : null, top.length ? h('div', {class:'list'}, top.map(row)) : null,
+      top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
+      res.length ? h('div', {class:'list', id: id + '-res'}, res.slice(0, st.lim).map(row)) : h('div', {class:'small muted', id: id + '-none', style:'padding:6px 2px'}, t('pick_none')),
+      res.length > st.lim ? h('button', {class:'btn block', type:'button', id: id + '-more', onclick: () => { st.lim += PICK_N; draw(); }}, t('more_n', Math.min(PICK_N, res.length - st.lim), res.length)) : null,
+      !plain ? h('button', {class:'linkish', type:'button', id: id + '-clear', style:'align-self:flex-start', onclick: () => { st.q = ''; q.value = ''; st.stage = 'all'; st.dist = ''; st.owner = ''; st.lim = PICK_N; draw(); }}, t('pick_clear')) : null,
+      extra.length ? h('div', {class:'list'}, extra) : null);
+  }
+  face();
+  return wrap;
 }
 
 function go(r){ S.route = r; try { if (location.hash !== '#' + r) location.hash = r; } catch (e) {} render(); }
@@ -1308,9 +1405,9 @@ function visitSheet(pre){
     const locIn = inputEl('v-loc', '', {placeholder: t('loc_ph'), autocomplete:'off'});
     const locF = h('div', {class:'f', hidden: !st0 || hasLoc(st0)}, h('label', {for:'v-loc'}, t('loc_add')), locIn, hereRow(locIn, 'v-here'), h('span', {class:'hint'}, t('loc_hint')));
     const preview = h('div', {class:'row'}), sb = stepBox(f);
-    const who = {contact: inputEl('v-contact', '', {autocomplete:'off'}), phone: inputEl('v-phone', '', {type:'tel', inputmode:'tel'}), callAs: inputEl('v-call', '', {placeholder: t('s_call_ph'), autocomplete:'off'})};
+    const who = whoField('v', '', ''), vPhone = inputEl('v-phone', '', {type:'tel', inputmode:'tel'});
     const whoNeed = s => !!s && doorMay(s) && storeMiss(s).includes('who');
-    const whoF = h('div', {class:'form', id:'v-who', hidden: !whoNeed(st0)}, h('div', {class:'tl-day'}, t('v_who')), h('div', {class:'f2'}, field(t('s_contact'), who.contact), field(t('s_phone'), who.phone)), field(t('s_call'), who.callAs));
+    const whoF = h('div', {class:'form', id:'v-who', hidden: !whoNeed(st0)}, h('div', {class:'tl-day'}, t('v_who')), who.el, field(t('s_phone'), vPhone));
     const doorNeed = s => doorOn() && !!s && !hasDoor(s) && doorMay(s);
     const door = doorOn() ? doorField('v-door', () => { const s = storeOf(f.store); return s ? s.name : ''; }, () => { const s = storeOf(f.store); return s ? [s.addr, s.district].filter(Boolean).join(' · ') : ''; }, true) : null;
     if (door) door.el.hidden = !doorNeed(st0);
@@ -1359,7 +1456,7 @@ function visitSheet(pre){
       if (photoData) for (const v of S.c.visits.filter(v => v.photoData && v.id !== id).sort((x, y) => x.at < y.at ? 1 : -1).slice(KEEP_LOCAL - 1)) await col('visits').doc(v.id).update({photoData: null}).catch(() => {});
       const s = storeOf(f.store);
       if (s){ const up = {}; if (f.stage !== s.stage){ up.stage = f.stage; if (f.stage === 'active' && !s.activeAt) up.activeAt = ymd(at); } if (!L.empty) Object.assign(up, locFields(L));
-        if (!whoF.hidden) for (const k of ['contact', 'phone', 'callAs']){ const v = who[k].value.trim(); if (v && !s[k]) up[k] = v; }
+        if (!whoF.hidden){ const w = Object.assign(who.get(), {phone: vPhone.value.trim()}); for (const k of ['contact', 'phone', 'callAs']) if (w[k] && !s[k]) up[k] = w[k]; }
         if (wantDoor){ const d = door.get(), fields = await doorSave(d); if (fields){ Object.assign(up, fields); if (L.empty) Object.assign(up, doorXY(s, d) || {}); } else toast(t('door_fail'), 'crit'); }
         if (Object.keys(up).length) await W(col('stores').doc(s.id).update(up)); }
       if (pre.taskId) await W(col('tasks').doc(pre.taskId).update({status:'done', doneAt: at.toISOString(), visit: id}));
@@ -1369,8 +1466,8 @@ function visitSheet(pre){
       afterVisit(f.store);
     }},
       pre.storeId ? h('div', {class:'stack'}, h('strong', null, st0 ? st0.name : t('gone_store')), h('span', {class:'small muted'}, [st0 && st0.addr, st0 && st0.district].filter(Boolean).join(' · ')))
-        : [field(t('store'), (() => { const sel = storeSelect('v-store', '', v => { if (v === '__new') return storeForm(); f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); whoF.hidden = !whoNeed(s); if (door) door.el.hidden = !doorNeed(s); });
-            if (canWrite()) sel.insertBefore(h('option', {value:'__new'}, t('visit_new')), sel.children[1] || null); return sel; })()),
+        : [field(t('store'), storeSelect('v-store', '', v => { if (v === '__new') return storeForm(); f.store = v; const s = storeOf(v); if (s){ f.stage = s.stage; stageSel.value = s.stage; } locF.hidden = !s || hasLoc(s); whoF.hidden = !whoNeed(s); if (door) door.el.hidden = !doorNeed(s); }
+            , canWrite() ? {extra: [['__new', t('visit_new')]]} : null)),
           canWrite() ? h('button', {class:'linkish', id:'v-new-store', type:'button', style:'align-self:flex-start', onclick: () => storeForm()}, t('visit_new_btn')) : null],
       pre.fresh ? h('p', {class:'small', id:'v-fresh'}, t('visit_after_new')) : null,
       h('p', {class:'small muted'}, t('time_now', fmtTime(now.toISOString()))),
@@ -1411,8 +1508,8 @@ function amtGuard(btn){
 function orderSheet(storeId){
   let store = storeId || '';
   openSheet(t('new_order'), body => {
-    const amt = moneyInput('o-amt'), items = h('textarea', {id:'o-items', rows:'3', placeholder: t('items_ph')}), qty = {}; let auto = 0;
-    const recalc = () => { g.reset(); let sum = 0; const parts = []; CATALOG.forEach(p => { const n = qty[p.id] || 0; if (n){ sum += n * p.price * RATE; parts.push(p.vi + ' ×' + n); } }); auto = Math.round(sum); amt.value = sum ? nf.format(auto) : ''; items.value = parts.join(', '); };
+    const amt = moneyInput('o-amt'), qty = {}; let auto = 0, itemsTxt = '';
+    const recalc = () => { g.reset(); let sum = 0; const parts = []; CATALOG.forEach(p => { const n = qty[p.id] || 0; if (n){ sum += n * p.price * RATE; parts.push(p.vi + ' ×' + n); } }); auto = Math.round(sum); amt.value = sum ? nf.format(auto) : ''; itemsTxt = parts.join(', '); };
     const grid = h('div', {class:'f'}, h('span', {class:'lab'}, t('sold_qty')), CATALOG.map(p => h('div', {class:'row small'}, h('label', {class:'grow', for:'o-q-' + p.id}, (lang === 'zh' ? p.zh : p.vi) + ' · ' + p.shades[0] + '–' + p.shades[p.shades.length - 1] + ' · ' + nf.format(p.price)), h('input', {id:'o-q-' + p.id, type:'text', inputmode:'numeric', autocomplete:'off', placeholder:'0', style:'width:64px;min-height:34px;text-align:right', oninput: e => { qty[p.id] = digits(e.target.value); recalc(); }}))), h('span', {class:'hint'}, t('sold_hint')));
     const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), g = amtGuard(btn);
     amt.addEventListener('input', g.reset);
@@ -1422,8 +1519,8 @@ function orderSheet(storeId){
       const n = digits(amt.value); if (!n) return toast(t('need_amount'), 'crit');
       if (!g.pass(store + '|' + n, n < AMT_MIN ? t('amt_small', vnd(n)) : auto && n !== auto ? t('amt_diff', vnd(n), vnd(auto)) : n >= AMT_BIG ? t('amt_big', vnd(n)) : '')) return;
       btn.disabled = true; const at = new Date();
-      if (await W(col('orders').doc(newId()).set({store, by: myId(), date: ymd(at), at: at.toISOString(), amount: n, items: items.value.trim(), status:'new'}), t('saved'))) closeSheet(); else btn.disabled = false;
-    }}, field(t('store'), storeSelect('o-store', store, v => { store = v; g.reset(); })), grid, field(t('amount'), amt), field(t('items'), items), g.box, btn));
+      if (await W(col('orders').doc(newId()).set({store, by: myId(), date: ymd(at), at: at.toISOString(), amount: n, items: itemsTxt, status:'new'}), t('saved'))) closeSheet(); else btn.disabled = false;
+    }}, field(t('store'), storeSelect('o-store', store, v => { store = v; g.reset(); })), grid, field(t('amount'), amt), g.box, btn));
   });
 }
 /* cash is allowed but not encouraged (boss, 12-05): transfer is the default; a cash payment stays "held" until the rep (or a manager)
@@ -1451,7 +1548,7 @@ function paySheet(storeId, m0){
       if (await W(col('payments').doc(id).set({store, by: myId(), date: ymd(at), at: at.toISOString(), amount: n, method, note: note.value.trim()}), t('saved'))){
         if (method === 'cash') cashNext(body, {id, store, amount: n, date: ymd(at)}); else closeSheet();
       } else btn.disabled = false;
-    }}, field(t('store'), storeSelect('p-store', store, v => { store = v; showRecv(); g.reset(); })), hint, field(t('amount'), amt),
+    }}, field(t('store'), storeSelect('p-store', store, v => { store = v; showRecv(); g.reset(); }, {owed: true})), hint, field(t('amount'), amt),
       field(t('method'), selectEl('p-method', METHODS.map(m => [m, t('me_' + m)]), method, v => { method = v; rule.hidden = v !== 'cash'; })), rule, field(t('note'), note), g.box, btn));
   });
 }
@@ -1523,10 +1620,35 @@ function stockSheet(storeId, kind){
     calc(); if (kind === 'in' && batch > 1) fillPar();
   }, true);
 }
+/* the contact (boss, 12/15: "名字和称呼，有点重复"): one field, the pronoun as a tap (chị / anh / cô / em) and the name.
+   Stored as before, contact = the name and callAs = the pronoun, so old salons and the Zalo messages keep working; an old
+   callAs like "chị Lan" is read as pronoun + name. */
+Object.assign(D, {
+  who_lab:['联系人（称呼 + 名字）','Người liên hệ (xưng hô + tên)'], who_ph:['名字，例如 Lan','Tên, ví dụ: Lan'],
+  pr_chị:['chị 姐','chị'], pr_anh:['anh 哥','anh'], pr_cô:['cô 阿姨','cô'], pr_em:['em 妹/弟','em']
+});
+const PRONS = ['chị', 'anh', 'cô', 'em'];
+function splitCall(contact, callAs){
+  const c = String(contact || '').trim(), a = String(callAs || '').trim().replace(/\s+/g, ' '), w = a.split(' ');
+  const pron = PRONS.find(x => foldTxt(x) === foldTxt(w[0])) || '', rest = pron ? w.slice(1).join(' ') : '';
+  return {pron, rest, name: c || rest || (pron ? '' : a), keep: !pron && a && c ? a : ''};
+}
+/* how the owner is greeted: "chị Yến" */
+function goiOf(s){ if (!s) return ''; const x = splitCall(s.contact, s.callAs); return x.pron && x.rest ? x.pron + ' ' + x.rest : x.keep || [x.pron, x.name].filter(Boolean).join(' '); }
+function whoField(pre, contact, callAs){
+  const x = splitCall(contact, callAs); let pron = x.pron;
+  const name = inputEl(pre + '-contact', x.name, {autocomplete:'off', placeholder: t('who_ph')});
+  const box = h('div', {class:'chips who-pron', id: pre + '-call', role:'group', 'aria-label': t('s_call')});
+  const draw = () => fill(box, PRONS.map(p => h('button', {class:'chip', type:'button', 'data-k': p, 'aria-pressed': String(pron === p), onclick: () => { pron = pron === p ? '' : p; draw(); }}, t('pr_' + p))));
+  draw();
+  return {el: h('div', {class:'f', id: pre + '-who-f'}, h('label', {for: pre + '-contact'}, t('who_lab')), h('div', {class:'who-row'}, box, name)), name,
+    get: () => ({contact: name.value.trim(), callAs: pron || x.keep})};
+}
 function storeForm(id){
   const s = id ? storeOf(id) : null, f = Object.assign({name:'', type:'nail', district:'', addr:'', contact:'', phone:'', stage:'lead', owner: myId(), note:'', callAs:'', bestTime:'', tier:''}, s || {});
   openSheet(s ? t('edit_store') : t('new_store'), body => {
-    const el = {name: inputEl('s-name', f.name, {required:true, autocomplete:'off'}), district: inputEl('s-district', f.district), addr: inputEl('s-addr', f.addr), contact: inputEl('s-contact', f.contact), phone: inputEl('s-phone', f.phone, {type:'tel', inputmode:'tel'}), callAs: inputEl('s-call', f.callAs, {placeholder: t('s_call_ph'), autocomplete:'off'}), bestTime: inputEl('s-best', f.bestTime, {placeholder: t('s_best_ph'), autocomplete:'off'}), loc: inputEl('s-loc', locText(s), {placeholder: t('loc_ph'), autocomplete:'off'}), note: h('textarea', {id:'s-note', rows:'2'}, f.note || '')};
+    const el = {name: inputEl('s-name', f.name, {required:true, autocomplete:'off'}), district: inputEl('s-district', f.district), addr: inputEl('s-addr', f.addr), phone: inputEl('s-phone', f.phone, {type:'tel', inputmode:'tel'}), bestTime: inputEl('s-best', f.bestTime, {placeholder: t('s_best_ph'), autocomplete:'off'}), loc: inputEl('s-loc', locText(s), {placeholder: t('loc_ph'), autocomplete:'off'}), note: h('textarea', {id:'s-note', rows:'2'}, f.note || '')};
+    const who = whoField('s', f.contact, f.callAs);
     const btn = h('button', {class:'btn pri block', type:'submit'}, t('save')), dupBox = h('div', {class:'form', id:'s-dups', hidden: true});
     /* boss, 12/12: a rep at a new salon saves what he has (even without the door photo) and completes it after the visit or back at the office */
     const door = !s && doorOn() ? doorField('s-door', () => el.name.value.trim(), () => [el.addr.value.trim(), el.district.value.trim()].filter(Boolean).join(' · '), false) : null;
@@ -1542,8 +1664,8 @@ function storeForm(id){
       /* a salon saved bare is checked for doubles when its phone or position is added later */
       const newPhone = !!s && phoneKey(el.phone.value).length >= 9 && phoneKey(el.phone.value) !== phoneKey(s.phone), newXY = !!s && !hasXY(s) && typeof L.lat === 'number';
       if (!f.dupOk && (!s || newPhone || newXY)){ const dups = await findDups(s && !newPhone ? '' : el.phone.value, s && !newXY ? null : L, s ? s.id : null); if (dups.length){ btn.disabled = false; showDups(dups); return; } }
-      const data = {name, type: f.type, district: el.district.value.trim(), addr: el.addr.value.trim(), contact: el.contact.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), callAs: el.callAs.value.trim(), bestTime: el.bestTime.value.trim()};
-      if (can('stores')) data.tier = TIERS.includes(f.tier) ? f.tier : '';
+      const data = {name, type: f.type, district: el.district.value.trim(), addr: el.addr.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), bestTime: el.bestTime.value.trim()}; Object.assign(data, who.get());
+      if (can('stores') && s) data.tier = TIERS.includes(f.tier) ? f.tier : '';
       if (s || !L.empty) Object.assign(data, locFields(L));
       if (data.stage === 'active' && !(s && s.activeAt)) data.activeAt = today();
       if (f.dupOf) data.dupOf = f.dupOf;
@@ -1557,10 +1679,11 @@ function storeForm(id){
       h('div', {class:'f2'}, field(t('s_district'), el.district), field(t('s_addr'), el.addr)),
       h('div', {class:'f'}, h('label', {for:'s-loc'}, t('s_loc')), el.loc, hereRow(el.loc, 's-here'), h('span', {class:'hint'}, t('loc_hint'))),
       s ? null : h('div', {class:'tl-day', id:'s-later'}, t('new_later')),
-      h('div', {class:'f2'}, field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; })), field(t('stage'), selectEl('s-stage', STAGES_PICK(f.stage).map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }))),
-      h('div', {class:'f2'}, field(t('s_contact'), el.contact), field(t('s_phone'), el.phone)),
-      h('div', {class:'f2'}, field(t('s_call'), el.callAs), field(t('s_best'), el.bestTime)),
-      can('stores') ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
+      who.el,
+      h('div', {class:'f2'}, field(t('s_phone'), el.phone), field(t('s_best'), el.bestTime)),
+      h('div', {class:'f2'}, field(t('stage'), selectEl('s-stage', STAGES_PICK(f.stage).map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; })), field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; }))),
+      /* grading is a manager's later decision, not part of registering a salon */
+      can('stores') ? h('div', {class: s ? 'f2' : ''}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), s ? field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; })) : null) : null,
       field(t('note'), el.note), dupBox, btn));
   });
 }
@@ -1621,7 +1744,7 @@ function storeSheet(id){
         : h('div', {class:'banner', id:'s-nodoor'}, icon('alert'), h('span', {class:'grow'}, t('door_none')), doorMay(s) ? doorPick(s, () => storeSheet(id)) : null)) : null,
       missBanner(s), lostBanner(s),
       isMgr() && dupMap().has(id) ? h('p', {class:'small', id:'s-dup'}, t('dup_with', [...dupMap().get(id)].map(x => { const o = storeOf(x); return o ? o.name + '（' + nameOf(o.owner) + '）' : x; }).join('、'))) : null,
-      h('div', {class:'stack'}, line(t('s_addr'), [s.addr, s.district].filter(Boolean).join(' · ')), line(t('s_contact'), s.contact), line(t('s_call'), s.callAs), line(t('s_phone'), s.phone), line(t('s_best'), s.bestTime), line(t('s_owner'), nameOf(s.owner)),
+      h('div', {class:'stack'}, line(t('s_addr'), [s.addr, s.district].filter(Boolean).join(' · ')), line(t('s_contact'), goiOf(s)), line(t('s_phone'), s.phone), line(t('s_best'), s.bestTime), line(t('s_owner'), nameOf(s.owner)),
         du ? h('div', {class:'row small', id:'s-due'}, h('span', {class:'muted', style:'min-width:76px'}, t('s_due')), h('span', null, cycleOf(s) && !(ix.last.get(id) || {}).next ? t('due_by', fmtShort(du), cycleOf(s)) : fmtShort(du)), du < today() ? h('span', {class:'pill warn'}, t('late_n', diffDays(today(), du))) : null) : null,
         line(t('note'), s.note)),
       hasLoc(s) ? h('div', {class:'row'}, hasXY(s) ? h('span', {class:'small muted grow'}, locText(s)) : h('span', {class:'grow'}), extLink(mapUrl(s), 'btn sm', icon('pin'), t('open_map')), extLink(navUrl(s), 'btn sm', t('navigate')))
@@ -2846,7 +2969,7 @@ const dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
 /* what the messages can say about one store, from the visits, the consignment ledger and the payments */
 function msgCtx(storeId, hen){
   const st = storeId ? storeOf(storeId) : null, ix = IX(), k = st ? ix.stock.get(st.id) : null, ph = s => '【' + s + '】';
-  const me = S.me && S.me.name ? S.me.name : '', call = st && st.callAs ? String(st.callAs).trim().replace(/\s+/g, ' ') : '', xung = call ? call.split(' ')[0].toLowerCase() : '';
+  const me = S.me && S.me.name ? S.me.name : '', call = goiOf(st), xung = st ? (splitCall(st.contact, st.callAs).pron || (call ? call.split(' ')[0].toLowerCase() : '')) : '';
   const items = m => Object.keys(m || {}).filter(sh => Number(m[sh]) > 0).sort().map(sh => sh + ' ×' + m[sh]).join(', ');
   const latest = kind => st ? S.c.moves.filter(m => m.store === st.id && m.kind === kind).sort((a, b) => (a.at || a.date) < (b.at || b.date) ? 1 : -1)[0] : null;
   const lin = latest('in'), ls = latest('sold'), price = sh => { const o = SHADES.find(x => x.s === sh); return o ? o.p.price : 0; };
