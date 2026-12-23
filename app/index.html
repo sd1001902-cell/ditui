@@ -473,7 +473,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4c25ac50e4';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '0db896fef2';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -3483,7 +3483,7 @@ function recWhen(day, shotAt){
   return {day, at, row: (sid, sec) => clean({store: sid, by: myId(), date: day, at: new Date(at.getTime() + (sec || 0) * 1000).toISOString(), tu, rec})};
 }
 async function picStamp(p, door, name, place, s){
-  const at = new Date(), m = p.m, gps = await m.gps, old = !!m.shotAt && !m.live, dist = !door && gps && hasXY(s) ? distM(gps, s) : null, T = old ? m.shotAt : at;
+  const at = new Date(), m = p.m, gps = await m.gps, old = !!m.shotAt && !m.live, dist = !door && gps && hasXY(s) && !s.near ? distM(gps, s) : null, T = old ? m.shotAt : at;
   const small = !assets, out = await stampPhoto(p.file, [{t: pad(T.getHours()) + ':' + pad(T.getMinutes()) + '  ' + ymd(T), big: true}, {t: (door ? t('door') + ' · ' : '') + name}, {t: place},
     gps ? {t: t('wm_gps', gps.lat.toFixed(6) + ', ' + gps.lng.toFixed(6), gps.acc)} : null, dist != null ? {t: t('wm_dist', fmtDist(dist)), warn: dist > NEAR_M} : null, old ? {t: t('wm_rec', fmtStamp(at)), warn: true} : null, {t: nameOf(myId()) + ' · ' + t('app')}], small ? 720 : 1280, small ? 0.62 : 0.8);
   return {blob: out.blob, at, gps, dist, wm: out.ok, shot: m.shotAt ? (m.live ? 'live' : 'old') : null, shotAt: m.shotAt};
