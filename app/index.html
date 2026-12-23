@@ -302,6 +302,9 @@ td.wrap{white-space:normal;min-width:180px}
 tr.click{cursor:pointer}
 tr.click:hover td{background:var(--sunken)}
 td select{min-height:32px;padding:4px 8px;width:auto}
+/* number tables that should be read without pushing them sideways on a phone; one with many columns keeps the shade in sight while it is pushed */
+@media (max-width:520px){.tight th,.tight td{white-space:normal;padding:9px 7px}.tight th{line-height:1.25;word-break:keep-all}.tight td.n{white-space:nowrap}.tight th:first-child,.tight td:first-child{padding-left:12px}.tight th:last-child,.tight td:last-child{padding-right:12px}
+  .many .nm{display:none}.many th:first-child,.many td:first-child{position:sticky;left:0;z-index:1;white-space:nowrap}.many td:first-child{background:var(--surface);box-shadow:1px 0 0 var(--line)}}
 
 /* forms */
 .form{display:flex;flex-direction:column;gap:14px}
@@ -475,7 +478,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '48f16a700a';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'ce22b20093';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -862,7 +865,7 @@ const icon = n => sv('svg', {class:'ic', viewBox:'0 0 24 24', 'aria-hidden':'tru
 /* SUB: pages without a tab of their own, and the tab they belong to */
 const FIELD = ['today','stores','kit','me'], SUB = {orders: 'me', training: 'kit', 'm-report': 'm-board', 'm-more': 'm-board', 'm-training': 'm-board', 'm-tasks': 'm-stores', 'm-stock': 'm-orders'};
 const MGR = ['m-board','m-stores','m-orders','m-month'];
-const NAVIC = {today:'route', stores:'shop', kit:'kit', orders:'receipt', training:'book', me:'user', 'm-board':'bars', 'm-stores':'shop', 'm-orders':'receipt', 'm-month':'cal'};
+const NAVIC = {today:'route', stores:'shop', kit:'kit', orders:'receipt', training:'book', me:'user', wh:'box', 'm-board':'bars', 'm-stores':'shop', 'm-orders':'receipt', 'm-month':'cal'};
 const S = {
   route:'today', loaded:false, offline:false, slow:false, userDone:false,
   me:{id:null, name:'', isOwner:false, canEdit:false, canWrite:null},
@@ -907,8 +910,10 @@ const showMgr = () => S.userDone && isMgr();
 const NO_ASST = {rules: 1, comm: 1, org: 1, ai: 1, handover: 1, void: 1, stores: 1, del: 1};
 const can = what => isMgr() && !(S.me.role === 'asst' && NO_ASST[what]);
 const isLead = () => S.me.role === 'lead';
+/* the warehouse keeper (12/23, migration 012): the company's stock and their own account, nothing else; the database refuses the rest too */
+const isWh = () => S.me.role === 'wh', keepsStock = () => (isMgr() || isWh()) && canWrite();
 const isField = p => !!p && (p.role === 'rep' || p.role === 'lead');
-const fieldTabs = () => isLead() ? ['today', 'stores', 'team', 'kit', 'me'] : FIELD;
+const fieldTabs = () => isWh() ? ['wh', 'me'] : isLead() ? ['today', 'stores', 'team', 'kit', 'me'] : FIELD;
 /* a leader's phone receives their people's records too. They are kept apart (S.team) so that every page a rep has shows the
    leader exactly what it would show a rep; only the "team" page reads S.team. */
 const TEAM_OWN = {stores: (x, me) => x.owner === me, tasks: (x, me) => x.who === me, reports: (x, me) => x.by === me, stock: (x, me) => x.who === me};
@@ -971,7 +976,8 @@ function peopleIds(){
   ids.delete(undefined); ids.delete(null); ids.delete('');
   return ids;
 }
-const peopleOpts = () => [...peopleIds()].map(id => [id, nameOf(id)]).sort((a, b) => a[1].localeCompare(b[1]));
+/* who can be given a salon or a task: not the warehouse keeper, who sees neither */
+const peopleOpts = () => [...peopleIds()].filter(id => !(S.people || []).some(p => p.id === id && p.role === 'wh')).map(id => [id, nameOf(id)]).sort((a, b) => a[1].localeCompare(b[1]));
 let nameBusy = false;
 async function resolveNames(){
   if (!userApi || nameBusy) return;
@@ -1055,6 +1061,7 @@ function subscribe(){
   };
   if (S.web) defs.reports = col('reports').where('date', '>=', cut);   /* AI daily reports (web version only, src/c-daily.js) */
   if (S.web) defs.stock = col('stock');                                /* warehouse and what each person holds (web version only, src/c-stock.js) */
+  if (isWh()) for (const n in defs) if (n !== 'stock') delete defs[n];   /* the keeper's phone receives the stock and nothing else */
   const all = Object.keys(defs), pending = new Set(all), seen = new Set();
   const timer = setTimeout(() => { if (pending.size){ S.slow = true; S.loaded = true; render(); } }, 10000);
   const settle = n => { pending.delete(n); if (!pending.size){ clearTimeout(timer); S.slow = false; S.loaded = true; } };
@@ -1074,6 +1081,7 @@ function subscribe(){
     if (!snap.metadata || !snap.metadata.fromCache) settle(n);
     resolveNames(); render();
   }, () => { seen.add(n); settle(n); render(); });
+  if (isWh()) return fieldLoad();
   db.doc('meta/demo').onSnapshot(d => { S.demo = d.exists ? d.data() : null; render(); }, () => {});
   db.doc('meta/pack').onSnapshot(d => { S.pack = d.exists ? d.data() : null; S.packSeen = true; render(); setTimeout(autoPack, 600); }, () => {});
   col('meta').onSnapshot(snap => { const ds = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})); S.kit = ds.filter(x => x.id.indexOf('kit_') === 0); S.org = ds.find(x => x.id === 'org') || null; S.comm = ds.find(x => x.id === 'comm') || null; S.ai = ds.find(x => x.id === 'ai') || null; if (S.web) aiSync(); render(); }, () => {});
@@ -1179,7 +1187,7 @@ function storeSelect(id, val, on, opts){
 }
 
 function go(r){ S.route = r; try { if (location.hash !== '#' + r) location.hash = r; } catch (e) {} render(); }
-function hashRoute(){ const r = (location.hash || '').slice(1); return (r.startsWith('m-') ? isMgr() && (MGR.includes(r) || SUB[r]) : fieldTabs().includes(r) || SUB[r]) ? r : null; }
+function hashRoute(){ const r = (location.hash || '').slice(1); return (r.startsWith('m-') ? isMgr() && (MGR.includes(r) || SUB[r]) : fieldTabs().includes(r) || (SUB[r] && !isWh())) ? r : null; }
 /* where a manager lands: on the board; on a phone on the reps' side if that is what they switched to last */
 const mgrHome = () => isMgr() && (window.innerWidth >= 900 || LS.get('dt.side') !== 'f');
 window.addEventListener('hashchange', () => { const r = hashRoute(); if (r && r !== S.route){ S.route = r; render(); } });
@@ -1193,7 +1201,7 @@ function paintChrome(){
   const navBtn = (r, short) => h('button', {class:'nav-btn', type:'button', 'aria-current': r === (SUB[S.route] || S.route) ? 'page' : null, onclick: () => go(r)}, icon(NAVIC[r]), h('span', null, short === true && D['tab_' + r] ? t('tab_' + r) : t('nav_' + r)));
   const items = mgr ? MGR : fieldTabs();
   fill($('#side'),
-    h('div', {class:'brand'}, h('span', {class:'brand-mark'}, icon('route')), h('div', null, h('strong', null, t('app')), h('small', null, mgr ? t('mode_mgr') : t('mode_field')))),
+    h('div', {class:'brand'}, h('span', {class:'brand-mark'}, icon('route')), h('div', null, h('strong', null, t('app')), h('small', null, isWh() ? roleName('wh') : mgr ? t('mode_mgr') : t('mode_field')))),
     ...(showMgr() ? [modeSwitch(mgr)] : []),
     h('nav', {class:'side-nav', 'aria-label': t('app')}, items.map(r => navBtn(r))),
     h('div', {class:'side-foot'}, langSwitch(), syncChip() || h('div', {class:'status'}, statusText())));
@@ -1214,6 +1222,7 @@ function render(){ if (raf) return; if (typing()){ clearTimeout(waitPaint); wait
 function paint(){
   document.documentElement.lang = lang === 'zh' ? 'zh' : 'vi';
   if (S.userDone && S.route.startsWith('m-') && !isMgr()) S.route = 'today';
+  if (isWh() && !fieldTabs().includes(S.route)) S.route = 'wh';
   const main = $('#main'), view = $('#view'), ae = document.activeElement;
   const fid = ae && ae.id && view.contains(ae) ? ae.id : null, pos = fid && typeof ae.selectionStart === 'number' ? ae.selectionStart : null, top = main.scrollTop;
   paintChrome();
@@ -2025,11 +2034,11 @@ function vMe(){
   const visits = S.c.visits.filter(v => v.by === me && v.date >= ms).length;
   const opened = S.c.stores.filter(s => s.owner === me && s.activeAt && s.activeAt >= ms).length;
   return [
-    h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, isMgr() ? t('role_mgr') : t('role_rep')), h('h1', null, S.me.name || t('nav_me')))),
-    sec(t('my_month'), h('button', {class:'btn sm', id:'me-money', type:'button', onclick: () => go('orders')}, t('me_money'), icon('chev')), statsRow(stat(t('k_visits'), String(visits)), stat(t('k_new'), String(opened)),
+    h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, isWh() ? roleName('wh') : isMgr() ? t('role_mgr') : t('role_rep')), h('h1', null, S.me.name || t('nav_me')))),
+    isWh() ? null : sec(t('my_month'), h('button', {class:'btn sm', id:'me-money', type:'button', onclick: () => go('orders')}, t('me_money'), icon('chev')), statsRow(stat(t('k_visits'), String(visits)), stat(t('k_new'), String(opened)),
       stat(t('k_orders'), vndShort(sum(S.c.orders.filter(o => o.by === me && o.date >= ms && o.status !== 'cancel'), 'amount'))), stat(t('k_paid'), vndShort(sum(S.c.payments.filter(p => p.by === me && p.date >= ms), 'amount'))))),
-    commCard(),
-    myStockCard(),
+    isWh() ? null : commCard(),
+    isWh() ? null : myStockCard(),
     WEB ? sec(t('w_acct'), null, webMeCard()) : null,
     sec(t('settings'), null, h('div', {class:'card'},
       S.standalone ? h('div', {class:'f'}, h('label', {for:'my-name'}, t('my_name')), inputEl('my-name', S.me.name, {placeholder: t('name_ph'), maxlength:'30', autocomplete:'off', oninput: e => { S.me.name = e.target.value.trim(); LS.set('dt.name', S.me.name); }, onchange: () => render()})) : null,
@@ -4490,7 +4499,7 @@ function shadeLedger(ym){
   }
   return rows;
 }
-const tblOf = (heads, rows, id) => h('div', {class:'table-wrap', id: id || null}, h('table', null, h('thead', null, h('tr', null, heads.map(x => h('th', {class: x[1] ? 'n' : null}, x[0])))), h('tbody', null, rows)));
+const tblOf = (heads, rows, id, cls) => h('div', {class:'table-wrap' + (cls ? ' ' + cls : ''), id: id || null}, h('table', null, h('thead', null, h('tr', null, heads.map(x => h('th', {class: x[1] ? 'n' : null}, x[0])))), h('tbody', null, rows)));
 /* ---- the change trail: from the database's own record on the web version, otherwise the voided entries ---- */
 const AU_T = {payments:'h_pay', orders:'h_order', visits:'h_visit', stores:'store'};
 const auType = (tb, row) => tb === 'moves' ? t('ok_' + (row && ['in', 'sold', 'back'].includes(row.kind) ? row.kind : 'in')) : t(AU_T[tb] || 'ok_other');
@@ -4797,9 +4806,13 @@ function teamDailyCard(d){
    each with items {shade: n} and tst {shade: n} (testers are counted too, as their own pile).
    Nothing is edited: a wrong entry is voided by a manager and recorded again. What everyone holds is worked out here. */
 Object.assign(D, {
-  'nav_m-stock':['公司库存','Kho công ty'],
+  'nav_m-stock':['公司库存','Kho công ty'], nav_wh:['库存','Kho'],
   kc_hint:['入库、发给员工、退回、盘点在这里录；铺货和对账还是业务员在门店里录。','Nhập kho, giao cho nhân viên, trả lại, kiểm kê ghi tại đây; giao cho tiệm và đối chiếu vẫn do nhân viên ghi ở trang tiệm.'],
-  kc_recv:['入库','Nhập kho'], kc_out:['发给员工','Giao cho nhân viên'], kc_ret:['员工退回','Nhân viên trả lại'], kc_adj:['盘点','Kiểm kê'],
+  kc_recv:['入库','Nhập kho'], kc_out:['发给员工','Giao cho nhân viên'], kc_ret:['员工退回','Nhân viên trả lại'], kc_adj:['盘点','Kiểm kê'], kc_oth:['其他出库','Xuất khác'],
+  kc_why:['为什么出库','Lý do xuất kho'], kc_why_sample:['样品、赠送','Hàng mẫu, hàng tặng'], kc_why_damage:['损坏、过期','Hư hỏng, hết hạn'], kc_why_sale:['别的渠道卖出','Bán qua kênh khác'], kc_why_other:['其他','Khác'], kc_why_need:['选一下为什么出库','Hãy chọn lý do xuất kho'], kc_why_note:['选“其他”要在备注里写清楚','Chọn “Khác” thì hãy ghi rõ ở phần ghi chú'],
+  kc_wh_hint:['货进仓库点“入库”，出仓库点“发给员工”或“其他出库”。录错了在“记录”里作废，再重新录。','Hàng vào kho bấm “Nhập kho”, ra kho bấm “Giao cho nhân viên” hoặc “Xuất khác”. Ghi sai thì hủy trong “Lịch sử” rồi ghi lại.'],
+  kc_field_at:['员工手上 = 发给他的 − 他铺进门店的。铺货数量更新到 {0}。','Nhân viên giữ = đã giao cho họ − họ đã đặt vào tiệm. Số hàng đã đặt cập nhật lúc {0}.'],
+  kc_day:['哪天','Ngày nào'], kc_late:['补录','Ghi bù'], kc_all_time:['全部时间','Tất cả thời gian'], kc_all_kinds:['全部类型','Tất cả loại'], kc_sum:['进出合计','Tổng nhập xuất'], kc_kind:['类型','Loại'], kc_times:['次数','Số lần'], kc_by_shade:['仓库每个色号的进出','Nhập xuất kho theo từng mã màu'], kc_open:['期初','Đầu kỳ'], kc_close:['期末','Cuối kỳ'], kc_s_out:['发出','Giao'], kc_s_ret:['退回','Trả'], kc_s_oth:['其他','Khác'],
   kc_wh:['仓库','Kho công ty'], kc_ppl:['员工手上','Nhân viên giữ'], kc_shop:['门店里','Tại tiệm'], kc_sold:['已卖出','Đã bán'],
   kc_unit:['正装','Hàng bán'], kc_tst:['试用装','Hàng thử'], kc_tst_n:['试用装 {0}','Hàng thử {0}'], kc_both:['正装 {0} 支 · 试用装 {1} 支','Hàng bán {0} cây · hàng thử {1} cây'],
   kc_t_shade:['按色号','Theo mã màu'], kc_t_ppl:['员工','Nhân viên'], kc_t_log:['记录','Lịch sử'],
@@ -4811,7 +4824,7 @@ Object.assign(D, {
   kc_fill:['每个色号','Mỗi mã màu'], kc_fill_go:['填上','Điền'], kc_book:['账面 {0}','sổ {0}'],
   kc_adj_hint:['每个色号填实际点到的数量；和账面一样的不用填。保存后账面就改成实际数，差多少会留在记录里。','Nhập số thực đếm được của từng mã màu; mã nào khớp sổ thì bỏ trống. Lưu xong sổ sẽ theo số thực, phần chênh lệch được ghi lại.'],
   kc_adj_sum:['正装 {0} · 试用装 {1}','Hàng bán {0} · hàng thử {1}'], kc_same:['和账面一样，没有要改的','Khớp với sổ, không có gì cần sửa'],
-  kc_over_wh:['仓库账面不够：{0}。如果确实发了，再点一次保存；仓库会显示成负数，之后要补录入库或盘点。','Sổ kho không đủ: {0}. Nếu đúng là đã giao thì bấm lưu lần nữa; kho sẽ hiện số âm, sau đó cần ghi bổ sung nhập kho hoặc kiểm kê.'],
+  kc_over_wh:['仓库账面不够：{0}。如果确实出库了，再点一次保存；仓库会显示成负数，之后要补录入库或盘点。','Sổ kho không đủ: {0}. Nếu đúng là đã xuất thì bấm lưu lần nữa; kho sẽ hiện số âm, sau đó cần ghi bổ sung nhập kho hoặc kiểm kê.'],
   kc_over_p:['他手上的账面没有这么多：{0}。如果确实退了，再点一次保存。','Sổ của người này không có nhiều như vậy: {0}. Nếu đúng là đã trả thì bấm lưu lần nữa.'],
   kc_over_one:['{0} 账面 {1}、这次 {2}','{0} sổ {1}, lần này {2}'],
   kc_neg_me:['账面对不上：铺出去的比系统里发给你的多，说明有领货没录进来。请管库存的同事补录。','Sổ chưa khớp: số hàng đã giao nhiều hơn số đã phát cho bạn, tức là có lần nhận hàng chưa được ghi. Hãy nhờ người giữ kho ghi bổ sung.'], kc_mine:['我的库存','Hàng tôi đang giữ'], kc_detail:['看明细','Xem chi tiết'], kc_mine_none:['还没有人给你发过货。领货后由管库存的同事录入，你在这里确认收到。','Chưa ai giao hàng cho bạn. Khi nhận hàng, người giữ kho sẽ ghi lại và bạn xác nhận tại đây.'],
@@ -4824,8 +4837,9 @@ Object.assign(ICONS, {box:'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8'});
 
 /* what the books say everyone holds, per shade: units and testers */
 let _skV = -1, _sk = null;
-function STK(){ if (_skV === V && _sk) return _sk; _sk = stkCalc(S.c.stock || [], S.c.moves); _skV = V; return _sk; }
-function stkCalc(stock, moves){
+function STK(){ if (_skV === V && _sk) return _sk; _sk = stkCalc(S.c.stock || [], S.c.moves, isWh() ? S.field : null); _skV = V; return _sk; }
+/* F: for the warehouse keeper, who does not receive the salons' records: what the reps put in there, as sums from the server (stock_field) */
+function stkCalc(stock, moves, F){
   const wh = {}, tw = {}, ppl = new Map(), shop = {}, shopT = {}, sold = {};
   const P = id => { let p = ppl.get(id); if (!p){ p = {id, on:{}, tst:{}, wait:[], n: 0}; ppl.set(id, p); } return p; };
   const add = (o, m, sign) => { for (const sh in m || {}) o[sh] = (o[sh] || 0) + sign * (Number(m[sh]) || 0); };
@@ -4833,6 +4847,7 @@ function stkCalc(stock, moves){
     if (x.kind === 'recv'){ add(wh, x.items, 1); add(tw, x.tst, 1); }
     else if (x.kind === 'out' && x.who){ add(wh, x.items, -1); add(tw, x.tst, -1); const p = P(x.who); p.n++; add(p.on, x.items, 1); add(p.tst, x.tst, 1); if (!x.ack) p.wait.push(x); }
     else if (x.kind === 'ret' && x.who){ add(wh, x.items, 1); add(tw, x.tst, 1); const p = P(x.who); p.n++; add(p.on, x.items, -1); add(p.tst, x.tst, -1); }
+    else if (x.kind === 'oth'){ add(wh, x.items, -1); add(tw, x.tst, -1); }
     else if (x.kind === 'adj'){ if (x.who){ const p = P(x.who); p.n++; add(p.on, x.items, 1); add(p.tst, x.tst, 1); } else { add(wh, x.items, 1); add(tw, x.tst, 1); } }
   }
   /* what was recorded at the salons: a delivery leaves the hands of whoever recorded it (the office recording for a rep: the salon's rep), a return comes back to them;
@@ -4842,7 +4857,16 @@ function stkCalc(stock, moves){
     else if (m.kind === 'back'){ add(P(payWho(m)).on, m.items, 1); add(shop, m.items, -1); }
     else if (m.kind === 'sold'){ add(shop, m.items, -1); add(sold, m.items, 1); }
   }
+  if (F){ for (const id in F.ppl || {}){ const p = P(id); add(p.on, F.ppl[id].on, 1); add(p.tst, F.ppl[id].tst, 1); } add(shop, F.shop, 1); add(shopT, F.shopT, 1); add(sold, F.sold, 1); }
   return {wh, tw, ppl, shop, shopT, sold};
+}
+/* asked again after a minute when the page is looked at; kept on the phone for an opening without signal */
+async function fieldLoad(){
+  if (!isWh()) return;
+  if (!S.field && db && db.kv){ const c = await db.kv.get('field'); if (c && !S.field){ S.field = c; V++; render(); } }
+  if (navigator.onLine === false || (S.fieldAsk && Date.now() - S.fieldAsk < 60000)) return;
+  S.fieldAsk = Date.now();
+  try { const r = await BOOT.sb.rpc('stock_field'); if (r && !r.error && r.data){ S.field = Object.assign({at: new Date().toISOString()}, r.data); if (db && db.kv) db.kv.set('field', S.field); V++; render(); } } catch (e) {}
 }
 const kcNeg = o => Object.keys(o || {}).some(sh => o[sh] < 0);
 const kcQty = x => { const a = qsum(x.items), b = qsum(x.tst), sg = n => x.kind === 'adj' && n > 0 ? '+' + n : String(n); return [x.items && Object.keys(x.items).length ? t('kc_unit') + ' ' + sg(a) : null, x.tst && Object.keys(x.tst).length ? t('kc_tst') + ' ' + sg(b) : null].filter(Boolean).join(' · '); };
@@ -4868,18 +4892,18 @@ function stockItem(x, back){
   if (x.void) right.push(h('span', {class:'pill'}, t('kc_voided')));
   else {
     if (x.kind === 'out') right.push(x.ack ? h('span', {class:'pill good'}, t('kc_acked')) : mine ? h('button', {class:'btn sm pri', type:'button', 'data-ack': x.id, onclick: async e => { if (await stockAck(x, e.currentTarget) && back) back(); }}, t('kc_ack')) : h('span', {class:'pill warn'}, t('kc_waiting')));
-    if (isMgr() && canWrite()) right.push(h('button', {class:'btn sm ghost danger', type:'button', 'data-void': x.id, onclick: () => stockVoid(x, back)}, t('kc_void')));
+    if (keepsStock()) right.push(h('button', {class:'btn sm ghost danger', type:'button', 'data-void': x.id, onclick: () => stockVoid(x, back)}, t('kc_void')));
   }
   return h('div', {class:'item', 'data-stock': x.id, style: x.void ? 'opacity:.6' : null}, h('div', {class:'stack grow'},
-    h('span', {class:'t'}, t('kc_' + x.kind) + (x.who ? ' · ' + nameOf(x.who) : x.kind === 'adj' ? ' · ' + t('kc_wh') : '') + ' · ' + kcQty(x)),
-    h('span', {class:'s'}, fmtShort(x.date) + ' ' + fmtTime(x.at) + ' · ' + t('kc_by', nameOf(x.by)) + (x.ack ? ' · ' + t('kc_ack_at', fmtShort(ymd(new Date(x.ack.at))) + ' ' + fmtTime(x.ack.at)) : '')),
+    h('span', {class:'t'}, t('kc_' + x.kind) + (x.who ? ' · ' + nameOf(x.who) : x.kind === 'adj' ? ' · ' + t('kc_wh') : x.why ? ' · ' + t('kc_why_' + x.why) : '') + ' · ' + kcQty(x)),
+    h('span', {class:'s'}, fmtShort(x.date) + ' ' + (x.rec ? t('kc_late') + ' ' + fmtShort(ymd(new Date(x.rec))) + ' ' + fmtTime(x.rec) : fmtTime(x.at)) + ' · ' + t('kc_by', nameOf(x.by)) + (x.ack ? ' · ' + t('kc_ack_at', fmtShort(ymd(new Date(x.ack.at))) + ' ' + fmtTime(x.ack.at)) : '')),
     h('span', {class:'s'}, kcLines(x)), x.note ? h('span', {class:'s'}, x.note) : null,
     x.void ? h('span', {class:'s'}, t('void_by', x.void.why || '—', nameOf(x.void.by), fmtShort(ymd(new Date(x.void.at))))) : null), h('div', {class:'end'}, right));
 }
 const kcTable = (rows, cols, id) => {   /* rows: per shade; cols: [[label, map], ...]; shades with nothing anywhere are left out */
   const use = SHADES.filter(o => cols.some(c => c[1][o.s]));
-  return use.length ? tblOf([[t('kc_c_shade')]].concat(cols.map(c => [c[0], 1])), use.map(o => h('tr', null, h('td', null, shn(o.s)), cols.map(c => kcNum(c[1][o.s] || 0))))
-    .concat([h('tr', {class:'total'}, h('td', null, h('strong', null, t('kc_total'))), cols.map(c => h('td', {class:'n' + (qsum(c[1]) < 0 ? ' crit-text' : '')}, h('strong', null, String(qsum(c[1]))))))]), id) : empty(t('kc_empty'));
+  return use.length ? tblOf([[t('kc_c_shade')]].concat(cols.map(c => [c[0], 1])), use.map(o => h('tr', null, h('td', null, h('span', null, o.s), SHN[o.s] ? h('span', {class:'nm'}, ' ' + SHN[o.s]) : null), cols.map(c => kcNum(c[1][o.s] || 0))))
+    .concat([h('tr', {class:'total'}, h('td', null, h('strong', null, t('kc_total'))), cols.map(c => h('td', {class:'n' + (qsum(c[1]) < 0 ? ' crit-text' : '')}, h('strong', null, String(qsum(c[1]))))))]), id, cols.length > 5 ? 'tight many' : 'tight') : empty(t('kc_empty'));
 };
 /* one person's goods: what they hold per shade, and what was handed to and taken from them */
 function stockPerson(uid){
@@ -4889,20 +4913,22 @@ function stockPerson(uid){
       h('p', {class:'small', id:'kc-p-sum'}, t('kc_both', qsum(p.on), qsum(p.tst))),
       kcNeg(p.on) || kcNeg(p.tst) ? h('div', {class:'banner', id:'kc-p-neg'}, icon('alert'), h('span', null, t('kc_neg_d'))) : null,
       kcTable(null, [[t('kc_unit'), p.on], [t('kc_tst'), p.tst]], 'kc-p-table'),
-      isMgr() && canWrite() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', id:'kc-p-out', onclick: () => stockForm('out', uid)}, icon('plus'), t('kc_out')), h('button', {class:'btn sm', type:'button', id:'kc-p-ret', onclick: () => stockForm('ret', uid)}, t('kc_ret')), h('button', {class:'btn sm', type:'button', id:'kc-p-adj', onclick: () => stockForm('adj', uid)}, t('kc_adj'))) : null,
+      keepsStock() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', id:'kc-p-out', onclick: () => stockForm('out', uid)}, icon('plus'), t('kc_out')), h('button', {class:'btn sm', type:'button', id:'kc-p-ret', onclick: () => stockForm('ret', uid)}, t('kc_ret')), h('button', {class:'btn sm', type:'button', id:'kc-p-adj', onclick: () => stockForm('adj', uid)}, t('kc_adj'))) : null,
       h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_hist')), list.length ? h('div', {class:'list', id:'kc-p-list'}, list.slice(0, 100).map(x => stockItem(x, again))) : h('p', {class:'small muted'}, me ? t('kc_mine_none') : '—')));
   };
   openSheet(uid === myId() ? t('kc_mine') : t('kc_of', nameOf(uid)), build, true);
 }
 /* recording an entry. who: preselected person (out / ret / adj); adj without who starts at the warehouse */
 function stockForm(kind, who){
-  const k = STK(), ppl = (S.people || []).filter(p => p.active).sort((a, b) => (isField(a) ? 0 : 1) - (isField(b) ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
+  const k = STK(), ppl = (S.people || []).filter(p => p.active && p.role !== 'wh').sort((a, b) => (isField(a) ? 0 : 1) - (isField(b) ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
   openSheet(t('kc_' + kind) + (who && kind !== 'adj' ? ' · ' + nameOf(who) : ''), body => {
-    let holder = who || '', bucket = 'u', q = {u:{}, t:{}};
+    let holder = who || '', bucket = 'u', q = {u:{}, t:{}}, why = '';
     const adj = kind === 'adj', sumEl = h('p', {class:'small', id:'kc-sum'}), note = inputEl('kc-note', '', {maxlength:'200', autocomplete:'off'}), grid = h('div', {class:'stack', id:'kc-grid'}), fillN = h('input', {id:'kc-fill-n', type:'text', inputmode:'numeric', autocomplete:'off', placeholder:'0', style:'width:72px', 'aria-label': t('kc_fill')});
+    /* what was carried in or out some days ago is entered under its own day; a stocktake compares with the books as they are now */
+    const dayEl = adj ? null : h('input', {id:'kc-date', type:'date', value: today(), max: today(), min: addDays(today(), -31)});
     const btn = h('button', {class:'btn pri block', type:'submit', id:'kc-save'}, t('save')), g = amtGuard(btn), segBox = h('span', {id:'kc-bucket'});
     /* the books to compare with: handing out is limited by the warehouse, handing back and a stocktake by the holder */
-    const book = b => { const p = holder ? k.ppl.get(holder) : null, whb = b === 'u' ? k.wh : k.tw; return kind === 'recv' ? {} : kind === 'out' ? whb : holder ? (p ? (b === 'u' ? p.on : p.tst) : {}) : (adj ? whb : {}); };
+    const book = b => { const p = holder ? k.ppl.get(holder) : null, whb = b === 'u' ? k.wh : k.tw; return kind === 'recv' ? {} : kind === 'out' || kind === 'oth' ? whb : holder ? (p ? (b === 'u' ? p.on : p.tst) : {}) : (adj ? whb : {}); };
     const delta = b => { const r = {}, bk = book(b); for (const sh in q[b]){ const v = q[b][sh]; if (v == null) continue; const d = adj ? v - (bk[sh] || 0) : v; if (d) r[sh] = d; } return r; };
     const signed = o => { let up = 0, dn = 0; for (const sh in o){ if (o[sh] > 0) up += o[sh]; else dn -= o[sh]; } return up || dn ? [up ? '+' + up : null, dn ? '−' + dn : null].filter(Boolean).join(' / ') : '0'; };
     const calc = () => { g.reset(); sumEl.textContent = adj ? t('kc_adj_sum', signed(delta('u')), signed(delta('t'))) : t('kc_both', qsum(delta('u')), qsum(delta('t'))); };
@@ -4915,27 +4941,31 @@ function stockForm(kind, who){
         return h('label', {class:'shade'}, h('b', {title: SHN[sh] || ''}, SHN[sh] || sh), h('span', null, sh + (kind === 'recv' ? '' : ' · ' + t('kc_book', bk[sh] || 0))), inp); })))));
       calc();
     };
-    const pick = kind === 'recv' ? null : selectEl('kc-who', (adj ? [['', t('kc_wh')]] : [['', t('kc_pick')]]).concat(ppl.map(p => [p.id, p.name || '—'])), holder, v => { holder = v; if (adj) q = {u:{}, t:{}}; draw(); }, {});
+    const pick = kind === 'recv' || kind === 'oth' ? null : selectEl('kc-who', (adj ? [['', t('kc_wh')]] : [['', t('kc_pick')]]).concat(ppl.map(p => [p.id, p.name || '—'])), holder, v => { holder = v; if (adj) q = {u:{}, t:{}}; draw(); }, {});
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault();
       if ((kind === 'out' || kind === 'ret') && !holder) return toast(t('kc_pick'), 'crit');
+      if (kind === 'oth' && !why) return toast(t('kc_why_need'), 'crit');
+      if (why === 'other' && note.value.trim().length < 2){ note.focus(); return toast(t('kc_why_note'), 'crit'); }
       const items = delta('u'), tst = delta('t');
       if (!Object.keys(items).length && !Object.keys(tst).length) return toast(t(adj ? 'kc_same' : 'kc_need'), 'crit');
-      if (kind === 'out' || kind === 'ret'){
+      if (kind === 'out' || kind === 'ret' || kind === 'oth'){
         const bad = [], chk = (m, b, tag) => { const bk = book(b); for (const sh in m) if (m[sh] > (bk[sh] || 0)) bad.push(t('kc_over_one', sh + tag, bk[sh] || 0, m[sh])); };
         chk(items, 'u', ''); chk(tst, 't', ' ' + t('kc_tst'));
-        if (!g.pass(JSON.stringify([holder, items, tst]), bad.length ? t(kind === 'out' ? 'kc_over_wh' : 'kc_over_p', bad.slice(0, 4).join(lang === 'zh' ? '；' : '; ') + (bad.length > 4 ? ' …' : '')) : '')) return;
+        if (!g.pass(JSON.stringify([holder, items, tst]), bad.length ? t(kind === 'ret' ? 'kc_over_p' : 'kc_over_wh', bad.slice(0, 4).join(lang === 'zh' ? '；' : '; ') + (bad.length > 4 ? ' …' : '')) : '')) return;
       }
       btn.disabled = true;
-      const at = new Date(), row = clean({kind, who: holder || undefined, by: myId(), date: ymd(at), at: at.toISOString(), items: Object.keys(items).length ? items : undefined, tst: Object.keys(tst).length ? tst : undefined, note: note.value.trim() || undefined});
+      const now = new Date(), d = dayEl && /^\d{4}-\d\d-\d\d$/.test(dayEl.value) ? dayEl.value : today(), at = d === today() ? now : parseYmd(d); if (d !== today()) at.setHours(12);
+      const row = clean({kind, who: holder || undefined, why: why || undefined, by: myId(), date: d, at: at.toISOString(), rec: d === today() ? undefined : now.toISOString(), items: Object.keys(items).length ? items : undefined, tst: Object.keys(tst).length ? tst : undefined, note: note.value.trim() || undefined});
       if (!(await W(col('stock').doc(newId()).set(row)))){ btn.disabled = false; return; }
       toast(syncState() && !syncState().net ? t('w_queued') : t('saved'), 'good'); closeSheet();
     }},
       pick ? field(t(kind === 'out' ? 'kc_who' : kind === 'ret' ? 'kc_who_ret' : 'kc_who_adj'), pick) : null,
+      kind === 'oth' ? field(t('kc_why'), selectEl('kc-why', [['', t('choose')]].concat(['sample', 'damage', 'sale', 'other'].map(x => [x, t('kc_why_' + x)])), '', v => { why = v; })) : null,
       adj ? h('p', {class:'small muted'}, t('kc_adj_hint')) : null,
       h('div', {class:'row'}, segBox,
         adj ? null : h('span', {class:'row', style:'gap:6px'}, h('span', {class:'small muted'}, t('kc_fill')), fillN, h('button', {class:'btn sm', type:'button', id:'kc-fill', onclick: () => { const n = digits(fillN.value); SHADES.forEach(o => { q[bucket][o.s] = n; }); draw(); }}, t('kc_fill_go')))),
-      grid, sumEl, g.box, field(t('note'), note), btn));
+      grid, sumEl, g.box, dayEl ? h('div', {class:'f2'}, field(t('kc_day'), dayEl), field(t('note'), note)) : field(t('note'), note), btn));
     draw();
   }, true);
 }
@@ -4955,10 +4985,27 @@ function myStockCard(){
       p.wait.length ? h('p', {class:'small', id:'kc-mine-wait'}, h('span', {class:'pill warn'}, t('kc_wait', p.wait.length))) : null] : h('p', {class:'small muted'}, t('kc_mine_none')));
 }
 /* managers: the whole picture */
+/* the history: of a month or all of it, of one kind or all, and what it adds up to; for the warehouse also shade by shade */
+const KC_KINDS = ['recv', 'out', 'ret', 'oth', 'adj'];
+function stockLog(){
+  const ui = S.ui, all = (S.all.stock || []).slice().sort((a, b) => String(a.at) < String(b.at) ? 1 : -1), ym = ui.kcym || '', kd = ui.kckd || '', set = (k, v) => { ui[k] = v; ui.kclim = 0; render(); };
+  if (!all.length) return empty(t('kc_no_log'));
+  const list = all.filter(x => (!ym || ymOf(x.date) === ym) && (!kd || x.kind === kd)), live = list.filter(x => !x.void), pm = (k, n) => k === 'adj' && n > 0 ? '+' + n : String(n);
+  const sums = KC_KINDS.map(k => { const l = live.filter(x => x.kind === k); return [k, l.length, l.reduce((n, x) => n + qsum(x.items), 0), l.reduce((n, x) => n + qsum(x.tst), 0)]; }).filter(r => r[1]);
+  const flow = b => { const open = {}, end = {}, c = {}; for (const k of KC_KINDS) c[k] = {}; const put = (o, sh, n) => { o[sh] = (o[sh] || 0) + n; };
+    for (const x of S.c.stock){ const m = ymOf(x.date), sg = x.kind === 'out' || x.kind === 'oth' ? -1 : 1; if ((x.kind === 'adj' && x.who) || (ym && m > ym)) continue; for (const sh in x[b] || {}){ const n = Number(x[b][sh]) || 0; put(end, sh, sg * n); if (ym && m < ym) put(open, sh, sg * n); else put(c[x.kind], sh, n); } }
+    return (ym ? [[t('kc_open'), open]] : []).concat([[t('kc_recv'), c.recv], [t('kc_s_out'), c.out], [t('kc_s_ret'), c.ret], [t('kc_s_oth'), c.oth], [t('kc_adj'), c.adj], [t('kc_close'), end]]); };
+  const months = [...new Set(all.map(x => ymOf(x.date)).concat(ymOf(today())))].sort().reverse(), lim = ui.kclim || LIST_N;
+  return [
+    h('div', {class:'row'}, selectEl('kc-ym', [['', t('kc_all_time')]].concat(months.map(m => [m, ymLabel(m)])), ym, v => set('kcym', v), {style:'width:auto', 'aria-label': t('mo_month')}), selectEl('kc-kd', [['', t('kc_all_kinds')]].concat(KC_KINDS.map(k => [k, t('kc_' + k)])), kd, v => set('kckd', v), {style:'width:auto', 'aria-label': t('kc_kind')})),
+    sums.length ? tblOf([[t('kc_kind')], [t('kc_times'), 1], [t('kc_unit'), 1], [t('kc_tst'), 1]], sums.map(r => h('tr', {'data-kind': r[0]}, h('td', null, t('kc_' + r[0])), h('td', {class:'n'}, String(r[1])), h('td', {class:'n'}, r[2] ? pm(r[0], r[2]) : '·'), h('td', {class:'n'}, r[3] ? pm(r[0], r[3]) : '·'))), 'kc-sums', 'tight') : null,
+    kd ? null : h('details', {class:'more', id:'kc-flow', open: ui.kcflow || null, ontoggle: e => { ui.kcflow = e.target.open; }}, h('summary', null, t('kc_by_shade')), h('div', {class:'stack', style:'padding:12px'}, h('span', {class:'lab'}, t('kc_unit')), kcTable(null, flow('items'), 'kc-flow-u'), h('span', {class:'lab'}, t('kc_tst')), kcTable(null, flow('tst'), 'kc-flow-t'))),
+    list.length ? h('div', {class:'list', id:'kc-log'}, list.slice(0, lim).map(x => stockItem(x))) : empty(t('no_match')), moreBtn(list.length, lim, () => { ui.kclim = lim + LIST_N; render(); })];
+}
 function vStock(){
   const ui = S.ui, tab = ui.kctab || (ui.kctab = 'shade'), k = STK(), on = {}, ts = {};
   for (const p of k.ppl.values()){ for (const sh in p.on) on[sh] = (on[sh] || 0) + p.on[sh]; for (const sh in p.tst) ts[sh] = (ts[sh] || 0) + p.tst[sh]; }
-  const anyNeg = kcNeg(k.wh) || kcNeg(k.tw) || [...k.ppl.values()].some(p => kcNeg(p.on) || kcNeg(p.tst)), can = canWrite();
+  const anyNeg = kcNeg(k.wh) || kcNeg(k.tw) || [...k.ppl.values()].some(p => kcNeg(p.on) || kcNeg(p.tst)), can = keepsStock();
   let body;
   if (tab === 'shade'){
     body = [h('div', {class:'f'}, h('span', {class:'lab'}, t('kc_unit')), kcTable(null, [[t('kc_wh'), k.wh], [t('kc_ppl'), on], [t('kc_shop'), k.shop], [t('kc_sold'), k.sold]], 'kc-units')),
@@ -4968,15 +5015,14 @@ function vStock(){
     const list = [...ids].map(id => ({id, name: nameOf(id), p: k.ppl.get(id) || {on:{}, tst:{}, wait:[]}})).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     body = list.length ? h('div', {class:'list', id:'kc-people'}, list.map(o => h('button', {class:'item', type:'button', 'data-person': o.id, onclick: () => stockPerson(o.id)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, o.name), h('span', {class:'s'}, t('kc_both', qsum(o.p.on), qsum(o.p.tst)))),
       h('div', {class:'end'}, kcNeg(o.p.on) || kcNeg(o.p.tst) ? h('span', {class:'pill crit'}, t('kc_neg')) : null, o.p.wait.length ? h('span', {class:'pill warn'}, t('kc_wait', o.p.wait.length)) : null)))) : empty(t('kc_no_ppl'));
-  } else {
-    const list = (S.all.stock || []).slice().sort((a, b) => String(a.at) < String(b.at) ? 1 : -1);
-    body = list.length ? h('div', {class:'list', id:'kc-log'}, list.slice(0, 200).map(x => stockItem(x))) : empty(t('kc_no_log'));
-  }
+    if (isWh() && S.field && S.field.at) body = [body, h('p', {class:'small muted', id:'kc-field'}, t('kc_field_at', (ymd(new Date(S.field.at)) === today() ? '' : fmtShort(ymd(new Date(S.field.at))) + ' ') + fmtTime(S.field.at)))];
+  } else body = stockLog();
+  if (isWh()) S.after.push(fieldLoad);
   return [
-    h('header', {class:'page-head'}, h('h1', null, t('nav_m-orders'))), mSeg('money', 'm-stock'),
-    h('div', {class:'stack', style:'gap:10px'}, h('p', {class:'small muted'}, t('kc_hint')),
+    h('header', {class:'page-head'}, h('h1', null, t(isWh() ? 'nav_wh' : 'nav_m-orders'))), isWh() ? null : mSeg('money', 'm-stock'),
+    h('div', {class:'stack', style:'gap:10px'}, h('p', {class:'small muted'}, t(isWh() ? 'kc_wh_hint' : 'kc_hint')),
       can ? h('div', {class:'row'}, h('button', {class:'btn', id:'kc-recv', type:'button', onclick: () => stockForm('recv')}, icon('plus'), t('kc_recv')), h('button', {class:'btn pri', id:'kc-out', type:'button', onclick: () => stockForm('out')}, t('kc_out')),
-        h('button', {class:'btn', id:'kc-ret', type:'button', onclick: () => stockForm('ret')}, t('kc_ret')), h('button', {class:'btn', id:'kc-adj', type:'button', onclick: () => stockForm('adj')}, t('kc_adj'))) : null),
+        h('button', {class:'btn', id:'kc-ret', type:'button', onclick: () => stockForm('ret')}, t('kc_ret')), h('button', {class:'btn', id:'kc-oth', type:'button', onclick: () => stockForm('oth')}, t('kc_oth')), h('button', {class:'btn', id:'kc-adj', type:'button', onclick: () => stockForm('adj')}, t('kc_adj'))) : null),
     statsRow(stat(t('kc_wh'), String(qsum(k.wh)), t('kc_tst_n', qsum(k.tw)), kcNeg(k.wh) || kcNeg(k.tw) ? 'crit-text' : ''), stat(t('kc_ppl'), String(qsum(on)), t('kc_tst_n', qsum(ts))), stat(t('kc_shop'), String(qsum(k.shop)), t('kc_tst_n', qsum(k.shopT))), stat(t('kc_sold'), String(qsum(k.sold)))),
     anyNeg ? h('div', {class:'banner', id:'kc-neg'}, icon('alert'), h('span', null, t('kc_neg_d'))) : null,
     seg([['shade', t('kc_t_shade')], ['ppl', t('kc_t_ppl')], ['log', t('kc_t_log')]], tab, v => { ui.kctab = v; render(); }, t('nav_m-stock')),
@@ -5502,20 +5548,23 @@ Object.assign(D, {
   w_short:['密码至少 6 位','Mật khẩu ít nhất 6 ký tự'], w_weak:['这个密码太常见，容易被猜到，换一个','Mật khẩu này quá phổ biến, dễ bị đoán; hãy chọn mật khẩu khác'], w_diff:['两次输入的不一样','Hai lần nhập không giống nhau'],
   w_users:['账号管理','Quản lý tài khoản'], w_users_d:['开账号、重置密码、停用离职的人','Mở tài khoản, đặt lại mật khẩu, khóa người đã nghỉ'],
   w_new:['新建账号','Tạo tài khoản'], w_name:['姓名','Họ tên'], w_role:['角色','Vai trò'], w_area:['负责区域（可不填）','Khu vực phụ trách (không bắt buộc)'],
-  r_rep:['地推','Thị trường'], r_lead:['地推组长','Trưởng nhóm thị trường'], r_asst:['助理','Trợ lý'], r_mgr:['主管','Quản lý'], r_admin:['管理员','Quản trị'],
+  r_rep:['地推','Thị trường'], r_lead:['地推组长','Trưởng nhóm thị trường'], r_asst:['助理','Trợ lý'], r_wh:['仓库管理','Thủ kho'], r_mgr:['主管','Quản lý'], r_admin:['管理员','Quản trị'],
+  w_rd_rep:['看自己的门店，记到店、铺货、对账、回款','Chỉ tiệm của mình: ghi ghé tiệm, giao hàng, đối chiếu, thu tiền'], w_rd_lead:['和地推一样，另外能看组员的情况','Như thị trường, thêm quyền xem tình hình tổ viên'],
+  w_rd_wh:['只管库存：入库、发给员工、员工退回、其他出库、盘点。看不到门店和钱','Chỉ quản lý kho: nhập, giao cho nhân viên, nhận lại, xuất khác, kiểm kê. Không xem được tiệm và tiền'],
+  w_rd_asst:['能看全部；派任务、录库存、标现金到账。不能改门店和账','Xem được tất cả; giao việc, ghi kho, đánh dấu tiền mặt đã nộp. Không sửa được tiệm và sổ'], w_rd_mgr:['能看全部、改全部，只是不能开账号','Xem và sửa được tất cả, trừ việc mở tài khoản'], w_rd_admin:['和主管一样，另外能开账号、停账号','Như quản lý, thêm quyền mở và khóa tài khoản'],
   w_create:['建账号','Tạo tài khoản'], w_made:['账号已建好。把下面这段发给 {0}，第一次登录要改密码：','Đã tạo tài khoản. Gửi đoạn dưới cho {0}, lần đầu đăng nhập phải đổi mật khẩu:'],
   w_newpw:['新的初始密码。把下面这段发给 {0}：','Mật khẩu ban đầu mới. Gửi đoạn dưới cho {0}:'],
   w_copy:['复制这段','Chép đoạn này'], w_reset:['重置密码','Đặt lại mật khẩu'], w_reset_q:['给 {0} 重置一个新的初始密码？旧密码马上失效。','Đặt lại mật khẩu ban đầu mới cho {0}? Mật khẩu cũ hết hiệu lực ngay.'],
   w_off:['停用','Khóa'], w_on:['启用','Mở lại'],
   w_off_q:['停用 {0} 的账号？停用后马上不能登录，资料都保留。他负责的门店记得在“门店 › 离职交接”里交给别人。','Khóa tài khoản của {0}? Khóa xong không đăng nhập được nữa, dữ liệu vẫn giữ. Nhớ bàn giao các tiệm người này phụ trách ở “Điểm bán › Bàn giao khi nghỉ việc”.'],
   w_inactive:['已停用','Đã khóa'], w_first:['还没改初始密码','Chưa đổi mật khẩu ban đầu'], w_last:['上次登录 {0}','Đăng nhập lần cuối {0}'], w_never:['还没登录过','Chưa đăng nhập lần nào'],
-  w_batch:['批量建账号','Tạo nhiều tài khoản'], w_batch_d:['每行一个人：姓名, 手机号, 角色（地推 / 主管 / 管理员，不写就是地推）','Mỗi dòng một người: Họ tên, Số điện thoại, Vai trò (để trống là nhân viên thị trường)'],
+  w_batch:['批量建账号','Tạo nhiều tài khoản'], w_batch_d:['每行一个人：姓名, 手机号, 角色（地推 / 地推组长 / 仓库管理 / 助理 / 主管 / 管理员，不写就是地推）','Mỗi dòng một người: Họ tên, Số điện thoại, Vai trò: Thị trường / Trưởng nhóm / Thủ kho / Trợ lý / Quản lý / Quản trị (để trống là nhân viên thị trường)'],
   w_batch_go:['开始建','Bắt đầu tạo'], w_batch_done:['建好 {0} 个，没建成 {1} 个','Đã tạo {0}, không tạo được {1}'], w_batch_out:['发给每个人的登录信息（复制后自己分发）：','Thông tin đăng nhập của từng người (chép rồi tự gửi):'],
   e_phone_taken:['这个手机号已经有账号了','Số điện thoại này đã có tài khoản'], e_bad_phone:['手机号格式不对','Số điện thoại không đúng'], e_no_name:['请填姓名','Hãy nhập họ tên'],
-  e_self:['不能停用自己，也不能取消自己的管理员','Không thể khóa hay bỏ quyền quản trị của chính mình'], e_not_admin:['只有管理员能做这件事','Chỉ quản trị viên làm được việc này'],
+  e_self:['不能停用自己，也不能取消自己的管理员','Không thể khóa hay bỏ quyền quản trị của chính mình'], e_not_admin:['只有管理员能做这件事','Chỉ quản trị viên làm được việc này'], e_has_stores:['他名下还有门店，仓库管理看不到门店。先在“更多 › 离职交接”把门店转给别人，再改角色。','Người này còn phụ trách tiệm, mà thủ kho không xem được tiệm. Hãy vào “Thêm › Bàn giao” chuyển tiệm cho người khác trước, rồi mới đổi vai trò.'],
   w_people:['{0} 人在用，{1} 人已停用','{0} người đang dùng, {1} người đã khóa']
 });
-const WROLES = ['rep', 'lead', 'asst', 'mgr', 'admin'], WSTAFF = ['asst', 'mgr', 'admin'];
+const WROLES = ['rep', 'lead', 'wh', 'asst', 'mgr', 'admin'], WSTAFF = ['asst', 'mgr', 'admin'];
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
 /* address of an uploaded photo: the web version keeps them in Supabase Storage, the Claude team version in the page's own store */
 const blobSrc = id => WEB ? (db && db.localUrl && db.localUrl(id)) || WEB.url + '/storage/v1/object/public/photos/' + String(id).split('/').map(encodeURIComponent).join('/') : '/_blob/' + encodeURIComponent(id);
@@ -5948,7 +5997,7 @@ function devSheet(){
   openSheet(t('dv_all'), b => { body = b; draw(); load(); }, true);
 }
 const roleName = r => t('r_' + (WROLES.includes(r) ? r : 'rep'));
-const wErr = e => { const m = String((e && e.message) || ''); const k = ['phone_taken', 'bad_phone', 'no_name', 'name_taken', 'name_long', 'self', 'not_admin'].find(x => m.includes(x)); return k ? t('e_' + k) : errMsg(e); };
+const wErr = e => { const m = String((e && e.message) || ''); const k = ['phone_taken', 'bad_phone', 'no_name', 'name_taken', 'name_long', 'has_stores', 'self', 'not_admin'].find(x => m.includes(x)); return k ? t('e_' + k) : errMsg(e); };
 /* ---- names (boss, 12/7: some were typed wrong when the accounts were made): a person corrects the name on their own account
         (set_my_name, migration 006); an administrator corrects anyone's name and area in the accounts list (admin_set_user) ---- */
 Object.assign(D, {
@@ -6024,7 +6073,7 @@ function usersSheet(){
     if (!body) return;
     const keep = {}; for (const k of ['wu-name', 'wu-phone', 'wu-area', 'wu-lines']){ const e = body.querySelector('#' + k); if (e) keep[k] = e.value; }
     const nm = inputEl('wu-name', keep['wu-name'] || '', {autocomplete:'off'}), ph = inputEl('wu-phone', keep['wu-phone'] || '', {type:'tel', inputmode:'tel', autocomplete:'off', placeholder:'09xx xxx xxx'});
-    const area = inputEl('wu-area', keep['wu-area'] || '', {autocomplete:'off'}); let role = 'rep';
+    const area = inputEl('wu-area', keep['wu-area'] || '', {autocomplete:'off'}); let role = 'rep'; const can = h('p', {class:'small muted', id:'wu-role-d'}, t('w_rd_' + role));
     const make = h('button', {class:'btn pri', type:'submit', id:'wu-make'}, icon('plus'), t('w_create'));
     const list = ui.list || [], on = list.filter(u => u.active).length;
     fill(body,
@@ -6038,14 +6087,14 @@ function usersSheet(){
         if (error) return toast(wErr(error), 'crit');
         ui.made = {name: nm.value.trim(), phone: data.phone, password: data.password}; nm.value = ''; ph.value = ''; area.value = ''; load(); webPeople(BOOT.sb);
       }}, h('strong', null, t('w_new')), h('div', {class:'f2'}, field(t('w_name'), nm), field(t('w_phone'), ph)),
-        h('div', {class:'f2'}, field(t('w_role'), selectEl('wu-role', WROLES.map(r => [r, roleName(r)]), role, v => { role = v; })), field(t('w_area'), area)), h('div', null, make)),
+        h('div', {class:'f2'}, field(t('w_role'), selectEl('wu-role', WROLES.map(r => [r, roleName(r)]), role, v => { role = v; can.textContent = t('w_rd_' + v); })), field(t('w_area'), area)), can, h('div', null, make)),
       h('details', {class:'card', id:'wu-batch', open: ui.batch || null}, h('summary', null, t('w_batch')), h('p', {class:'small muted'}, t('w_batch_d')),
         h('textarea', {id:'wu-lines', rows:'5', placeholder:'Nguyễn Văn A, 0901234567, 地推', value: keep['wu-lines'] || ''}),
         h('button', {class:'btn', type:'button', id:'wu-batch-go', onclick: async e => {
           const btn = e.currentTarget, rows = $('#wu-lines').value.split('\n').map(x => x.split(/[,，\t]/).map(y => y.trim())).filter(x => x[0] && x[1]);
           if (!rows.length) return; btn.disabled = true; let ok = 0, bad = 0; const lines = [];
           for (const [n, p, r] of rows){
-            const rr = /管理|admin|quản trị/i.test(r || '') ? 'admin' : /主管|mgr|quản lý/i.test(r || '') ? 'mgr' : /助理|asst|trợ lý/i.test(r || '') ? 'asst' : /组长|lead|trưởng nhóm/i.test(r || '') ? 'lead' : 'rep';
+            const rr = /仓库|库管|kho/i.test(r || '') ? 'wh' : /管理|admin|quản trị/i.test(r || '') ? 'admin' : /主管|mgr|quản lý/i.test(r || '') ? 'mgr' : /助理|asst|trợ lý/i.test(r || '') ? 'asst' : /组长|lead|trưởng nhóm/i.test(r || '') ? 'lead' : 'rep';
             const {data, error} = await BOOT.sb.rpc('admin_create_user', {p_phone: p, p_name: n, p_role: rr, p_area: null});
             if (error){ bad++; lines.push(n + ' · ' + p + ' · ✗ ' + wErr(error)); } else { ok++; lines.push(n + '\n' + loginMsg(data.phone, data.password)); }
           }
@@ -6058,7 +6107,7 @@ function usersSheet(){
             !u.active ? h('span', {class:'pill crit'}, t('w_inactive')) : u.must_change ? h('span', {class:'pill warn'}, t('w_first')) : null),
           h('span', {class:'s'}, [u.phone, u.area, u.role === 'lead' ? t('w_members', list.filter(x => x.leader === u.id).length) : null].filter(Boolean).join(' · ') + ' · ' + (u.last_sign_in_at ? t('w_last', fmtShort(String(u.last_sign_in_at).slice(0, 10))) : t('w_never'))),
           u.id === myId() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit'))) : h('div', {class:'row'},
-            selectEl('wu-r-' + u.id, WROLES.map(r => [r, roleName(r)]), u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_role')}),
+            selectEl('wu-r-' + u.id, WROLES.map(r => [r, roleName(r)]), u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error){ toast(wErr(error), 'crit'); load(); } else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_role')}),
             u.role === 'rep' && (u.leader || list.some(x => x.role === 'lead' && x.active)) ? selectEl('wu-l-' + u.id, [['', t('w_no_leader')]].concat(list.filter(x => x.role === 'lead' && (x.active || x.id === u.leader)).map(x => [x.id, t('w_led_by', x.name || '—')])), u.leader || '', async v => {
               const {error} = await BOOT.sb.rpc('admin_set_leader', {p_id: u.id, p_leader: v || null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_leader')}) : null,
             h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit')),
@@ -6470,7 +6519,7 @@ function vMTraining(){
 }
 
 /* ================= start ================= */
-const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth, 'm-stock': vStock, 'm-more': vMore, team: vTeam};
+const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, training: vTraining, me: vMe, 'm-board': vBoard, 'm-tasks': vTasks, 'm-stores': vMStores, 'm-orders': vMOrders, 'm-report': vReport, 'm-training': vMTraining, 'm-month': vMonth, 'm-stock': vStock, 'm-more': vMore, team: vTeam, wh: vStock};
 (function init(){
   if (WEB){
     /* web version: BOOT (src/w-boot.js) has signed the person in; the database is the team's Supabase project */
@@ -6479,7 +6528,7 @@ const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, train
     S.me = {id: P.id, name: P.name || '', isOwner: P.role === 'admin', canEdit: WSTAFF.includes(P.role), canWrite: true, role: P.role, team: Array.isArray(P.team) ? P.team : []};
     userApi = webUser(sb, P); sample = null; WSAMPLE = webSample(sb);
     S.userDone = true;
-    const r0 = hashRoute(); if (r0) S.route = r0; else if (mgrHome()) S.route = 'm-board';
+    const r0 = hashRoute(); if (r0) S.route = r0; else if (isWh()) S.route = 'wh'; else if (mgrHome()) S.route = 'm-board';
     paint();
     /* a copy of the data on the phone plus an outbox (w-sync.js) when the browser allows it, otherwise straight to the server */
     webDb2(sb, {id: P.id, role: P.role, scope: P.role === 'lead' ? 'lead:' + (Array.isArray(P.team) ? P.team.slice().sort().join(',') : '') : P.role}).catch(() => null).then(d2 => {

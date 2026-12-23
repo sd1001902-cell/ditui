@@ -1,1 +1,1 @@
-web build 2026-12-23 two buttons: new salon, known salon {"v":"48f16a700a","sw":1}
+web build 2026-12-23 warehouse keeper role {"v":"ce22b20093","sw":1}
