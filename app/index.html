@@ -478,7 +478,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'ce22b20093';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '3e515ad076';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -1150,7 +1150,8 @@ function storeSelect(id, val, on, opts){
   const ctl = h('div', {class:'pick-ctl'}), count = h('div', {class:'row small muted', id: id + '-n'}), list = h('div', {class:'pick-list', id: id + '-list', role:'listbox'});
   const panel = h('div', {class:'pick-panel', id: id + '-panel', hidden: true}, q, ctl, count, list);
   const wrap = h('div', {class:'pick', 'data-for': id}, btn, panel);
-  const pool = () => S.c.stores.filter(s => s.stage !== 'lost' || (!opts.noLost && (s.owner === me || isMgr())));
+  /* opts.only: just the salons this is possible at; opts.first: the group on top, {lab, rows: [{s, why}]} */
+  const pool = () => S.c.stores.filter(s => (s.stage !== 'lost' || (!opts.noLost && (s.owner === me || isMgr()))) && (!opts.only || opts.only(s)));
   function face(){
     const s = st.val ? storeOf(st.val) : null;
     fill(btn, s ? h('span', {class:'pick-name'}, h('strong', null, s.name), s.district ? h('span', {class:'muted'}, ' · ' + s.district) : null)
@@ -1171,11 +1172,11 @@ function storeSelect(id, val, on, opts){
       stagePill(s.stage));
   }
   function draw(){
-    const all = pool(), nr = narrow(all, st, opts), line = s => row(s, nr.hint(s)), due = opts.due && nr.plain ? dueStores().filter(o => nr.res.includes(o.s)).slice(0, 6) : [], top = nr.plain ? recentStores(nr.res.filter(s => !due.some(o => o.s === s)), 6) : [], again = () => { st.lim = PICK_N; draw(); };
+    const all = pool(), nr = narrow(all, st, opts), line = s => row(s, nr.hint(s)), first = opts.first && nr.plain ? opts.first() : null, due = first ? first.rows.filter(o => nr.res.includes(o.s)).slice(0, 6) : [], top = nr.plain ? recentStores(nr.res.filter(s => !due.some(o => o.s === s)), 6) : [], again = () => { st.lim = PICK_N; draw(); };
     fill(ctl, narrowCtl(id, st, nr, again));
     fill(count, h('span', {class:'grow'}, t(st.near ? 'find_here_n' : nr.plain ? 'pick_total' : 'pick_found', nr.res.length)), hereBtn(id, st, all, again));
     fill(list,
-      due.length ? [h('div', {class:'tl-day'}, t('pick_due')), h('div', {class:'list', id: id + '-due'}, due.map(o => row(o.s, o.said ? t('ct_said_' + o.said.stock) : o.du < today() ? t('late_n', diffDays(today(), o.du)) : t('d_today'))))] : null,
+      due.length ? [h('div', {class:'tl-day'}, t(first.lab)), h('div', {class:'list', id: id + '-due'}, due.map(o => row(o.s, o.why)))] : null,
       top.length ? h('div', {class:'tl-day'}, t('pick_recent')) : null, top.length ? h('div', {class:'list'}, top.map(line)) : null,
       due.length || top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
       nr.res.length ? h('div', {class:'list', id: id + '-res'}, nr.res.slice(0, st.lim).map(line)) : noFind(id, all, st, row, opts.add),
@@ -1874,7 +1875,7 @@ function storeSheet(id){
     add(body, [
       h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) && isMgr() ? h('span', {class:'pill warn', id:'tier-todo'}, t('tier_todo')) : null, s.type !== 'nail' ? h('span', {class:'pill'}, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))) : null, demoTag(s), dupPill(id)),
       lostBanner(s),
-      canWrite() && s.stage !== 'lost' && (may || s.stage === 'active') ? h('button', {class:'btn pri block big', id:'s-rec', type:'button', onclick: () => recordSheet({storeId: id})}, icon('check'), t(s.wait ? 'td_go' : 'rec_go')) : null,
+      canWrite() && s.stage !== 'lost' && (may || s.stage === 'active') ? h('button', {class:'btn pri block big', id:'s-rec', type:'button', onclick: () => recordSheet({storeId: id, count: counts(s)})}, icon('check'), t(s.wait ? 'td_go' : counts(s) ? 'rb_cnt' : 'rec_go')) : null,
       sk || recv || noIn(s) ? h('div', {class:'card', id:'s-goods', style:'padding:12px 14px;gap:8px;background:var(--sunken)'},
         noIn(s) ? h('div', {class:'row'}, h('span', {class:'pill warn', id:'s-noin'}, t('noin_pill')), h('span', {class:'grow'}), may ? h('button', {class:'btn sm', id:'s-noin-go', type:'button', onclick: () => recordSheet({storeId: id})}, t('td_fix')) : null) : null,
         sk ? h('div', {class:'row'}, h('strong', {class:'grow', id:'sk-on'}, t('st_onhand', on)), h('span', {class:'small muted'}, t('st_sum', sk.in, sk.sold, sk.back))) : null,
@@ -1942,7 +1943,7 @@ function vToday(){
         h('div', {class:'row'}, h('button', {class:'linkish grow', type:'button', onclick: () => storeSheet(x.store)}, s ? s.name : t('gone_store')), purposePill(x.purpose), demoTag(x)),
         placeTxt(s) ? h('span', {class:'small muted'}, placeTxt(s)) : null, x.note ? h('span', {class:'small'}, x.note) : null,
         done ? h('span', {class:'small muted'}, t('checked', fmtTime(x.doneAt || '')))
-             : h('div', {class:'row'}, s && s.stage !== 'lost' ? h('button', {class:'btn sm ' + (isNext ? 'pri' : ''), type:'button', 'data-task': x.id, onclick: () => recordSheet({storeId: x.store, taskId: x.id})}, icon('check'), t('rec_go')) : null, hasLoc(s) ? extLink(navUrl(s), 'btn sm', icon('pin'), t('navigate')) : null)));
+             : h('div', {class:'row'}, s && s.stage !== 'lost' ? h('button', {class:'btn sm ' + (isNext ? 'pri' : ''), type:'button', 'data-task': x.id, onclick: () => recordSheet({storeId: x.store, taskId: x.id, count: counts(s)})}, icon('check'), t(counts(s) ? 'rec_go_cs' : 'rec_go')) : null, hasLoc(s) ? extLink(navUrl(s), 'btn sm', icon('pin'), t('navigate')) : null)));
   });
   const due = dueStores().filter(o => !mine.some(x => x.store === o.s.id));
   const nt = noticeOn(), got = S.c.stores.filter(s => s.owner === me && s.handedAt && s.handedAt >= addDays(d, -7)), shown = ui.dueAll ? due : due.slice(0, 6);
@@ -1950,11 +1951,11 @@ function vToday(){
     h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, fmtDay(d)), h('h1', null, S.me.name ? t('hi', S.me.name) : t('hi0')))),
     nt ? h('div', {class:'banner info', id:'notice'}, icon('alert'), h('span', null, tx(nt))) : null,
     stockWaitCard(),
-    canWrite() ? h('div', {class:'duo'}, [['rec-open', 'plus', 'new', null], ['rec-old', 'shop', 'old', {old: true}]].map(([id, ic, k, pre]) => h('button', {class:'btn ' + (pre ? 'soft' : 'pri'), id, type:'button', onclick: () => recordSheet(pre)}, icon(ic), h('span', null, h('b', null, t('rb_' + k)), h('small', null, t('rb_' + k + '_d')))))) : null,
+    canWrite() ? h('div', {class:'duo'}, [['rec-open', 'plus', 'new', () => recordSheet()], ['rec-old', 'shop', 'old', () => recordSheet({old: true})], ['rec-count', 'receipt', 'cnt', () => recordSheet({old: true, count: true})], ['rec-online', 'phone', 'on', onlineSheet]].map(([id, ic, k, fn]) => h('button', {class:'btn ' + (k === 'new' ? 'pri' : 'soft'), id, type:'button', onclick: fn}, icon(ic), h('span', null, h('b', null, t('rb_' + k)), h('small', null, t('rb_' + k + '_d')))))) : null,
     S.c.stores.some(s => s.owner === me) ? h('button', {class:'findbar', id:'find-open', type:'button', onclick: openFind}, icon('find'), t('find_btn') + (lang === 'zh' ? '：' : ': ') + t('find_by')) : null,
     mine.length ? sec(t('today_route'), h('span', {class:'small muted'}, t('done_of', mine.filter(x => x.status === 'done').length, mine.length)), h('ol', {class:'route'}, stops)) : null,
     due.length ? sec(t('due_title', due.length), null, h('div', {class:'list', id:'due-list'}, shown.map(o => h('div', {class:'item', 'data-due': o.s.id}, h('div', {class:'stack grow', style:'gap:2px'}, h('div', {class:'row'}, h('button', {class:'linkish', type:'button', onclick: () => storeSheet(o.s.id)}, o.s.name), o.du < d && !o.said ? h('span', {class:'pill warn'}, t('late_n', diffDays(d, o.du))) : null), h('span', {class:'s' + (o.said ? ' crit-text' : '')}, dueWhy(o.s))),
-        hasLoc(o.s) ? extLink(navUrl(o.s), 'icon-btn', icon('pin'), h('span', {class:'vh'}, t('navigate'))) : null, h('button', {class:'btn sm', type:'button', onclick: () => recordSheet({storeId: o.s.id})}, t('rec_go_s'))))),
+        hasLoc(o.s) ? extLink(navUrl(o.s), 'icon-btn', icon('pin'), h('span', {class:'vh'}, t('navigate'))) : null, h('button', {class:'btn sm', type:'button', onclick: () => recordSheet({storeId: o.s.id, count: counts(o.s)})}, t(counts(o.s) ? 'rec_go_cs' : 'rec_go_s'))))),
       due.length > shown.length ? h('button', {class:'btn block', id:'due-all', type:'button', onclick: () => { ui.dueAll = true; render(); }}, t('td_more', due.length - shown.length)) : null) : null,
     todoCard(),
     got.length ? sec(t('ho_new'), null, h('div', {class:'list'}, got.map(s => h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, s.name), h('span', {class:'s'}, t('ho_from_who', nameOf(s.prevOwner)))), stagePill(s.stage))))) : null,
@@ -3355,6 +3356,7 @@ function poolStore(id){
    salon: wait = saved at the door, the result still to come. */
 Object.assign(D, {
   rec_btn:['新店登记','Đăng ký tiệm mới'], rec_btn_old:['老店回访','Ghé lại tiệm cũ'], rb_new:['新店登记','Tiệm mới'], rb_new_d:['第一次去的店','Lần đầu ghé'], rb_old:['老店回访','Tiệm cũ'], rb_old_d:['已经登记过的店','Đã đăng ký rồi'],
+  rb_cnt:['对账收款','Đối chiếu, thu tiền'], rb_cnt_d:['点货、收钱、补货','Đếm hàng, nhận tiền'], rb_on:['线上回访','Theo dõi online'], rb_on_d:['打电话、发 Zalo','Gọi điện, nhắn Zalo'], pick_cnt:['该对账的、还没付钱的','Cần đối chiếu, chưa trả tiền'], rec_no_partner:['还没有已合作的店。铺了货的店才能对账。','Chưa có tiệm hợp tác. Tiệm đã giao hàng mới đối chiếu được.'], rec_go_cs:['去对账','Đối chiếu'],
   rec_go:['记到店','Ghi lượt ghé'], rec_go_s:['记到店','Đã ghé'], rec_new:['新店','Tiệm mới'], rec_which:['哪家店','Tiệm nào'],
   rec_ph_door:['拍门头，或从相册选','Chụp mặt tiền, hoặc chọn trong thư viện'], rec_ph_door2:['这家店还没有正门照片：拍一张，或从相册选','Tiệm này chưa có ảnh mặt tiền: chụp hoặc chọn trong thư viện'], rec_ph_visit:['加一张照片（可以不加）','Thêm ảnh (không bắt buộc)'],
   rec_ph_at:['{0} 拍的','Chụp lúc {0}'], rec_ph_ok:['照片已选','Đã chọn ảnh'], rec_ph_again:['点一下换一张','Bấm để đổi ảnh'],
@@ -3367,7 +3369,7 @@ Object.assign(D, {
   rec_next:['下次哪天去','Lần tới ghé ngày nào'], nd_1:['明天','Ngày mai'], nd_3:['3 天后','3 ngày nữa'], nd_7:['一周后','1 tuần nữa'], nd_cyc:['{0} 天后','{0} ngày nữa'],
   rec_why:['为什么不做','Vì sao từ chối'], rec_why_ph:['点上面的，或者自己写','Chọn ở trên hoặc tự ghi'], wy_place:['没地方摆','Không có chỗ bày'], wy_other:['有别的牌子','Đã có hãng khác'], wy_sell:['怕卖不动','Sợ khó bán'], wy_no:['没兴趣','Không quan tâm'],
   rec_more:['更多（类型、合适的到店时间）','Thông tin thêm (loại hình, giờ ghé phù hợp)'],
-  rec_on:['店里应有 {0} 支','Theo sổ, tiệm còn {0} cây'], rec_debt:['以前还欠 {0}','Còn nợ từ trước {0}'], rec_cnt:['还剩几支？没变的不用填','Còn lại mấy cây? Mã nào không đổi thì bỏ trống'], rec_zero:['点过了，一支没卖','Đã đếm, chưa bán cây nào'],
+  rec_on:['店里应有 {0} 支','Theo sổ, tiệm còn {0} cây'], rec_debt:['以前还欠 {0}','Còn nợ từ trước {0}'], rec_cnt:['对账：每个色号还剩几支？没变的不用填','Đối chiếu: mỗi mã màu còn mấy cây? Mã nào không đổi thì bỏ trống'], rec_zero:['点过了，一支没卖','Đã đếm, chưa bán cây nào'],
   rec_sold:['卖了 {0} 支','Đã bán {0} cây'], rec_due:['店主该付','Chủ tiệm cần trả'], rec_due_old:['其中以前欠的 {0}','Trong đó nợ từ trước {0}'], rec_over:['{0} 最多 {1} 支','{0} tối đa {1} cây'],
   rec_pay:['钱收到了吗','Đã nhận tiền chưa'], rp_bank:['转账收到','Đã nhận chuyển khoản'], rp_cash:['收了现金','Đã nhận tiền mặt'], rp_no:['还没给','Chưa trả'], rec_need_pay:['钱收到了没有，点一下','Đã nhận tiền chưa? Hãy chọn'], rec_amt:['收到多少（₫）','Số tiền đã nhận (₫)'],
   rec_fill:['补货','Bổ sung hàng'], rf_yes:['补到上次的数量：{0} 支','Bổ sung đủ như lần trước: {0} cây'], rf_no:['这次不补','Lần này không bổ sung'], rf_add:['这次补了货','Lần này có bổ sung'], rf_tst:['补的每个色号也给了一支试用装','Mỗi mã bổ sung có kèm 1 cây hàng thử'],
@@ -3550,21 +3552,31 @@ function dupBox(list, id, onBack, onGo, goTxt, onSame){
 }
 
 /* ---- the form ---- */
+/* what leads to the visit of a partner with goods says "count": the word people look for (boss, 12/23, when only "visit" was written there:
+   "这个对账系统被你删了吗？那员工怎么录信息对账呢") */
+const counts = s => s.stage === 'active' && IX().stock.has(s.id);
 /* two ways in (boss, 12/23: "可以做成新店登记和老店两个按钮"): recordSheet() registers a new salon; {old: true} asks which salon first;
-   {storeId} is the visit at that salon. Whoever took the wrong one is led over to the other with what was typed: a new salon that is
+   {storeId} is the visit at that salon. count: the same form for a partner, with the count and the money first.
+   Four ways in on Today, no more (boss, 12/23: "我觉得放四个就行了，新店，老店，对账收款，线上回访"; eight had been too many). Whoever took the wrong one is led over to the other with what was typed: a new salon that is
    on the list already (pre.carry), a search that finds nothing (pre.name, pre.phone) */
 function recordSheet(pre){
   pre = pre || {};
   const s0 = pre.storeId ? storeOf(pre.storeId) : null; if (pre.storeId && !s0) return;
-  openSheet(t(s0 && s0.wait ? 'td_go' : s0 || pre.old ? 'rec_btn_old' : 'rec_btn'), body => {
+  openSheet(t(s0 && s0.wait ? 'td_go' : pre.count ? 'rb_cnt' : s0 || pre.old ? 'rec_btn_old' : 'rec_btn'), body => {
     const host = h('div', {class:'form', id:'r-host'}); body.append(host);
     if (s0) return recOld(host, s0, pre);
     if (!pre.old) return recNew(host, pre);
-    if (!S.c.stores.some(s => s.stage !== 'lost')) return fill(host, h('p', {id:'r-none'}, t('rec_no_old')), h('button', {class:'btn pri block', type:'button', id:'r-none-go', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')));
+    const only = pre.count ? s => s.stage === 'active' : null;
+    if (!S.c.stores.some(s => s.stage !== 'lost' && (!only || only(s)))) return fill(host, h('p', {id:'r-none'}, t(only ? 'rec_no_partner' : 'rec_no_old')), h('button', {class:'btn pri block', type:'button', id:'r-none-go', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')));
     const box = h('div', {class:'form'});
-    fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); S.sheetAsk = null; if (s) recOld(box, s, {picked: true}); }, {open: true, noLost: true, due: true, add: x => recordSheet(x)})), box);
+    fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); S.sheetAsk = null; if (s) recOld(box, s, {picked: true, count: pre.count}); }, {open: true, noLost: true, only, first: pre.count ? firstCount : firstDue, add: x => recordSheet(x)})), box);
   });
 }
+/* the salons on top of the list: those that are due; for a count also whoever still owes */
+const firstDue = () => ({lab: 'pick_due', rows: dueStores().map(o => ({s: o.s, why: o.said ? t('ct_said_' + o.said.stock) : o.du < today() ? t('late_n', diffDays(today(), o.du)) : t('d_today')}))});
+const firstCount = () => { const l = firstDue().rows, ix = IX(); return {lab: 'pick_cnt', rows: l.concat(S.c.stores.filter(s => (ix.recv.get(s.id) || 0) > 0 && !l.some(o => o.s === s)).sort((a, b) => ix.recv.get(b.id) - ix.recv.get(a.id)).map(s => ({s})))}; };
+/* a call or a message instead of a visit: the salon first */
+const onlineSheet = () => openSheet(t('rb_on'), body => { body.append(S.c.stores.some(s => s.stage !== 'lost') ? field(t('rec_which'), storeSelect('on-store', '', id => contactSheet(id), {open: true, noLost: true, first: firstDue})) : h('p', {id:'on-none'}, t('rec_no_old'))); });
 /* ---- a new salon ---- */
 /* pre.name, pre.phone: what was typed in a search that found nothing */
 function recNew(host, pre){
@@ -3710,6 +3722,8 @@ function recOld(host, s, pre){
     const paid = !payF.hidden && !amtF.hidden ? digits(amt.value) : 0, add = refill.v === 'yes' ? x.needN : refill.v === 'diff' ? qsum(more.items()) : 0;
     will.textContent = t('rec_will', [x.counted || !had.length ? t('rw_visit') : t('rw_visit0'), x.n ? t('rw_sold', x.n) : x.counted ? t('rw_zero') : null, paid ? t(pay.v === 'cash' ? 'rw_cash' : 'rw_bank', vnd(paid)) : null, x.due - paid > 0 ? t('rw_owe', vnd(x.due - paid)) : null, add ? t('rw_fill', add) : null].filter(Boolean).join(lang === 'zh' ? '、' : ', '));
   }
+  /* a visit starts with the photo, which knows the time; a count with the shades */
+  const cntF = had.length ? lab('r-cnt-f', t('rec_cnt'), h('div', {class:'opts'}, zb), grid.el) : null, photo = pic ? pic.el : null;
   fill(host, head, h('div', {class:'row small'}, h('span', {class:'pill acc', id:'r-on'}, t('rec_on', onN)), debt ? h('span', {class:'pill crit', id:'r-debt'}, t('rec_debt', vnd(debt))) : null), h('form', {class:'form', id:'r-form', novalidate: true, oninput: touch, onclick: touch, onsubmit: async e => {
     e.preventDefault(); err.off(); if (map && loc.value.trim()){ busy(true); await map.ready(5000); busy(false); } calc(); const x = last, L = map ? map.get() : {empty: true};
     if (L.bad) return err.at(loc, t('loc_bad'));
@@ -3724,8 +3738,7 @@ function recOld(host, s, pre){
     const up = extra(L); if (s.stage !== 'active' && qsum(items)) up.stage = 'active';
     await finish({up, active: up.stage === 'active', sold: x.sold, pay: method ? {amount: n, method} : null, inn: qsum(items) ? {items, testers: refill.v === 'diff' && tst ? Object.keys(items).length : 0, batch: (sk.batches || 0) + 1} : null,
       visit: {purpose: 'care', result: x.counted || method || qsum(items) ? 'good' : 'follow', note: note.value.trim(), next: next.get(), cnt: x.counted ? x.n : undefined}}, {owe: x.due - n});
-  }}, pic ? pic.el : null,
-    had.length ? lab('r-cnt-f', t('rec_cnt'), h('div', {class:'opts'}, zb), grid.el) : null, sum, oldLine, payF, lab('r-fill-f', t('rec_fill'), refill.el, moreBox), next.el, day.el, field(t('note'), note),
+  }}, pre.count ? null : photo, cntF, sum, oldLine, payF, lab('r-fill-f', t('rec_fill'), refill.el, moreBox), pre.count ? photo : null, next.el, day.el, field(t('note'), note),
     missing.length ? h('details', {class:'more', id:'r-more'}, h('summary', null, t('miss_line', missText(['place', 'who'].filter(k => k === 'place' ? needA : needC || needP)))), h('div', {class:'form'}, missing)) : null, will, g.box, btn));
   next.kind('cycle'); calc(); if (pic && cr.pic) pic.put(cr.pic);
 }
@@ -3859,7 +3872,7 @@ Object.assign(D, {
   dw_next:['约了 {0}','Hẹn {0}'], dw_away:['上次老板不在','lần trước chủ vắng'], dw_in:['铺货 {0} 天，该对账了','Đã giao {0} ngày, cần đối chiếu'], dw_count:['上次对账 {0} 天前','Đối chiếu {0} ngày trước'], dw_active:['{0} 开始合作','Hợp tác từ {0}'], due_title:['该去的店 · {0}','Tiệm nên ghé · {0}'],
   wm_rec:['录入于 {0}','Nhập lúc {0}'], s_more:['更多','Xem thêm'], s_map:['地图','Bản đồ'], it_all:['16 个色号各 {0} 支','16 mã màu, mỗi mã {0} cây'], s_payonly:['只记收款','Chỉ ghi thu tiền'], s_editinfo:['改资料','Sửa thông tin'], me_money:['对账回款明细','Chi tiết đối chiếu, thu tiền']
 });
-Object.assign(ICONS, {send:'M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z'});
+Object.assign(ICONS, {phone:'M6.6 3.5h3l1.5 4.2-2 1.5a12.4 12.4 0 0 0 5.7 5.7l1.5-2 4.2 1.5v3a2.1 2.1 0 0 1-2.3 2.1A16.7 16.7 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3z', send:'M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z'});
 /* what this person recorded today, whatever day the visit was */
 function myRecs(d){ const me = myId(); return S.c.visits.filter(v => v.by === me && recDay(v) === d).sort((a, b) => String(a.rec || a.at) < String(b.rec || b.at) ? 1 : -1); }
 function recRow(v){
