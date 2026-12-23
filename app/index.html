@@ -377,7 +377,9 @@ button.plain{border:0;background:none;padding:0;text-align:left;color:inherit;cu
 .pick-ctl{display:flex;flex-direction:column;gap:8px;min-width:0}.pick-ctl:empty{display:none}
 .pick-sel{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .pick-sel select{flex:1 1 130px;min-width:0;width:auto}
-.rec-row{flex-wrap:nowrap;align-items:stretch}.rec-row .btn.pri{min-width:0}.rec-row #find-open{flex:none;padding-left:14px;padding-right:14px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo .btn{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;padding:13px 14px;min-height:98px;border-radius:14px;text-align:left}.duo .btn svg.ic{width:24px;height:24px}.duo span{display:flex;flex-direction:column;gap:1px;min-width:0}.duo b{font-size:17.5px;font-weight:700;line-height:1.25}.duo small{font-size:12.5px;font-weight:500;line-height:1.35;opacity:.88}
+.btn.soft{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.findbar{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:15px;text-align:left;cursor:pointer;margin-top:-6px}.findbar svg.ic{width:18px;height:18px;flex:none}
 .pick-list{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pick-item{padding:10px 12px}
 .pick-item[aria-selected="true"]{background:var(--accent-soft)}
@@ -473,7 +475,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '0db896fef2';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '48f16a700a';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -723,7 +725,7 @@ const D = {
   pick_store:['请先选择门店','Vui lòng chọn điểm bán'],
   pick_q:['搜店名、地址、区、联系人或电话','Tìm tên tiệm, địa chỉ, quận, SĐT'], pick_owed:['有欠款','Còn nợ'], pick_dist:['全部区域','Mọi quận'],
   pick_total:['共 {0} 家','Tổng {0} tiệm'], pick_found:['找到 {0} 家','Tìm thấy {0} tiệm'], pick_none:['没找到。换个字试试，或者清掉筛选。','Không tìm thấy. Thử từ khác hoặc bỏ bộ lọc.'],
-  pick_recent:['今天要去和最近去过的','Hôm nay sẽ ghé và mới ghé gần đây'], pick_byname:['全部（按店名）','Tất cả (theo tên tiệm)'], pick_clear:['清掉搜索和筛选','Xóa tìm kiếm và bộ lọc'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
+  pick_due:['该去的','Nên ghé'], pick_recent:['今天要去和最近去过的','Hôm nay sẽ ghé và mới ghé gần đây'], pick_byname:['全部（按店名）','Tất cả (theo tên tiệm)'], pick_clear:['清掉搜索和筛选','Xóa tìm kiếm và bộ lọc'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
   purpose:['拜访目的','Mục đích'], result:['拜访结果','Kết quả'], stock:['库存情况','Tồn kho'],
   stage:['门店阶段','Giai đoạn'], note:['备注','Ghi chú'], next:['下次跟进日期','Ngày theo dõi tiếp'], photo:['现场照片','Ảnh tại tiệm'],
   wm_wait:['正在加水印…','Đang đóng dấu ảnh…'],
@@ -732,8 +734,8 @@ const D = {
   ph_sec:['到店照片','Ảnh ghé tiệm'],
   ph_gps:['拍照定位','Vị trí khi chụp'], ph_nogps:['未取得定位','Không lấy được vị trí'], ph_map:['在地图上看','Xem trên bản đồ'],
 
-  only_mine:['只看我负责的','Chỉ điểm tôi phụ trách'], new_store:['新增门店','Thêm điểm bán'], edit_store:['编辑门店','Sửa điểm bán'],
-  no_stores:['还没有门店。点“新增门店”录入第一家。','Chưa có điểm bán. Bấm “Thêm điểm bán” để nhập điểm đầu tiên.'], no_stores_f:['还没有门店。点“记一家店”录入第一家。','Chưa có tiệm nào. Bấm “Ghi nhận một tiệm” để nhập tiệm đầu tiên.'], no_match:['没有符合条件的门店','Không có điểm bán phù hợp'],
+  only_mine:['只看我负责的','Chỉ điểm tôi phụ trách'], edit_store:['编辑门店','Sửa điểm bán'],
+  no_stores:['还没有门店。点“新增门店”录入第一家。','Chưa có điểm bán. Bấm “Thêm điểm bán” để nhập điểm đầu tiên.'], no_stores_f:['还没有门店。点“新店登记”录入第一家。','Chưa có tiệm nào. Bấm “Đăng ký tiệm mới” để nhập tiệm đầu tiên.'], no_match:['没有符合条件的门店','Không có điểm bán phù hợp'],
   s_name:['门店名称','Tên điểm bán'], s_type:['类型','Loại hình'], s_district:['区域','Quận/Huyện'], s_addr:['地址','Địa chỉ'], s_contact:['联系人','Người liên hệ'], s_phone:['电话 / Zalo','Điện thoại / Zalo'], s_owner:['负责人','Phụ trách'],
   need_name:['请填写门店名称','Vui lòng nhập tên điểm bán'], last_visit:['上次到店 {0}','Ghé gần nhất {0}'], never:['还没拜访过','Chưa ghé lần nào'],
   recv:['应收 {0}','Công nợ {0}'], history:['跟进时间轴','Dòng thời gian theo dõi'], no_history:['还没有记录','Chưa có ghi nhận'],
@@ -1145,7 +1147,7 @@ function storeSelect(id, val, on, opts){
     const s = st.val ? storeOf(st.val) : null;
     fill(btn, s ? h('span', {class:'pick-name'}, h('strong', null, s.name), s.district ? h('span', {class:'muted'}, ' · ' + s.district) : null)
                 : h('span', {class:'pick-name pick-ph'}, t('choose')), s ? stagePill(s.stage) : null, icon(st.open ? 'up' : 'down'));
-    btn.setAttribute('aria-expanded', String(st.open)); btn.dataset.value = st.val;
+    btn.setAttribute('aria-expanded', String(st.open)); btn.dataset.value = st.val; btn.hidden = !!opts.open && st.open && !st.val;   /* opened by itself: the search box is all there is to see */
   }
   function toggle(force){
     st.open = force == null ? !st.open : force; panel.hidden = !st.open; face();
@@ -1161,12 +1163,13 @@ function storeSelect(id, val, on, opts){
       stagePill(s.stage));
   }
   function draw(){
-    const all = pool(), nr = narrow(all, st, opts), line = s => row(s, nr.hint(s)), top = nr.plain ? recentStores(nr.res, 6) : [], again = () => { st.lim = PICK_N; draw(); };
+    const all = pool(), nr = narrow(all, st, opts), line = s => row(s, nr.hint(s)), due = opts.due && nr.plain ? dueStores().filter(o => nr.res.includes(o.s)).slice(0, 6) : [], top = nr.plain ? recentStores(nr.res.filter(s => !due.some(o => o.s === s)), 6) : [], again = () => { st.lim = PICK_N; draw(); };
     fill(ctl, narrowCtl(id, st, nr, again));
     fill(count, h('span', {class:'grow'}, t(st.near ? 'find_here_n' : nr.plain ? 'pick_total' : 'pick_found', nr.res.length)), hereBtn(id, st, all, again));
     fill(list,
+      due.length ? [h('div', {class:'tl-day'}, t('pick_due')), h('div', {class:'list', id: id + '-due'}, due.map(o => row(o.s, o.said ? t('ct_said_' + o.said.stock) : o.du < today() ? t('late_n', diffDays(today(), o.du)) : t('d_today'))))] : null,
       top.length ? h('div', {class:'tl-day'}, t('pick_recent')) : null, top.length ? h('div', {class:'list'}, top.map(line)) : null,
-      top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
+      due.length || top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
       nr.res.length ? h('div', {class:'list', id: id + '-res'}, nr.res.slice(0, st.lim).map(line)) : noFind(id, all, st, row, opts.add),
       nr.res.length > st.lim ? h('button', {class:'btn block', type:'button', id: id + '-more', onclick: () => { st.lim += PICK_N; draw(); }}, t('more_n', Math.min(PICK_N, nr.res.length - st.lim), nr.res.length)) : null,
       !nr.plain ? h('button', {class:'linkish', type:'button', id: id + '-clear', style:'align-self:flex-start', onclick: () => { clearFind(st); q.value = ''; again(); }}, t('pick_clear')) : null);
@@ -1240,7 +1243,7 @@ window.addEventListener('resize', () => { if (window.innerWidth === rzw) return;
    Vietnamese accents optional, words in any order, the best fit first. Filters by area and by street, both read from the address as it
    was typed (nobody fills in a street). When nothing fits, salons one slip of the finger away are offered. */
 Object.assign(D, {
-  find_btn:['找店','Tìm tiệm'], find_street:['全部街道','Mọi phố'], find_near:['没有完全对上的，是不是这几家？','Không có tiệm khớp hẳn. Có phải một trong các tiệm này?'],
+  find_btn:['找店','Tìm tiệm'], find_by:['店名、街道、电话','tên, phố, số ĐT'], find_street:['全部街道','Mọi phố'], find_near:['没有完全对上的，是不是这几家？','Không có tiệm khớp hẳn. Có phải một trong các tiệm này?'],
   find_none:['没找到“{0}”。少打几个字再试。','Không tìm thấy “{0}”. Thử gõ ít chữ hơn.'], find_none_me:['你的店里没有“{0}”。少打几个字再试；是新店就点下面登记。','Các tiệm của bạn không có “{0}”. Thử gõ ít chữ hơn; nếu là tiệm mới thì bấm nút dưới đây.'], find_add:['记成新店','Ghi thành tiệm mới'],
   find_here:['离我最近','Gần tôi nhất'], find_here_n:['按离我远近排，共 {0} 家','Xếp theo khoảng cách, {0} tiệm'], find_nopos:['没有位置','Chưa có vị trí']
 });
@@ -1496,7 +1499,7 @@ function mapBox(input, o){
     /* a link that only shows a piece of the map: its middle; for a place without a position of its own the middle is near it */
     if (long && i.lat == null && !i.area){ const P = parseLoc(long); if (P.lat != null) Object.assign(i, {lat: P.lat, lng: P.lng}, /\/maps\/place\//.test(long) ? {near: 1} : null); }
     for (const k of ['name', 'addr']) if (i[k] && o[k] && !cur(k)) put(k, i[k]);
-    draw();
+    draw(); if (o.done) setTimeout(o.done, 0);
     if (i.lat != null && !i.near && !i.addr && o.addr && !cur('addr')) mapStreet(i.lat, i.lng).then(x => { if (x && st.key === key){ st.street = x; draw(); } });   /* saving does not wait for it */
   }
   const go = () => { st.work = read().catch(() => {}).then(() => { st.work = null; }); return st.work; };
@@ -1912,6 +1915,12 @@ function storeSheet(id){
 
 /* ================= field views ================= */
 /* today (12/23): one big button, where to go, what still has to be filled in, what was recorded. Nothing that is empty is shown */
+/* the rep's salons that are due: by the agreed date or the cycle; also when the owner said online that stock is running out (src/b6-follow.js) */
+function dueStores(){
+  const ix = IX(), d = today(), me = myId();
+  return S.c.stores.filter(s => s.owner === me && !s.wait).map(s => { const said = saidLow(s.id), du = dueOf(s); return {s, v: ix.last.get(s.id), said, du: said && (!du || said.date < du) ? said.date : du}; })
+    .filter(o => o.du && o.du <= d && (!o.v || o.v.date < d)).sort((a, b) => a.du < b.du ? -1 : a.du > b.du ? 1 : 0);
+}
 function vToday(){
   const d = today(), me = myId(), ix = IX(), ui = S.ui;
   const mine = S.c.tasks.filter(x => x.date === d && x.who === me).sort((a, b) => (a.seq || 0) - (b.seq || 0)), recs = myRecs(d), paid = loosePays(d);
@@ -1926,15 +1935,14 @@ function vToday(){
         done ? h('span', {class:'small muted'}, t('checked', fmtTime(x.doneAt || '')))
              : h('div', {class:'row'}, s && s.stage !== 'lost' ? h('button', {class:'btn sm ' + (isNext ? 'pri' : ''), type:'button', 'data-task': x.id, onclick: () => recordSheet({storeId: x.store, taskId: x.id})}, icon('check'), t('rec_go')) : null, hasLoc(s) ? extLink(navUrl(s), 'btn sm', icon('pin'), t('navigate')) : null)));
   });
-  /* due: by the agreed date or the cycle; also when the owner said online that stock is running out (src/b6-follow.js) */
-  const due = S.c.stores.filter(s => s.owner === me && !s.wait).map(s => { const said = saidLow(s.id), du = dueOf(s); return {s, v: ix.last.get(s.id), said, du: said && (!du || said.date < du) ? said.date : du}; }).filter(o => o.du && o.du <= d && (!o.v || o.v.date < d) && !mine.some(x => x.store === o.s.id)).sort((a, b) => a.du < b.du ? -1 : a.du > b.du ? 1 : 0);
+  const due = dueStores().filter(o => !mine.some(x => x.store === o.s.id));
   const nt = noticeOn(), got = S.c.stores.filter(s => s.owner === me && s.handedAt && s.handedAt >= addDays(d, -7)), shown = ui.dueAll ? due : due.slice(0, 6);
   return [
     h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, fmtDay(d)), h('h1', null, S.me.name ? t('hi', S.me.name) : t('hi0')))),
     nt ? h('div', {class:'banner info', id:'notice'}, icon('alert'), h('span', null, tx(nt))) : null,
     stockWaitCard(),
-    h('div', {class:'row rec-row'}, canWrite() ? h('button', {class:'btn pri big grow', id:'rec-open', type:'button', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')) : null,
-      S.c.stores.some(s => s.owner === me) ? h('button', {class:'btn big', id:'find-open', type:'button', onclick: openFind}, icon('find'), t('find_btn')) : null),
+    canWrite() ? h('div', {class:'duo'}, [['rec-open', 'plus', 'new', null], ['rec-old', 'shop', 'old', {old: true}]].map(([id, ic, k, pre]) => h('button', {class:'btn ' + (pre ? 'soft' : 'pri'), id, type:'button', onclick: () => recordSheet(pre)}, icon(ic), h('span', null, h('b', null, t('rb_' + k)), h('small', null, t('rb_' + k + '_d')))))) : null,
+    S.c.stores.some(s => s.owner === me) ? h('button', {class:'findbar', id:'find-open', type:'button', onclick: openFind}, icon('find'), t('find_btn') + (lang === 'zh' ? '：' : ': ') + t('find_by')) : null,
     mine.length ? sec(t('today_route'), h('span', {class:'small muted'}, t('done_of', mine.filter(x => x.status === 'done').length, mine.length)), h('ol', {class:'route'}, stops)) : null,
     due.length ? sec(t('due_title', due.length), null, h('div', {class:'list', id:'due-list'}, shown.map(o => h('div', {class:'item', 'data-due': o.s.id}, h('div', {class:'stack grow', style:'gap:2px'}, h('div', {class:'row'}, h('button', {class:'linkish', type:'button', onclick: () => storeSheet(o.s.id)}, o.s.name), o.du < d && !o.said ? h('span', {class:'pill warn'}, t('late_n', diffDays(d, o.du))) : null), h('span', {class:'s' + (o.said ? ' crit-text' : '')}, dueWhy(o.s))),
         hasLoc(o.s) ? extLink(navUrl(o.s), 'icon-btn', icon('pin'), h('span', {class:'vh'}, t('navigate'))) : null, h('button', {class:'btn sm', type:'button', onclick: () => recordSheet({storeId: o.s.id})}, t('rec_go_s'))))),
@@ -3337,7 +3345,8 @@ function poolStore(id){
    payment belongs to, cnt = units sold found when counting (0 = counted, nothing sold), nw = the visit that registered the salon; on a
    salon: wait = saved at the door, the result still to come. */
 Object.assign(D, {
-  rec_btn:['记一家店','Ghi nhận một tiệm'], rec_go:['记到店','Ghi lượt ghé'], rec_go_s:['记到店','Đã ghé'], rec_kind:['新店还是去过的店','Tiệm mới hay tiệm đã ghé'], rec_new:['新店','Tiệm mới'], rec_old:['去过的店','Tiệm đã ghé'], rec_which:['哪家店','Tiệm nào'],
+  rec_btn:['新店登记','Đăng ký tiệm mới'], rec_btn_old:['老店回访','Ghé lại tiệm cũ'], rb_new:['新店登记','Tiệm mới'], rb_new_d:['第一次去的店','Lần đầu ghé'], rb_old:['老店回访','Tiệm cũ'], rb_old_d:['已经登记过的店','Đã đăng ký rồi'],
+  rec_go:['记到店','Ghi lượt ghé'], rec_go_s:['记到店','Đã ghé'], rec_new:['新店','Tiệm mới'], rec_which:['哪家店','Tiệm nào'],
   rec_ph_door:['拍门头，或从相册选','Chụp mặt tiền, hoặc chọn trong thư viện'], rec_ph_door2:['这家店还没有正门照片：拍一张，或从相册选','Tiệm này chưa có ảnh mặt tiền: chụp hoặc chọn trong thư viện'], rec_ph_visit:['加一张照片（可以不加）','Thêm ảnh (không bắt buộc)'],
   rec_ph_at:['{0} 拍的','Chụp lúc {0}'], rec_ph_ok:['照片已选','Đã chọn ảnh'], rec_ph_again:['点一下换一张','Bấm để đổi ảnh'],
   rec_name:['店名','Tên tiệm'], rec_loc:['谷歌地图链接','Link Google Maps'],
@@ -3355,9 +3364,9 @@ Object.assign(D, {
   rec_fill:['补货','Bổ sung hàng'], rf_yes:['补到上次的数量：{0} 支','Bổ sung đủ như lần trước: {0} cây'], rf_no:['这次不补','Lần này không bổ sung'], rf_add:['这次补了货','Lần này có bổ sung'], rf_tst:['补的每个色号也给了一支试用装','Mỗi mã bổ sung có kèm 1 cây hàng thử'],
   rec_no_in:['这家店没填过铺了多少货。先补上，才能算卖了几支。','Tiệm này chưa ghi số hàng đã giao. Hãy bổ sung trước thì mới tính được đã bán mấy cây.'], rec_in_go:['补上铺货数量','Bổ sung số hàng đã giao'], rec_in_ok:['铺货数量已补上','Đã bổ sung số hàng đã giao'],
   rec_will:['保存后会记下：{0}','Khi lưu sẽ ghi: {0}'], rw_visit:['到店','lượt ghé'], rw_visit0:['到店（没点货）','lượt ghé (không đếm hàng)'], rw_zero:['点货，没卖出','đếm hàng, chưa bán'], rw_sold:['卖出 {0} 支','bán {0} cây'], rw_bank:['转账收到 {0}','nhận chuyển khoản {0}'], rw_cash:['现金收到 {0}','nhận tiền mặt {0}'], rw_owe:['欠款 {0}','còn nợ {0}'], rw_fill:['补货 {0} 支','bổ sung {0} cây'],
-  rec_saving:['正在保存…','Đang lưu…'], rec_draft:['上次没存完的，接着填就行；照片要重新选。','Phần chưa lưu lần trước vẫn còn, cứ điền tiếp; ảnh cần chọn lại.'], rec_draft_x:['清空重填','Xóa, điền lại'], rec_kept:['没存完的先留着，下次点“记一家店”接着填','Phần chưa lưu được giữ lại, lần sau bấm “Ghi nhận một tiệm” để điền tiếp'],
+  rec_saving:['正在保存…','Đang lưu…'], rec_draft:['上次没存完的，接着填就行；照片要重新选。','Phần chưa lưu lần trước vẫn còn, cứ điền tiếp; ảnh cần chọn lại.'], rec_draft_x:['清空重填','Xóa, điền lại'], rec_kept:['没存完的先留着，下次点“新店登记”接着填','Phần chưa lưu được giữ lại, lần sau bấm “Tiệm mới” để điền tiếp'],
   rec_leave:['还没保存。再点一次关闭，填的就不要了。','Chưa lưu. Bấm đóng lần nữa thì phần đã điền sẽ bị bỏ.'], rec_waited:['已存好。出来以后在“今日”里接着填','Đã lưu. Khi ra khỏi tiệm, vào “Hôm nay” để điền tiếp'],
-  rec_done:['已记好','Đã ghi xong'], rec_again:['再记一家','Ghi tiệm khác'], rec_owner_msg:['给店主的对账消息','Tin nhắn đối chiếu cho chủ tiệm'], rec_slip:['铺货单','Phiếu giao hàng'],
+  rec_done:['已记好','Đã ghi xong'], rec_again:['再登记一家','Đăng ký tiệm khác'], rec_again_old:['再记一家老店','Ghi tiệm cũ khác'], rec_no_old:['你名下还没有门店。第一次去的店，点“新店登记”。','Bạn chưa có tiệm nào. Tiệm ghé lần đầu thì bấm “Tiệm mới”.'], rec_this:['就是这家，去记回访','Đúng tiệm này, ghi lượt ghé'], rec_carried:['这家店已经登记过了，刚才填的带过来了。','Tiệm này đã đăng ký, phần vừa điền đã được chuyển sang.'], rec_owner_msg:['给店主的对账消息','Tin nhắn đối chiếu cho chủ tiệm'], rec_slip:['铺货单','Phiếu giao hàng'],
   rec_cash:['收了现金 {0}：给店主发收款凭证，今天之内转进公司账户。','Đã nhận {0} tiền mặt: gửi biên nhận cho chủ tiệm và chuyển vào tài khoản công ty trong hôm nay.'], rec_cash_go:['去处理','Xử lý'],
   sh_btn:['发到 Zalo 群','Gửi vào nhóm Zalo'], sh_day:['今天的汇总发到群','Gửi tổng kết hôm nay'], sh_hint:['文字会同时复制好。群里只有照片没有文字时，长按输入框粘贴。','Nội dung được sao chép sẵn. Nếu nhóm chỉ hiện ảnh, hãy nhấn giữ ô nhập rồi dán.'], sh_lang:['用哪种文字发','Gửi bằng ngôn ngữ nào'],
   td_title:['要补的','Cần bổ sung'], td_wait:['还没填结果','Chưa điền kết quả'], td_go:['接着填','Điền tiếp'], td_in:['{0} 家没填铺了多少货','{0} tiệm chưa ghi số hàng đã giao'], td_fix:['去补','Bổ sung'],
@@ -3402,17 +3411,17 @@ const lab = (id, txt, ...kids) => h('div', {class:'f', id: id || null}, h('span'
 function picField(id, label, on){
   let file = null, m = null, run = 0;
   const img = h('img', {id: id + '-img', alt:'', hidden: true}), txt = h('span', {class:'stack grow', style:'gap:0', id: id + '-txt'}, label);
+  const show = () => { const at = m.shotAt; img.src = URL.createObjectURL(file); img.hidden = false; box.classList.add('on');
+    fill(txt, h('span', null, at ? t('rec_ph_at', fmtShort(ymd(at)) + ' ' + fmtTime(at.toISOString())) : t('rec_ph_ok')), h('span', {class:'small muted'}, t('rec_ph_again'))); if (on) on(at); };
   const input = h('input', {id, type:'file', accept:'image/*', class:'vh', onchange: async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     const k = ++run; file = f; m = null; const shotAt = await exifTime(f); if (k !== run) return;
     const live = !!shotAt && Math.abs(Date.now() - shotAt.getTime()) <= LIVE_MIN * 60000;
     m = {shotAt, live, gps: live ? getPos(6000) : Promise.resolve(null)};   /* an album picture was taken somewhere else, at some other time */
-    img.src = URL.createObjectURL(f); img.hidden = false; box.classList.add('on');
-    fill(txt, h('span', null, shotAt ? t('rec_ph_at', fmtShort(ymd(shotAt)) + ' ' + fmtTime(shotAt.toISOString())) : t('rec_ph_ok')), h('span', {class:'small muted'}, t('rec_ph_again')));
-    if (on) on(shotAt);
+    show();
   }});
   const box = h('label', {class:'pic', for: id, id: id + '-f'}, icon('camera'), img, txt, input);
-  return {el: box, busy: () => !!file && !m, get: () => file && m ? {file, m} : null};
+  return {el: box, busy: () => !!file && !m, get: () => file && m ? {file, m} : null, put: x => { if (x){ run++; file = x.file; m = x.m; show(); } }};
 }
 /* which day it was; a photo with its own time answers it, unless the day was already tapped */
 function dayPick(id){
@@ -3525,28 +3534,26 @@ async function recWrite(o){
 /* the fields that put a salon into the public pool (src/b6-follow.js) */
 function lostUp(s, why, at){ return {stage: 'lost', lostAt: ymd(at), lostBy: myId(), lostWhy: why, lostFrom: s && s.stage !== 'lost' ? s.stage : 'lead', lostLog: (s && Array.isArray(s.lostLog) ? s.lostLog : []).concat([{by: myId(), at: at.toISOString(), why}]).slice(-10)}; }
 /* "this salon may be registered already" inside a form */
-function dupBox(list, id, onBack, onGo, goTxt){
-  return h('div', {class:'form', id}, h('div', {class:'banner'}, icon('alert'), h('strong', {class:'grow'}, t('dup_title'))), h('p', {class:'small'}, t('dup_d')), h('div', {class:'list'}, list.map(dupLine)),
+/* onSame: a salon this phone may record at can be chosen on the spot ("it is this one") */
+function dupBox(list, id, onBack, onGo, goTxt, onSame){
+  return h('div', {class:'form', id}, h('div', {class:'banner'}, icon('alert'), h('strong', {class:'grow'}, t('dup_title'))), h('p', {class:'small'}, t(onSame ? 'dup_d_new' : 'dup_d')), h('div', {class:'list'}, list.map(d => dupLine(d, onSame && storeOf(d.id) ? h('button', {class:'btn sm pri', type:'button', 'data-same': d.id, onclick: () => onSame(d.id)}, t('rec_this')) : null))),
     h('div', {class:'row'}, h('button', {class:'btn grow', type:'button', id:'dup-back', onclick: onBack}, t('dup_back')), h('button', {class:'btn grow', type:'button', id:'dup-go', onclick: onGo}, goTxt)));
 }
 
 /* ---- the form ---- */
+/* two ways in (boss, 12/23: "可以做成新店登记和老店两个按钮"): recordSheet() registers a new salon; {old: true} asks which salon first;
+   {storeId} is the visit at that salon. Whoever took the wrong one is led over to the other with what was typed: a new salon that is
+   on the list already (pre.carry), a search that finds nothing (pre.name, pre.phone) */
 function recordSheet(pre){
   pre = pre || {};
   const s0 = pre.storeId ? storeOf(pre.storeId) : null; if (pre.storeId && !s0) return;
-  openSheet(s0 ? t('rec_go') : t('rec_btn'), body => {
-    const host = h('div', {class:'form', id:'r-host'});
-    if (s0){ body.append(host); recOld(host, s0, pre); return; }
-    if (pre.fresh){ body.append(host); recNew(host, pre); return; }
-    const kind = optRow('r-kind', [['new', t('rec_new')], ['old', t('rec_old')]], 'new', () => draw(), t('rec_kind'));
-    const draw = () => {
-      S.sheetAsk = null;
-      if (kind.v === 'new') return recNew(host, pre);
-      pre = {};
-      const box = h('div', {class:'form'});
-      fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); if (s) recOld(box, s, pre); }, {open: true, noLost: true, add: x => { pre = x; kind.set('new'); }})), box);
-    };
-    body.append(h('div', {class:'form'}, kind.el, host)); draw();
+  openSheet(t(s0 && s0.wait ? 'td_go' : s0 || pre.old ? 'rec_btn_old' : 'rec_btn'), body => {
+    const host = h('div', {class:'form', id:'r-host'}); body.append(host);
+    if (s0) return recOld(host, s0, pre);
+    if (!pre.old) return recNew(host, pre);
+    if (!S.c.stores.some(s => s.stage !== 'lost')) return fill(host, h('p', {id:'r-none'}, t('rec_no_old')), h('button', {class:'btn pri block', type:'button', id:'r-none-go', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')));
+    const box = h('div', {class:'form'});
+    fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); S.sheetAsk = null; if (s) recOld(box, s, {picked: true}); }, {open: true, noLost: true, due: true, add: x => recordSheet(x)})), box);
   });
 }
 /* ---- a new salon ---- */
@@ -3556,15 +3563,28 @@ function recNew(host, pre){
   const name = inputEl('s-name', d.name, {autocomplete:'off'}), addr = inputEl('s-addr', d.addr, {autocomplete:'off'}), loc = inputEl('s-loc', d.loc, {placeholder: t('loc_ph'), autocomplete:'off'}),
     phone = inputEl('s-phone', d.phone, {type:'tel', inputmode:'tel', autocomplete:'off', placeholder: t('s_phone'), 'aria-label': t('s_phone')}), best = inputEl('s-best', d.best, {placeholder: t('s_best_ph'), autocomplete:'off'}), note = h('textarea', {id:'s-note', rows:'1', class:'short'}, d.note || '');
   const who = whoField('s', d.contact, d.callAs, phone), noteF = field(t('note'), note), day = dayPick('r-day'), pic = assets || STANDALONE ? picField('s-door', t('rec_ph_door'), at => day.photo(at)) : null;
-  const lot = lotPick('r-lot'), next = nextPick('r-next'), why = whyPick('r-why', d.why), waitHint = h('p', {class:'small muted', id:'r-wait-d'}, t('rec_wait_d')), dups = h('div', {hidden: true});
+  const lot = lotPick('r-lot'), next = nextPick('r-next'), why = whyPick('r-why', d.why), waitHint = h('p', {class:'small muted', id:'r-wait-d'}, t('rec_wait_d')), dups = h('div', {hidden: true}), twin = h('div', {hidden: true});
   const btn = h('button', {class:'btn pri block big', type:'submit', id:'r-save'}, t('save'));
   const sync = () => { const v = res.v; lot.el.hidden = v !== 'in'; why.el.hidden = v !== 'no'; waitHint.hidden = v !== 'wait'; noteF.hidden = v === 'no'; next.el.hidden = !['in', 'talk', 'away'].includes(v); day.el.hidden = !v || v === 'wait'; if (!next.el.hidden) next.kind(v === 'in' ? 'cycle' : 'talk'); };
   const res = optRow('r-res', ['in', 'talk', 'away', 'no', 'wait'].map(k => [k, t('rr_' + k)]), d.res || '', () => { err.off(); sync(); }, t('rec_res'));
   const busy = on => { btn.disabled = on; btn.textContent = t(on ? 'rec_saving' : 'save'); };
   const data = () => Object.assign({name: name.value.trim(), addr: addr.value.trim(), loc: loc.value.trim(), phone: phone.value.trim(), best: best.value.trim(), note: note.value.trim(), why: why.get(), res: res.v, type: f.type}, who.get());
   const filled = x => !!(x.name || x.addr || x.loc || x.phone || x.contact || x.note || x.best);
-  const keep = () => { const x = data(); if (filled(x)) LS.set(draftKey(), JSON.stringify(Object.assign({t: Date.now()}, x))); else draftClear(); };
-  const map = mapBox(loc, {name, addr, hint: true, keep});
+  let moved = false;   /* handed over to a salon that is on the list: nothing stays here */
+  const keep = () => { if (moved) return; const x = data(); if (filled(x)) LS.set(draftKey(), JSON.stringify(Object.assign({t: Date.now()}, x))); else draftClear(); };
+  const map = mapBox(loc, {name, addr, hint: true, keep, done: () => look()});
+  /* already on the list? Asked as soon as the name, the number or the link is there, not only when everything has been typed */
+  const same = id => { const c = Object.assign(data(), {pic: pic ? pic.get() : null}); moved = true; draftClear(); recordSheet({storeId: id, carry: c}); toast(t('rec_carried')); }, hide = b => { b.hidden = true; b.replaceChildren(); };
+  let asked = '';
+  const look = async () => {
+    const x = data(), L = map.get(), key = JSON.stringify([phoneKey(x.phone), L.lat, L.lng, plainTxt(x.name)]); if (f.dupOk || key === asked) return; asked = key;
+    const t0 = performance.now(), l = await findDups(x.phone, L, null, x.name); await sleep(Math.max(0, 450 - (performance.now() - t0)));   /* the box moves what is below it: never under the finger that just left the field */
+    if (asked !== key || f.dupOk || btn.disabled || !dups.hidden || !form.isConnected) return;
+    if (!l.length && x.name.length > 3){ const n = plainTxt(x.name); for (const s of S.c.stores) if (s.stage !== 'lost' && s.owner === myId() && plainTxt(s.name) === n) l.push({id: s.id, name: s.name, addr: s.addr, district: s.district, owner: s.owner}); }
+    if (!l.length) return hide(twin);
+    f.dupOf = l[0].id; fill(twin, dupBox(l, 's-twin', () => hide(twin), () => { f.dupOk = true; hide(twin); }, t('dup_go'), same)); twin.hidden = false;
+  };
+  name.addEventListener('change', look); phone.addEventListener('change', look);
   const form = h('form', {class:'form', id:'r-form', novalidate: true, oninput: keep, onclick: () => setTimeout(keep, 0), onsubmit: async e => {
     e.preventDefault(); err.off(); if (loc.value.trim()){ busy(true); await map.ready(5000); busy(false); }
     const x = data(), v = x.res, L = map.get();
@@ -3576,7 +3596,7 @@ function recNew(host, pre){
     if (pic && pic.busy()) return toast(t('wm_wait'));
     busy(true);
     if (!f.dupOk){ const l = await findDups(x.phone, L, null, x.name); if (l.length){ busy(false); f.dupOf = l[0].id;
-      fill(dups, dupBox(l, 's-dups', () => { dups.hidden = true; }, () => { f.dupOk = true; dups.hidden = true; btn.click(); }, t('dup_go'))); dups.hidden = false; try { dups.scrollIntoView({block:'nearest'}); } catch (z) {} return; } }
+      hide(twin); fill(dups, dupBox(l, 's-dups', () => hide(dups), () => { f.dupOk = true; hide(dups); btn.click(); }, t('dup_go'), same)); dups.hidden = false; try { dups.scrollIntoView({block:'nearest'}); } catch (z) {} return; } }
     const p = pic ? pic.get() : null, when = recWhen(day.get(), p ? p.m.shotAt : null), sid = newId();
     const up = {name: x.name, type: f.type, district: distGuess(x.addr, L), addr: x.addr, phone: x.phone, contact: x.contact, callAs: x.callAs, bestTime: x.best, note: v === 'wait' ? x.note : '', owner: f.owner, stage: v === 'in' ? 'active' : v === 'talk' ? 'talk' : 'lead'};
     if (!L.empty) Object.assign(up, locFields(L));
@@ -3591,7 +3611,7 @@ function recNew(host, pre){
   add(form, [
     kept && filled(kept) ? h('div', {class:'row small muted', id:'r-draft'}, h('span', {class:'grow'}, t('rec_draft')), h('button', {class:'btn sm ghost', type:'button', id:'r-draft-x', onclick: e => { e.stopPropagation(); draftClear(); recNew(host, pre); }}, t('rec_draft_x'))) : null,
     pic ? pic.el : null,
-    h('div', {class:'f'}, h('label', {for:'s-loc'}, t('rec_loc')), loc, map.el, hereRow(loc, 's-here')), field(t('rec_name'), name), field(t('s_addr'), addr), map.side,
+    h('div', {class:'f'}, h('label', {for:'s-loc'}, t('rec_loc')), loc, map.el, hereRow(loc, 's-here')), field(t('rec_name'), name), field(t('s_addr'), addr), map.side, twin,
     who.el, mgr ? field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })) : null, lab('r-res-f', t('rec_res'), res.el), waitHint, lot.el, why.el, next.el, day.el, noteF,
     h('details', {class:'more', id:'r-more'}, h('summary', null, t('rec_more')), h('div', {class:'form'},
       field(t('s_type'), selectEl('s-type', TYPES.map(k => [k, t('ty_' + k)]), f.type, v => { f.type = v; keep(); })), field(t('s_best'), best))),
@@ -3604,18 +3624,19 @@ function recNew(host, pre){
 function recOld(host, s, pre){
   if (s.stage === 'lost') return fill(host, h('div', {class:'stack', id:'r-head'}, h('strong', null, s.name)), lostBanner(s));
   const ix = IX(), sk = ix.stock.get(s.id) || {on: {}, par: {}, batches: 0}, partner = s.stage === 'active' || qsum(sk.on) > 0, may = doorMay(s), debt = Math.max(0, ix.recv.get(s.id) || 0), noDoor = doorOn() && !hasDoor(s) && may;
-  const err = errLine('r-err'), day = dayPick('r-day'), next = nextPick('r-next', s), note = h('textarea', {id:'v-note', rows:'1', class:'short'});
+  const cr = pre.carry || {};   /* typed as a new salon until it turned out to be this one */
+  const err = errLine('r-err'), day = dayPick('r-day'), next = nextPick('r-next', s), note = h('textarea', {id:'v-note', rows:'1', class:'short'}, cr.note || '');
   const pic = assets || STANDALONE ? picField('v-photo', t(noDoor ? 'rec_ph_door2' : 'rec_ph_visit'), at => day.photo(at)) : null;
   const btn = h('button', {class:'btn pri block big', type:'submit', id:'r-save'}, t('save')), g = amtGuard(btn), busy = on => { btn.disabled = on; btn.textContent = t(on ? 'rec_saving' : 'save'); };
   /* what the salon still lacks can be filled in here: people learn the name and the number inside */
-  const phone = inputEl('v-phone', '', {type:'tel', inputmode:'tel', autocomplete:'off', placeholder: t('s_phone'), 'aria-label': t('s_phone')}), needC = may && !String(s.contact || '').trim(), needP = may && !String(s.phone || '').trim(), who = whoField('v', '', '', needP ? phone : null), addr = inputEl('v-addr', '', {autocomplete:'off'}), loc = inputEl('v-loc', '', {placeholder: t('loc_ph'), autocomplete:'off'});
+  const phone = inputEl('v-phone', cr.phone || '', {type:'tel', inputmode:'tel', autocomplete:'off', placeholder: t('s_phone'), 'aria-label': t('s_phone')}), needC = may && !String(s.contact || '').trim(), needP = may && !String(s.phone || '').trim(), who = whoField('v', cr.contact || '', cr.callAs || '', needP ? phone : null), addr = inputEl('v-addr', cr.addr || '', {autocomplete:'off'}), loc = inputEl('v-loc', cr.loc || '', {placeholder: t('loc_ph'), autocomplete:'off'});
   const needA = may && !String(s.addr || '').trim() && !hasLoc(s), map = needA ? mapBox(loc, {addr, hint: true}) : null;
   const missing = [needC ? who.el : needP ? field(t('s_phone'), phone) : null, needA ? h('div', {class:'f'}, h('label', {for:'v-loc'}, t('rec_loc')), loc, map.el, hereRow(loc, 'v-here')) : null, needA ? field(t('s_addr'), addr) : null, needA ? map.side : null].filter(Boolean);
   const extra = L => { const up = {}; if (needC){ const w = who.get(); if (w.contact) up.contact = w.contact; if (w.callAs && !s.callAs) up.callAs = w.callAs; } if (needP && phone.value.trim()) up.phone = phone.value.trim(); if (needA && addr.value.trim()) up.addr = addr.value.trim(); if (needA && !L.empty) Object.assign(up, locFields(L));
     if (!s.district && (up.addr || typeof up.lat === 'number')){ const x = distGuess(up.addr || s.addr, up); if (x) up.district = x; } if (s.wait) up.wait = null; return up; };
   const task = pre.taskId || (S.c.tasks.find(x => x.date === today() && x.who === myId() && x.store === s.id && x.status !== 'done') || {}).id || null;
-  const head = h('div', {class:'stack', id:'r-head', style:'gap:2px'}, h('strong', {style:'font-size:16px'}, s.name), placeTxt(s) ? h('span', {class:'small muted'}, placeTxt(s)) : null);
-  let dirty = false; const touch = () => { dirty = true; };
+  const head = pre.picked ? null : h('div', {class:'stack', id:'r-head', style:'gap:2px'}, h('strong', {style:'font-size:16px'}, s.name), placeTxt(s) ? h('span', {class:'small muted'}, placeTxt(s)) : null);   /* the picker above names it already */
+  let dirty = !!pre.carry; const touch = () => { dirty = true; };
   const finish = async (o, view) => { busy(true); const p = pic ? pic.get() : null, when = recWhen(day.get(), p ? p.m.shotAt : null);
     if (o.lost) Object.assign(o.up, lostUp(s, o.lost, when.at)); if (o.active && !s.activeAt) o.up.activeAt = when.day;
     if (s.wait) o.visit.nw = 1;
@@ -3625,9 +3646,9 @@ function recOld(host, s, pre){
 
   if (!partner){
     /* not a partner yet: how did it go */
-    const lot = lotPick('r-lot'), why = whyPick('r-why');
+    const lot = lotPick('r-lot'), why = whyPick('r-why', cr.why);
     const sync = () => { const v = res.v; lot.el.hidden = v !== 'in'; why.el.hidden = v !== 'no'; next.el.hidden = !['in', 'talk', 'away'].includes(v); day.el.hidden = !v; if (!next.el.hidden) next.kind(v === 'in' ? 'cycle' : 'talk'); };
-    const res = optRow('r-res', ['in', 'talk', 'away', 'no'].map(k => [k, t('rr_' + k)]), '', () => { err.off(); sync(); }, t('rec_res'));
+    const res = optRow('r-res', ['in', 'talk', 'away', 'no'].map(k => [k, t('rr_' + k)]), cr.res && cr.res !== 'wait' ? cr.res : '', () => { err.off(); sync(); }, t('rec_res'));
     fill(host, head, h('form', {class:'form', id:'r-form', novalidate: true, oninput: touch, onclick: touch, onsubmit: async e => {
       e.preventDefault(); err.off(); if (map && loc.value.trim()){ busy(true); await map.ready(5000); busy(false); } const v = res.v, L = map ? map.get() : {empty: true}, wy = why.get();
       if (L.bad) return err.at(loc, t('loc_bad'));
@@ -3639,7 +3660,7 @@ function recOld(host, s, pre){
       const txt = note.value.trim();
       await finish({up, lost: v === 'no' ? wy : '', active: v === 'in', inn, visit: {purpose: 'develop', result: {in: 'good', talk: 'follow', away: 'absent', no: 'reject'}[v], note: v === 'no' ? [wy, txt].filter(Boolean).join(' · ') : txt, next: v === 'no' ? null : next.get()}});
     }}, pic ? pic.el : null, missing, lab('r-res-f', t('rec_res'), res.el), lot.el, why.el, next.el, day.el, field(t('note'), note), btn));
-    sync(); return;
+    sync(); if (pic && cr.pic) pic.put(cr.pic); return;
   }
 
   /* a partner without a recorded delivery: first what was delivered, then the rest of the form appears */
@@ -3697,7 +3718,7 @@ function recOld(host, s, pre){
   }}, pic ? pic.el : null,
     had.length ? lab('r-cnt-f', t('rec_cnt'), h('div', {class:'opts'}, zb), grid.el) : null, sum, oldLine, payF, lab('r-fill-f', t('rec_fill'), refill.el, moreBox), next.el, day.el, field(t('note'), note),
     missing.length ? h('details', {class:'more', id:'r-more'}, h('summary', null, t('miss_line', missText(['place', 'who'].filter(k => k === 'place' ? needA : needC || needP)))), h('div', {class:'form'}, missing)) : null, will, g.box, btn));
-  next.kind('cycle'); calc();
+  next.kind('cycle'); calc(); if (pic && cr.pic) pic.put(cr.pic);
 }
 /* ---- a first delivery entered afterwards: dated on the day the salon became a partner ---- */
 const inDay = s => s.activeAt || (s.createdAt ? ymd(new Date(s.createdAt)) : today());
@@ -3794,7 +3815,7 @@ function doneSheet(o){
       o.pay && o.pay.method === 'cash' ? h('div', {class:'banner', id:'rd-cash'}, icon('alert'), h('span', {class:'grow'}, t('rec_cash', vnd(o.pay.amount))), h('button', {class:'btn sm', id:'rd-cash-go', type:'button', onclick: () => openSheet(t('new_pay'), b => cashNext(b, {id: o.pay.id, store: o.s.id, amount: o.pay.amount, date: o.v.date}))}, t('rec_cash_go'))) : null,
       h('div', {class:'row'}, o.inn ? h('button', {class:'btn grow', id:'rd-slip', type:'button', onclick: () => slipSheet(o.s.id)}, icon('doc'), t('rec_slip')) : null,
         o.sold ? h('button', {class:'btn grow', id:'rd-owner', type:'button', onclick: () => settleSheet(o.s.id, o.sold.items, o.v.date, o.pay)}, icon('chat'), t('rec_owner_msg')) : null),
-      h('div', {class:'row'}, h('button', {class:'btn grow', id:'rd-again', type:'button', onclick: () => recordSheet()}, icon('plus'), t('rec_again')), h('button', {class:'btn grow', id:'rd-ok', type:'button', onclick: closeSheet}, t('done')))]);
+      h('div', {class:'row'}, h('button', {class:'btn grow', id:'rd-again', type:'button', onclick: () => recordSheet(o.v.nw ? null : {old: true})}, icon('plus'), t(o.v.nw ? 'rec_again' : 'rec_again_old')), h('button', {class:'btn grow', id:'rd-ok', type:'button', onclick: closeSheet}, t('done')))]);
   });
 }
 
@@ -4025,7 +4046,7 @@ function vMStores(){
   const isMap = ui.mview === 'map';
   const mode = h('div', {class:'row', id:'mv-mode'}, mSeg('stores', isMap ? 'map' : 'list'),
     isMap ? selectEl('mowner-map', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; render(); }, {style:'width:auto', 'aria-label': t('s_owner')}) : null);
-  const head = h('header', {class:'page-head'}, h('h1', null, t('nav_m-stores') + ' ' + S.c.stores.length), h('button', {class:'btn pri', type:'button', id:'ms-new', onclick: () => recordSheet({fresh: true})}, icon('plus'), t('new_store')));
+  const head = h('header', {class:'page-head'}, h('h1', null, t('nav_m-stores') + ' ' + S.c.stores.length), h('button', {class:'btn pri', type:'button', id:'ms-new', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')));
   if (isMap) return [head, mode, ...vStoreMap(S.c.stores.filter(x => ui.mowner === 'all' || x.owner === ui.mowner))];
   /* typing and choosing redraw the table only; the search is the one the reps have (src/a2-find.js) */
   const box = h('div', {class:'stack', id:'ms-list'}), again = () => { ui.mlim = LIST_N; draw(); };
@@ -4389,7 +4410,7 @@ Object.assign(D, {
   au_amount:['金额 {0} → {1}','Số tiền {0} → {1}'], au_items:['数量 {0} → {1}','Số lượng {0} → {1}'], au_status:['状态 {0} → {1}','Trạng thái {0} → {1}'], au_owner:['负责人 {0} → {1}','Người phụ trách {0} → {1}'],
   au_stage:['阶段 {0} → {1}','Giai đoạn {0} → {1}'], au_date:['日期 {0} → {1}','Ngày {0} → {1}'], au_other:['改了：{0}','Đã sửa: {0}'], au_console:['数据库后台','Quản trị cơ sở dữ liệu'],
   au_k_name:['店名','tên tiệm'], au_k_phone:['电话','số điện thoại'], au_k_addr:['地址','địa chỉ'], au_k_district:['区域','khu vực'], au_k_contact:['联系人','người liên hệ'], au_k_tier:['级别','hạng'], au_k_loc:['位置','vị trí'], au_k_note:['备注','ghi chú'], au_k_method:['收款方式','hình thức thu'], au_k_activeAt:['合作日期','ngày hợp tác'],
-  dup_title:['这家店可能已经登记过了','Tiệm này có thể đã được đăng ký'], dup_d:['同一个电话，或者 50 米以内，已经有下面的门店。先确认是不是同一家；是的话请联系负责人，不要重复登记。','Đã có tiệm dưới đây trùng số điện thoại hoặc trong vòng 50 m. Hãy kiểm tra có phải cùng một tiệm không; nếu đúng thì liên hệ người phụ trách, đừng đăng ký trùng.'],
+  dup_title:['这家店可能已经登记过了','Tiệm này có thể đã được đăng ký'], dup_d:['下面的店电话相同，或者离得近而且店名像。先确认是不是同一家；是的话找负责人，不要重复登记。','Các tiệm dưới đây trùng số điện thoại, hoặc ở gần và tên giống. Hãy kiểm tra có phải cùng một tiệm không; nếu đúng thì liên hệ người phụ trách, đừng đăng ký trùng.'], dup_d_new:['电话相同，或者店名一样、离得近。是同一家就不用再登记：点“就是这家”，填好的会带过去。同事的店，找负责人。','Trùng số điện thoại, hoặc tên giống và ở gần. Nếu là cùng một tiệm thì không cần đăng ký nữa: bấm “Đúng tiệm này”, phần đã điền sẽ được chuyển sang. Tiệm của đồng nghiệp thì liên hệ người phụ trách.'],
   dup_phone:['电话相同','Trùng số điện thoại'], dup_near:['相距 {0} 米','Cách {0} m'], dup_owner:['负责人：{0}','Phụ trách: {0}'], dup_go:['不是同一家，继续新建','Không phải cùng tiệm, vẫn tạo mới'], dup_back:['返回修改','Quay lại sửa'],
   dup_pill:['可能重复','Có thể trùng'], dup_with:['可能和这些门店重复：{0}','Có thể trùng với: {0}'],
   x_readme:['说明','Ghi chú'], x_pays:['回款','Thu tiền'], x_orders:['对账','Đối chiếu'], x_moves:['寄卖明细','Chi tiết ký gửi'], x_comm:['提成','Hoa hồng'], x_shades:['色号总账','Sổ mã màu'], x_recv:['应收','Công nợ'], x_void:['作废记录','Bản ghi đã hủy'],
@@ -4647,8 +4668,8 @@ async function findDups(phone, L, skip, name){
   }
   return [...out.values()].sort((a, b) => (b.phone ? 1 : 0) - (a.phone ? 1 : 0) || (a.m == null ? 1e9 : a.m) - (b.m == null ? 1e9 : b.m)).slice(0, 5);
 }
-const dupLine = d => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t'}, d.name || '—'), h('span', {class:'s'}, [d.addr, d.district].filter(Boolean).join(' · ')),
-  h('span', {class:'s'}, t('dup_owner', d.ownerName || nameOf(d.owner))), h('div', {class:'row'}, d.phone ? h('span', {class:'pill warn'}, t('dup_phone')) : null, d.m != null && d.m <= DUP_M ? h('span', {class:'pill warn'}, t('dup_near', d.m)) : null)));
+const dupLine = (d, act) => h('div', {class:'item'}, h('div', {class:'stack grow'}, h('span', {class:'t'}, d.name || '—'), h('span', {class:'s'}, [d.addr, d.district].filter(Boolean).join(' · ')),
+  h('span', {class:'s'}, t('dup_owner', d.ownerName || nameOf(d.owner))), h('div', {class:'row'}, d.phone ? h('span', {class:'pill warn'}, t('dup_phone')) : null, d.m != null && d.m <= DUP_M ? h('span', {class:'pill warn'}, t('dup_near', d.m)) : null), act && act.nodeType ? h('div', null, act) : null));
 /* managers see every store, so likely twins are worked out on the spot: store id -> ids of its twins (recomputed when the data changes) */
 let _dupV = -1, _dup = new Map();
 function dupMap(){

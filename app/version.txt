@@ -1,1 +1,1 @@
-web build 2026-12-23 no distance from approximate positions {"v":"0db896fef2","sw":1}
+web build 2026-12-23 two buttons: new salon, known salon {"v":"48f16a700a","sw":1}
