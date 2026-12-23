@@ -331,6 +331,7 @@ tr.on td{background:var(--accent-soft)}
 .loc-here{gap:8px;flex-wrap:wrap;align-items:center}.loc-warn{color:var(--warn)}
 .check{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.ms-sub{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picklist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
 .shade{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted);width:104px;min-width:0}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}.sgrid .shade{width:auto}
@@ -369,9 +370,10 @@ button.plain{border:0;background:none;padding:0;text-align:left;color:inherit;cu
 .pick-ph{color:var(--muted)}
 .pick-panel{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);min-width:0}
 .pick-panel[hidden]{display:none}
-.pick-ctl{display:flex;flex-direction:column;gap:8px;min-width:0}
-.pick-sel{display:flex;gap:8px;min-width:0}
-.pick-sel select{flex:1;min-width:0;width:auto}
+.pick-ctl{display:flex;flex-direction:column;gap:8px;min-width:0}.pick-ctl:empty{display:none}
+.pick-sel{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.pick-sel select{flex:1 1 130px;min-width:0;width:auto}
+.rec-row{flex-wrap:nowrap;align-items:stretch}.rec-row .btn.pri{min-width:0}.rec-row #find-open{flex:none;padding-left:14px;padding-right:14px}
 .pick-list{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pick-item{padding:10px 12px}
 .pick-item[aria-selected="true"]{background:var(--accent-soft)}
@@ -466,7 +468,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = 'd8a0912711';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '18e39066bb';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -714,7 +716,7 @@ const D = {
   checked:['已去 {0}','Đã ghé {0}'],
   due:['到期该跟进的门店','Điểm bán đến hạn theo dõi'], due_on:['约定 {0} 跟进','Hẹn theo dõi {0}'],
   pick_store:['请先选择门店','Vui lòng chọn điểm bán'],
-  pick_q:['搜店名、地址、区、联系人或电话','Tìm tên tiệm, địa chỉ, quận, SĐT'], pick_owed:['有欠款','Còn nợ'], pick_dist:['全部区域','Mọi khu vực'],
+  pick_q:['搜店名、地址、区、联系人或电话','Tìm tên tiệm, địa chỉ, quận, SĐT'], pick_owed:['有欠款','Còn nợ'], pick_dist:['全部区域','Mọi quận'],
   pick_total:['共 {0} 家','Tổng {0} tiệm'], pick_found:['找到 {0} 家','Tìm thấy {0} tiệm'], pick_none:['没找到。换个字试试，或者清掉筛选。','Không tìm thấy. Thử từ khác hoặc bỏ bộ lọc.'],
   pick_recent:['今天要去和最近去过的','Hôm nay sẽ ghé và mới ghé gần đây'], pick_byname:['全部（按店名）','Tất cả (theo tên tiệm)'], pick_clear:['清掉搜索和筛选','Xóa tìm kiếm và bộ lọc'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
   purpose:['拜访目的','Mục đích'], result:['拜访结果','Kết quả'], stock:['库存情况','Tồn kho'],
@@ -725,8 +727,8 @@ const D = {
   ph_sec:['到店照片','Ảnh ghé tiệm'],
   ph_gps:['拍照定位','Vị trí khi chụp'], ph_nogps:['未取得定位','Không lấy được vị trí'], ph_map:['在地图上看','Xem trên bản đồ'],
 
-  search_store:['搜索店名、地址、联系人','Tìm tên, địa chỉ, người liên hệ'], only_mine:['只看我负责的','Chỉ điểm tôi phụ trách'], new_store:['新增门店','Thêm điểm bán'], edit_store:['编辑门店','Sửa điểm bán'],
-  no_stores:['还没有门店。点“新增门店”录入第一家。','Chưa có điểm bán. Bấm “Thêm điểm bán” để nhập điểm đầu tiên.'], no_match:['没有符合条件的门店','Không có điểm bán phù hợp'],
+  only_mine:['只看我负责的','Chỉ điểm tôi phụ trách'], new_store:['新增门店','Thêm điểm bán'], edit_store:['编辑门店','Sửa điểm bán'],
+  no_stores:['还没有门店。点“新增门店”录入第一家。','Chưa có điểm bán. Bấm “Thêm điểm bán” để nhập điểm đầu tiên.'], no_stores_f:['还没有门店。点“记一家店”录入第一家。','Chưa có tiệm nào. Bấm “Ghi nhận một tiệm” để nhập tiệm đầu tiên.'], no_match:['没有符合条件的门店','Không có điểm bán phù hợp'],
   s_name:['门店名称','Tên điểm bán'], s_type:['类型','Loại hình'], s_district:['区域','Quận/Huyện'], s_addr:['地址','Địa chỉ'], s_contact:['联系人','Người liên hệ'], s_phone:['电话 / Zalo','Điện thoại / Zalo'], s_owner:['负责人','Phụ trách'],
   need_name:['请填写门店名称','Vui lòng nhập tên điểm bán'], last_visit:['上次到店 {0}','Ghé gần nhất {0}'], never:['还没拜访过','Chưa ghé lần nào'],
   recv:['应收 {0}','Công nợ {0}'], history:['跟进时间轴','Dòng thời gian theo dõi'], no_history:['还没有记录','Chưa có ghi nhận'],
@@ -860,7 +862,7 @@ const S = {
   all:{visits:[], orders:[], payments:[], moves:[], stock:[], contacts:[]},
   team:{stores:[], visits:[], orders:[], payments:[], moves:[], tasks:[], reports:[], stock:[], contacts:[]}, raw:{}, pool:[],   /* a leader's people's records (see teamSplit) */   /* the same four lists with voided entries still in them (S.c leaves those out) */
   demo:null, names:{}, extra:{}, after:[], sheetLive:null,
-  ui:{q:'', stage:'all', mine:true, otab:'orders', period:'week', taskDate:today(), repDate:today(), fstage:null, ttab:'progress',
+  ui:{mine:true, otab:'orders', period:'week', taskDate:today(), repDate:today(), fstage:null, ttab:'progress',
       mq:'', mstage:'all', mowner:'all', motab:'orders', mview:'list', mapMetric:'active', mapView:'city', mapSel:null}
 };
 let db = null, userApi = null, sample = null, assets = null;
@@ -1117,21 +1119,21 @@ const field = (label, ctl, hint) => h('div', {class:'f'}, h('label', {for: (ctl.
 const moneyInput = id => inputEl(id, '', {inputmode:'numeric', autocomplete:'off', placeholder:'0', oninput: e => { const n = digits(e.target.value); e.target.value = n ? nf.format(n) : ''; }});
 /* choosing one salon (boss, 12/15: "这里要做一个搜索和分类功能，随着门店增加，大家要一直下拉找门店，很费事").
    Every form that asks for a salon (check-in, order, payment, consignment slip, Zalo messages) used a long native dropdown.
-   Now a field that opens, in place, a search box (name, address, area, contact, phone; Vietnamese accents optional), filters
-   by stage, area and, for managers, owner, today's route and recent salons on top, and the list; a tap picks and closes.
-   opts.owed: a chip for salons that owe; opts.open: starts open; opts.noLost: without the salons that refused. */
+   Now a field that opens, in place, a search box, filters by stage, area, street and, for managers, owner (all of it from
+   src/a2-find.js), today's route and recent salons on top, and the list; a tap picks and closes.
+   opts.owed: a chip for salons that owe; opts.open: starts open; opts.noLost: without the salons that refused; opts.add(name or
+   phone as typed): offered when nothing was found. */
 const foldTxt = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
 const PICK_N = 30;
 function storeSelect(id, val, on, opts){
   opts = opts || {};
-  const me = myId(), st = {open: false, q: '', stage: 'all', dist: '', owner: '', lim: PICK_N, val: val || ''};
+  const me = myId(), st = {open: false, q: '', stage: 'all', dist: '', street: '', owner: '', lim: PICK_N, val: val || ''};
   const btn = h('button', {type:'button', id, class:'pick-btn', 'aria-expanded':'false', 'data-value': st.val, onclick: () => toggle()});
   const q = h('input', {id: id + '-q', type:'search', autocomplete:'off', placeholder: t('pick_q'), 'aria-label': t('pick_q'), oninput: e => { st.q = e.target.value; st.lim = PICK_N; draw(); }});
   const ctl = h('div', {class:'pick-ctl'}), count = h('div', {class:'small muted', id: id + '-n'}), list = h('div', {class:'pick-list', id: id + '-list', role:'listbox'});
   const panel = h('div', {class:'pick-panel', id: id + '-panel', hidden: true}, q, ctl, count, list);
   const wrap = h('div', {class:'pick', 'data-for': id}, btn, panel);
   const pool = () => S.c.stores.filter(s => s.stage !== 'lost' || (!opts.noLost && (s.owner === me || isMgr())));
-  const distKey = s => foldTxt(s.district);
   function face(){
     const s = st.val ? storeOf(st.val) : null;
     fill(btn, s ? h('span', {class:'pick-name'}, h('strong', null, s.name), s.district ? h('span', {class:'muted'}, ' · ' + s.district) : null)
@@ -1143,52 +1145,24 @@ function storeSelect(id, val, on, opts){
     if (st.open){ draw(); if (force == null) try { q.focus({preventScroll: true}); } catch (e) {} setTimeout(() => { try { panel.scrollIntoView({block:'nearest'}); } catch (e) {} }, 30); }
   }
   function pick(v){ st.val = v; toggle(false); try { btn.scrollIntoView({block:'nearest'}); } catch (e) {} if (on) on(v); }
-  function row(s){
+  function row(s, hint){
     const ix = IX(), recv = Math.max(0, ix.recv.get(s.id) || 0), sel = s.id === st.val;
     return h('button', {class:'item pick-item', type:'button', role:'option', 'aria-selected': String(sel), 'data-store': s.id, onclick: () => pick(s.id)},
       h('div', {class:'stack grow', style:'min-width:0'}, h('span', {class:'t'}, (sel ? '✓ ' : '') + s.name),
         h('span', {class:'s pick-sub'}, placeTxt(s) || '—'),
-        s.owner !== me || recv > 0 ? h('span', {class:'s'}, [s.owner !== me ? nameOf(s.owner) : null, recv > 0 ? t('recv', vnd(recv)) : null].filter(Boolean).join(' · ')) : null),
+        hint || s.owner !== me || recv > 0 ? h('span', {class:'s'}, [hint, s.owner !== me ? nameOf(s.owner) : null, recv > 0 ? t('recv', vnd(recv)) : null].filter(Boolean).join(' · ')) : null),
       stagePill(s.stage));
   }
   function draw(){
-    const all = pool(), ix = IX(), owes = s => (ix.recv.get(s.id) || 0) > 0;
-    /* the filters: counts follow the other filters, so every chip says what it would give */
-    const words = foldTxt(st.q).split(' ').filter(Boolean), dq = st.q.replace(/\D/g, '');
-    const hit = s => { if (!words.length) return true; const hay = foldTxt([s.name, s.addr, s.district, s.contact, s.callAs].join(' ')); return words.every(w => hay.includes(w)) || (dq.length >= 3 && String(s.phone || '').replace(/\D/g, '').includes(dq)); };
-    const byQ = all.filter(hit), byOwner = byQ.filter(s => !st.owner || s.owner === st.owner), byDist = byOwner.filter(s => !st.dist || distKey(s) === st.dist);
-    const stages = STAGES.filter(k => byDist.some(s => s.stage === k)), chips = [['all', t('all'), byDist.length]].concat(opts.owed ? [['owed', t('pick_owed'), byDist.filter(owes).length]] : []).concat(stages.map(k => [k, t('st_' + k), byDist.filter(s => s.stage === k).length]));
-    if (!chips.some(c => c[0] === st.stage)) st.stage = 'all';
-    const dists = new Map(); for (const s of byOwner){ const k = distKey(s); if (!k) continue; const d = dists.get(k) || {n: 0, label: s.district.trim()}; d.n++; dists.set(k, d); }
-    const owners = new Map(); for (const s of byQ) owners.set(s.owner, (owners.get(s.owner) || 0) + 1);
-    fill(ctl,
-      chips.length > 2 || st.stage !== 'all' ? h('div', {class:'chips', id: id + '-stage'}, chips.map(([k, l, n]) => h('button', {class:'chip', type:'button', 'data-k': k, 'aria-pressed': String(st.stage === k), onclick: () => { st.stage = k; st.lim = PICK_N; draw(); }}, l + ' ' + n))) : null,
-      dists.size > 1 || owners.size > 1 || st.dist || st.owner ? h('div', {class:'pick-sel'},
-        dists.size > 1 || st.dist ? h('select', {id: id + '-dist', 'aria-label': t('pick_dist'), onchange: e => { st.dist = e.target.value; st.lim = PICK_N; draw(); }},
-          [['', t('pick_dist') + ' ' + byOwner.length]].concat([...dists.entries()].sort((a, b) => b[1].n - a[1].n || a[1].label.localeCompare(b[1].label)).map(([k, d]) => [k, d.label + ' ' + d.n]))
-            .map(([v, l]) => { const o = h('option', {value: v}, l); if (v === st.dist) o.selected = true; return o; })) : null,
-        owners.size > 1 || st.owner ? h('select', {id: id + '-owner', 'aria-label': t('owner_any'), onchange: e => { st.owner = e.target.value; st.lim = PICK_N; draw(); }},
-          [['', t('owner_any')]].concat([...owners.entries()].sort((a, b) => (a[0] === me ? -1 : b[0] === me ? 1 : b[1] - a[1])).map(([k, n]) => [k, nameOf(k) + ' ' + n]))
-            .map(([v, l]) => { const o = h('option', {value: v}, l); if (v === st.owner) o.selected = true; return o; })) : null) : null);
-    let res = byDist.filter(s => st.stage === 'all' || (st.stage === 'owed' ? owes(s) : s.stage === st.stage));
-    const plain = !words.length && !dq && st.stage === 'all' && !st.dist && !st.owner;
-    /* best first: a name that starts with what was typed, then a name that contains it, then the rest; otherwise by name */
-    const rank = s => { if (!words.length) return 0; const n = foldTxt(s.name); return n.startsWith(words[0]) ? 0 : words.every(w => n.includes(w)) ? 1 : 2; };
-    res.sort((a, b) => rank(a) - rank(b) || (st.stage === 'owed' ? (ix.recv.get(b.id) || 0) - (ix.recv.get(a.id) || 0) : 0) || a.name.localeCompare(b.name));
-    /* with nothing typed or chosen: today's route and the salons visited in the last 14 days come first */
-    let top = [];
-    if (plain){
-      const d = today(), c14 = addDays(d, -13), route = new Map((S.c.tasks || []).filter(x => x.date === d && x.who === me).map(x => [x.store, -1]));
-      const score = s => route.has(s.id) ? '9' : (ix.last.get(s.id) && ix.last.get(s.id).date >= c14 ? '1' + ix.last.get(s.id).at : '');
-      top = res.filter(s => score(s)).sort((a, b) => score(b) < score(a) ? -1 : score(b) > score(a) ? 1 : 0).slice(0, 6);
-    }
-    count.textContent = plain ? t('pick_total', res.length) : t('pick_found', res.length);
+    const all = pool(), nr = narrow(all, st, opts), line = s => row(s, nr.hint(s)), top = nr.plain ? recentStores(nr.res, 6) : [], again = () => { st.lim = PICK_N; draw(); };
+    fill(ctl, narrowCtl(id, st, nr, again));
+    count.textContent = nr.plain ? t('pick_total', nr.res.length) : t('pick_found', nr.res.length);
     fill(list,
-      top.length ? h('div', {class:'tl-day'}, t('pick_recent')) : null, top.length ? h('div', {class:'list'}, top.map(row)) : null,
+      top.length ? h('div', {class:'tl-day'}, t('pick_recent')) : null, top.length ? h('div', {class:'list'}, top.map(line)) : null,
       top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
-      res.length ? h('div', {class:'list', id: id + '-res'}, res.slice(0, st.lim).map(row)) : h('div', {class:'small muted', id: id + '-none', style:'padding:6px 2px'}, t('pick_none')),
-      res.length > st.lim ? h('button', {class:'btn block', type:'button', id: id + '-more', onclick: () => { st.lim += PICK_N; draw(); }}, t('more_n', Math.min(PICK_N, res.length - st.lim), res.length)) : null,
-      !plain ? h('button', {class:'linkish', type:'button', id: id + '-clear', style:'align-self:flex-start', onclick: () => { st.q = ''; q.value = ''; st.stage = 'all'; st.dist = ''; st.owner = ''; st.lim = PICK_N; draw(); }}, t('pick_clear')) : null);
+      nr.res.length ? h('div', {class:'list', id: id + '-res'}, nr.res.slice(0, st.lim).map(line)) : noFind(id, all, st, row, opts.add),
+      nr.res.length > st.lim ? h('button', {class:'btn block', type:'button', id: id + '-more', onclick: () => { st.lim += PICK_N; draw(); }}, t('more_n', Math.min(PICK_N, nr.res.length - st.lim), nr.res.length)) : null,
+      !nr.plain ? h('button', {class:'linkish', type:'button', id: id + '-clear', style:'align-self:flex-start', onclick: () => { clearFind(st); q.value = ''; again(); }}, t('pick_clear')) : null);
   }
   face(); if (opts.open) toggle(true);
   return wrap;
@@ -1215,7 +1189,16 @@ function paintChrome(){
   $('#tabs').replaceChildren(...items.map(r => navBtn(r, true))); $('#tabs').classList.toggle('many', items.length > 6);
 }
 let raf = 0;
-function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+/* Nothing on the page is redrawn while somebody types in one of its boxes. A keyboard that composes words (Vietnamese accents, pinyin)
+   starts over with every new box: "thái" came out as "tththathaitháithái" and no salon was found (12/23). The search boxes of the
+   pages redraw only their list; what arrives from outside meanwhile waits until the word is finished. Going to another page never waits. */
+let composing = false, typedAt = -9999, waitPaint = 0;
+document.addEventListener('compositionstart', () => { composing = true; }, true);
+document.addEventListener('compositionend', () => { composing = false; typedAt = performance.now(); }, true);
+document.addEventListener('input', () => { typedAt = performance.now(); }, true);
+document.addEventListener('click', e => { if (e.target !== document.activeElement){ composing = false; typedAt = -9999; } }, true);   /* a tap elsewhere: done typing */
+const typing = () => { const a = document.activeElement; return S.route === S._last && !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|file|date)$/.test(a.type) && $('#view').contains(a) && performance.now() - typedAt < (composing ? 5000 : 900); };
+function render(){ if (raf) return; if (typing()){ clearTimeout(waitPaint); waitPaint = setTimeout(render, 400); return; } raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
 function paint(){
   document.documentElement.lang = lang === 'zh' ? 'zh' : 'vi';
   if (S.userDone && S.route.startsWith('m-') && !isMgr()) S.route = 'today';
@@ -1240,8 +1223,157 @@ function paint(){
   S.after.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   if (S.sheetLive) S.sheetLive();
 }
-let rz = 0;
-window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+let rz = 0, rzw = window.innerWidth;
+window.addEventListener('resize', () => { if (window.innerWidth === rzw) return; rzw = window.innerWidth; clearTimeout(rz); rz = setTimeout(render, 150); });   /* the width only: a phone's keyboard changes the height */
+/* ================= finding a salon (12/23) =================
+   One search for every place where a salon is looked up: the salon pages of reps and managers, the picker inside the forms, the list
+   when tasks are given out. It goes by what people remember: the name, the street, the area, the contact, a piece of the phone number;
+   Vietnamese accents optional, words in any order, the best fit first. Filters by area and by street, both read from the address as it
+   was typed (nobody fills in a street). When nothing fits, salons one slip of the finger away are offered. */
+Object.assign(D, {
+  find_btn:['找店','Tìm tiệm'], find_street:['全部街道','Mọi phố'], find_near:['没有完全对上的，是不是这几家？','Không có tiệm khớp hẳn. Có phải một trong các tiệm này?'],
+  find_none:['没找到“{0}”。少打几个字再试。','Không tìm thấy “{0}”. Thử gõ ít chữ hơn.'], find_none_me:['你的店里没有“{0}”。少打几个字再试；是新店就点下面登记。','Các tiệm của bạn không có “{0}”. Thử gõ ít chữ hơn; nếu là tiệm mới thì bấm nút dưới đây.'], find_add:['记成新店','Ghi thành tiệm mới']
+});
+Object.assign(ICONS, {find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4'});
+/* letters and digits only, without accents */
+const plainTxt = s => foldTxt(s).replace(/[^a-z0-9㐀-鿿]+/g, ' ').trim();
+
+/* ---- the street (or the village) out of an address: "Số 8 Ngõ 312 Đường Láng", "5/157 Thái Hà", "106 thuỵ khuê tây hồ hà nội" ---- */
+const AD_LANE = /^(số|so|ngõ|ngo|ng|ngách|ngach|hẻm|hem|kiệt)$/, AD_UNIT = /^(nhà|nha|tầng|tang|toà|tòa|toa|lô|lo|căn|can|phòng|tổ|to|xóm|xom|khu|kiot|ki-ốt)$/,
+  AD_ROAD = /^(đường|duong|đ|phố|pho|p)$/, AD_END = /^(quận|q|phường|phuong|p|tp|huyện|đường|đ|phố)$/, AD_CITY = /[\s,]+(việt nam|viet nam|vn|hà nội|ha noi|hanoi|hn|\d[\d\w/-]*)$/i;
+function streetIn(txt){
+  const segs = String(txt || '').normalize('NFC').replace(/(\d)-(?=[^\d\s,-]{2,}(?:[\s,]|$))/g, '$1 ').split(/[,;|]|\s+[-–]\s+/); let plain = '';
+  for (const seg of segs){
+    const w = seg.split(/\s+/).filter(Boolean), low = w.map(x => x.toLowerCase().replace(/[.:]+$/, '')); let i = 0, led = false, pre = '';
+    for (; i < w.length; i++){
+      const nx = low[i + 1] || '', num = /\d/.test(nx) || /^[a-zđ]$/.test(nx);
+      if (/\d/.test(w[i])){ led = true; continue; }
+      if (AD_LANE.test(low[i])){ led = true; pre = num || /^s/.test(low[i]) ? '' : 'Ngõ'; continue; }
+      if (AD_UNIT.test(low[i]) && num){ led = true; i++; continue; }
+      if (AD_ROAD.test(low[i]) && nx){ led = true; pre = /^p/.test(low[i]) ? 'Phố' : 'Đường'; continue; }
+      break;
+    }
+    let j = i + 1; while (j < w.length && !AD_END.test(low[j])) j++;
+    let s = ' ' + w.slice(i, j).join(' '); for (let k = 0; k < 4 && AD_CITY.test(s); k++) s = s.replace(AD_CITY, '');
+    /* "Nguyễn Phong Sắc Cầu Giấy": the district at the end is not part of the street */
+    s = s.trim(); const f = foldTxt(s), d = DIST_KEYS.find(x => /^[a-z]/.test(x[0]) && x[0].includes(' ') && f.endsWith(' ' + x[0])); if (d) s = s.split(' ').slice(0, -d[0].split(' ').length).join(' ');
+    s = s.replace(/[\s.,:;()–-]+$/, ''); if (!/[a-z]{2}/.test(foldTxt(s))) continue;
+    const words = s.split(' ').slice(0, 5).map(x => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase()), out = (words.length === 1 && pre ? pre + ' ' : '') + words.join(' ');
+    if (led) return out; plain = plain || out;   /* a part that starts with a number is the street; "Golden Complex, 30 Phạm Hùng" */
+  }
+  return plain;
+}
+
+/* ---- what is looked at in one salon, worked out once per change of the data ---- */
+let _fkV = -1, _fk = new WeakMap();
+function findKey(s){
+  if (_fkV !== V){ _fkV = V; _fk = new WeakMap(); }
+  let k = _fk.get(s); if (k) return k;
+  const addr = String(s.addr || '').trim(), dist = String(s.district || '').trim(), d = (dist ? distInText(dist) : null) || (!dist ? distInText(addr, true) || (hasXY(s) ? distAt(s.lng, s.lat) : null) : null);
+  /* no street in the address: "19 Nguyễn Đức Cảnh" or "Lan - Tạ Quang Bửu - Hai Bà Trưng" given as the name */
+  const nm = String(s.name || ''), parts = nm.split(/\s*[-–]\s+/), inName = () => /^\s*(\d|số |ngõ )/i.test(nm) ? streetIn(nm) : parts.length > 2 && distInText(parts[parts.length - 1]) ? streetIn(parts[parts.length - 2]) : '';
+  k = {n: plainTxt(s.name), hay: plainTxt([s.name, addr, dist, s.contact, s.callAs].join(' ')), ph: phoneKey(s.phone), street: streetIn(addr) || inName(),
+    area: d ? {key: d.id, label: d.vi} : /\btu liem\b/.test(plainTxt(dist)) ? {key: 'tu-liem', label: 'Từ Liêm'} : dist ? {key: plainTxt(dist), label: dist} : {key: '', label: ''}};
+  _fk.set(s, k); return k;
+}
+/* the salons that fit what was typed, each with how well (a Map): 0 the name starts with it, 1 it is in the name, 2 in the street, area
+   or contact, 3 only in the phone number. A word counts from the beginning of a word ("ha" is Hà, not the middle of Thái). Only while
+   nothing fits, less strictly: anywhere in a word ("nails" in "H2Nails"; numbers never, 5 is not 157); without the small words of an address or "tiệm" ("5 ngõ 157
+   Thái Hà" is written "5/157 Thái Hà"); written together ("thaiha") */
+const SMALL = /^(so|nha|ngo|ng|ngach|hem|kiet|duong|d|pho|p|phuong|quan|q|tiem|cua|hang)$/;
+function finder(q){
+  const words = plainTxt(q).split(' ').filter(Boolean), num = /^[\d\s+().-]+$/.test(String(q || '').trim()) ? phoneKey(q) : '', main = words.filter(w => !SMALL.test(w)), glued = words.join('');
+  const at0 = (txt, w) => (' ' + txt).includes(' ' + w), start = (txt, l) => l.every(w => at0(txt, w)), any = (txt, l) => l.every(w => /\d/.test(w) ? at0(txt, w) : txt.includes(w)), tight = txt => { const ts = txt.split(' '); return ts.some((w, i) => ts.slice(i).join('').startsWith(glued)); };
+  const ways = [[start, words], [any, words]].concat(main.length && main.length < words.length ? [[start, main]] : [], glued.length > 3 ? [[tight, words]] : []);
+  return {on: words.length > 0, of: list => {
+    const r = new Map(); if (!words.length){ for (const s of list) r.set(s, 0); return r; }
+    for (const [fits, l] of ways){
+      for (const s of list){ const k = findKey(s); if (fits(k.hay, l)) r.set(s, k.n.startsWith(l[0]) ? 0 : fits(k.n, l) ? 1 : 2); else if (num.length >= 3 && k.ph.includes(num)) r.set(s, 3); }
+      if (r.size) break;
+    }
+    return r; }};
+}
+/* one slip: a letter wrong, missing, doubled or swapped with the next one */
+function slip(a, b){
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y || (x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+function nearStores(all, q){
+  const words = plainTxt(q).split(' ').filter(Boolean); if (!words.some(w => w.length > 3 && !/\d/.test(w))) return [];
+  const like = (w, t) => slip(w, t) || (t.length > w.length && (slip(w, t.slice(0, w.length)) || slip(w, t.slice(0, w.length + 1))));
+  return all.filter(s => { const k = findKey(s), ts = k.hay.split(' '); return words.every(w => k.hay.includes(w) || (w.length > 3 && !/\d/.test(w) && ts.some(t => like(w, t)))); }).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
+}
+
+/* ---- streets: the same street written in different ways is one ("Trần tử bình nghĩ đô" and "Trần Tử Bình"); a salon without an
+   address belongs to a street that is in its name ---- */
+let _stKey = '', _stMap = null;
+function streetsOf(all){
+  const id = V + '|' + all.length + '|' + (all.length ? all[0].id + all[all.length - 1].id : ''); if (_stKey === id && _stMap) return _stMap;
+  const raw = new Map(), at = new Map(), norm = x => plainTxt(x).replace(/y/g, 'i');
+  for (const s of all){ const l = findKey(s).street; if (!l) continue; const k = norm(l), o = raw.get(k) || {n: 0, l: new Map()}; o.n++; o.l.set(l, (o.l.get(l) || 0) + 1); raw.set(k, o); at.set(s, k); }
+  const keys = [...raw.keys()].sort((a, b) => a.length - b.length), to = new Map();
+  for (const k of keys) to.set(k, keys.find(x => x.includes(' ') && x.length < k.length && k.startsWith(x + ' ')) || k);
+  const label = new Map(), marks = x => x.length + (x.match(/[^\x00-\x7f]/g) || []).length * 9;
+  for (const [k, o] of raw){ const t0 = to.get(k); if (k !== t0) continue; label.set(k, [...o.l.entries()].sort((a, b) => b[1] - a[1] || marks(b[0]) - marks(a[0]))[0][0]); }
+  const of = new Map(), known = keys.filter(k => k.includes(' ') && to.get(k) === k).sort((a, b) => b.length - a.length);
+  for (const s of all){ let k = at.has(s) ? to.get(at.get(s)) : ''; if (!k){ const n = ' ' + norm(s.name) + ' '; k = known.find(x => n.includes(' ' + x + ' ')) || ''; } if (k) of.set(s.id, k); }
+  const seen = new Set(), same = new Set(); for (const s of all){ const n = findKey(s).n; if (seen.has(n)) same.add(n); seen.add(n); }
+  _stKey = id; return _stMap = {of, label, same};
+}
+/* what a row says besides name and address, so that the right salon can be told apart: the number or the contact when that is what was
+   found, and the contact when several salons go by the same name (a building full of them) */
+function hinter(st, fit, same){
+  const words = plainTxt(st.q).split(' ').filter(Boolean), has = (txt, w) => (' ' + txt).includes(' ' + w);
+  return s => { if (fit.get(s) === 3) return s.phone; const who = goiOf(s), w1 = plainTxt(who), shown = plainTxt([s.name, s.addr, s.district].join(' ')); return same.has(findKey(s).n) ? who || s.phone || '' : words.some(w => has(w1, w) && !has(shown, w)) ? who : ''; };
+}
+
+/* ---- the filters and what they leave. st: {q, stage, dist, street, owner}; o.owed: a chip for salons that owe ---- */
+function narrow(all, st, o){
+  const ix = IX(), owes = s => (ix.recv.get(s.id) || 0) > 0, f = finder(st.q), fit = f.of(all), str = streetsOf(all);
+  const tally = (l, key, label) => { const m = new Map(); for (const s of l){ const k = key(s); if (!k) continue; const x = m.get(k) || {n: 0, label: label(s, k)}; x.n++; m.set(k, x); } return m; };
+  const byQ = f.on ? all.filter(s => fit.has(s)) : all, byOwner = st.owner ? byQ.filter(s => s.owner === st.owner) : byQ;
+  const byArea = st.dist ? byOwner.filter(s => findKey(s).area.key === st.dist) : byOwner, byStreet = st.street ? byArea.filter(s => str.of.get(s.id) === st.street) : byArea;
+  /* counts follow the other filters, so every choice says what it would give */
+  const chips = [['all', t('all'), byStreet.length]].concat(o && o.owed ? [['owed', t('pick_owed'), byStreet.filter(owes).length]] : []).concat(STAGES.filter(k => byStreet.some(s => s.stage === k)).map(k => [k, t('st_' + k), byStreet.filter(s => s.stage === k).length]));
+  if (!chips.some(c => c[0] === st.stage)) st.stage = 'all';
+  const res = byStreet.filter(s => st.stage === 'all' || (st.stage === 'owed' ? owes(s) : s.stage === st.stage));
+  res.sort((a, b) => fit.get(a) - fit.get(b) || (st.stage === 'owed' ? (ix.recv.get(b.id) || 0) - (ix.recv.get(a.id) || 0) : 0) || a.name.localeCompare(b.name));
+  return {res, chips, typed: f.on, hint: hinter(st, fit, str.same), inArea: byOwner.length, inStreet: byArea.length, plain: !f.on && st.stage === 'all' && !st.dist && !st.street && !st.owner,
+    areas: tally(byOwner, s => findKey(s).area.key, s => findKey(s).area.label), streets: tally(byArea, s => str.of.get(s.id), (s, k) => str.label.get(k)), owners: tally(byQ, s => s.owner, s => nameOf(s.owner))};
+}
+const clearFind = st => { st.q = ''; st.stage = 'all'; st.dist = ''; st.street = ''; st.owner = ''; };
+/* the chips and the dropdowns for them; on(): something was chosen. Once a few salons are left of what was typed there is nothing to
+   narrow down: the list moves up, above the phone's keyboard */
+function narrowCtl(id, st, nr, on){
+  if (nr.typed && nr.res.length <= 8 && st.stage === 'all' && !st.dist && !st.street && !st.owner) return [];
+  const me = myId(), sel = (key, name, first, m, order) => h('select', {id: id + '-' + name, 'aria-label': first, onchange: e => { st[key] = e.target.value; if (key === 'dist') st.street = ''; on(); }},
+    [['', first]].concat([...m.entries()].sort(order).map(([k, x]) => [k, x.label + ' ' + x.n])).map(([v, l]) => { const o = h('option', {value: v}, l); if (v === st[key]) o.selected = true; return o; }));
+  const most = (a, b) => b[1].n - a[1].n || a[1].label.localeCompare(b[1].label), sels = [
+    nr.areas.size > 1 || st.dist ? sel('dist', 'dist', t('pick_dist') + ' ' + nr.inArea, nr.areas, most) : null,
+    (nr.streets.size > 1 && nr.inStreet > 8) || st.street ? sel('street', 'street', t('find_street') + ' ' + nr.inStreet, nr.streets, most) : null,
+    nr.owners.size > 1 || st.owner ? sel('owner', 'owner', t('owner_any'), nr.owners, (a, b) => a[0] === me ? -1 : b[0] === me ? 1 : most(a, b)) : null].filter(Boolean);
+  return [nr.chips.length > 2 || st.stage !== 'all' ? h('div', {class:'chips', id: id + '-stage'}, nr.chips.map(([k, l, n]) => h('button', {class:'chip', type:'button', 'data-k': k, 'aria-pressed': String(st.stage === k), onclick: () => { st.stage = k; on(); }}, l + ' ' + n))) : null,
+    sels.length ? h('div', {class:'pick-sel'}, sels) : null];
+}
+/* today's route first, then the salons visited in the last 14 days, the latest on top */
+function recentStores(list, n){
+  const ix = IX(), d = today(), c14 = addDays(d, -13), me = myId(), route = new Set((S.c.tasks || []).filter(x => x.date === d && x.who === me).map(x => x.store));
+  const score = s => { const v = ix.last.get(s.id); return route.has(s.id) ? '9' : v && v.date >= c14 ? '1' + v.at : ''; };
+  return list.map(s => [score(s), s]).filter(x => x[0]).sort((a, b) => b[0] < a[0] ? -1 : b[0] > a[0] ? 1 : 0).slice(0, n).map(x => x[1]);
+}
+/* nothing fits: near misses, or register it as a new salon under the name (or the number) that was typed. A rep's phone holds the rep's
+   own salons only, so that is all the text claims; a colleague's salon is caught when the new one is saved */
+function noFind(id, all, st, row, onAdd){
+  const q = String(st.q || '').trim(), near = q ? nearStores(all, q) : [], hint = hinter({q:''}, new Map(), streetsOf(all).same);
+  return h('div', {class:'stack', id: id + '-none'}, near.length ? [h('div', {class:'tl-day'}, t('find_near')), h('div', {class:'list', id: id + '-near'}, near.map(s => row(s, hint(s))))]
+    : h('div', {class:'small muted', style:'padding:6px 2px'}, q ? t(onAdd && !isMgr() ? 'find_none_me' : 'find_none', q) : t('pick_none')),
+    q && onAdd ? h('button', {class:'btn', id: id + '-add', type:'button', onclick: () => onAdd(/^[\d\s+().-]{9,}$/.test(q) ? {phone: q} : {name: q})}, icon('plus'), t('find_add')) : null);
+}
+/* straight to the search box, from "today". Drawn at once: a phone opens its keyboard only within the tap */
+function openFind(){ const st = findState(); clearFind(st); S.route = 'stores'; try { if (location.hash !== '#stores') location.hash = 'stores'; } catch (e) {} paint(); const q = $('#q'); if (q) try { q.focus(); } catch (e) {} }
+const findState = () => S.ui.find || (S.ui.find = {q:'', stage:'all', dist:'', street:'', owner:'', lim: LIST_N});
 
 /* ================= shared sheets ================= */
 /* ---- check-in photo: capture time, position, watermark ---- */
@@ -1663,7 +1795,8 @@ function vToday(){
     h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, fmtDay(d)), h('h1', null, S.me.name ? t('hi', S.me.name) : t('hi0')))),
     nt ? h('div', {class:'banner info', id:'notice'}, icon('alert'), h('span', null, tx(nt))) : null,
     stockWaitCard(),
-    canWrite() ? h('button', {class:'btn pri block big', id:'rec-open', type:'button', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')) : null,
+    h('div', {class:'row rec-row'}, canWrite() ? h('button', {class:'btn pri big grow', id:'rec-open', type:'button', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')) : null,
+      S.c.stores.some(s => s.owner === me) ? h('button', {class:'btn big', id:'find-open', type:'button', onclick: openFind}, icon('find'), t('find_btn')) : null),
     mine.length ? sec(t('today_route'), h('span', {class:'small muted'}, t('done_of', mine.filter(x => x.status === 'done').length, mine.length)), h('ol', {class:'route'}, stops)) : null,
     due.length ? sec(t('due_title', due.length), null, h('div', {class:'list', id:'due-list'}, shown.map(o => h('div', {class:'item', 'data-due': o.s.id}, h('div', {class:'stack grow', style:'gap:2px'}, h('div', {class:'row'}, h('button', {class:'linkish', type:'button', onclick: () => storeSheet(o.s.id)}, o.s.name), o.du < d && !o.said ? h('span', {class:'pill warn'}, t('late_n', diffDays(d, o.du))) : null), h('span', {class:'s' + (o.said ? ' crit-text' : '')}, dueWhy(o.s))),
         hasLoc(o.s) ? extLink(navUrl(o.s), 'icon-btn', icon('pin'), h('span', {class:'vh'}, t('navigate'))) : null, h('button', {class:'btn sm', type:'button', onclick: () => recordSheet({storeId: o.s.id})}, t('rec_go_s'))))),
@@ -1674,31 +1807,36 @@ function vToday(){
       h('div', {class:'list', id:'rec-list'}, paid.map(x => h('button', {class:'item', type:'button', onclick: () => storeSheet(x.store)}, h('div', {class:'stack grow', style:'gap:0'}, h('span', {class:'t'}, storeName(x.store)), h('span', {class:'s'}, t(x.method === 'cash' ? 'gx_cash' : 'gx_bank', vnd(x.amount)))))), recs.map(recRow))) : null
   ];
 }
-function storeRow(s){
+function storeRow(s, hint){
   const ix = IX(), lv = ix.last.get(s.id), recv = ix.recv.get(s.id) || 0, marks = [noInPill(s), doorPill(s) || missPill(s)].filter(Boolean);
   return h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)},
     h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, s.name), tierPill(s), flagPills(s.id), demoTag(s)),
-      h('span', {class:'s'}, [placeTxt(s), lv ? t('last_visit', fmtShort(lv.date)) : null].filter(Boolean).join(' · ') || '—'),
+      h('span', {class:'s'}, [placeTxt(s), hint, lv ? t('last_visit', fmtShort(lv.date)) : null].filter(Boolean).join(' · ') || '—'),
       marks.length ? h('div', {class:'row'}, marks) : null),
     h('div', {class:'end'}, stagePill(s.stage), recv > 0 ? h('span', {class:'crit-text'}, t('recv', vndShort(recv))) : null));
 }
+/* the salons (12/23: found by name, street, area, contact or phone, see src/a2-find.js). Typing and choosing redraw the list only */
 function vStores(){
-  const ui = S.ui, me = myId();
-  let list = S.c.stores.slice(); if (ui.mine) list = list.filter(s => s.owner === me);
-  const counts = {all: list.length}; STAGES.forEach(k => { counts[k] = list.filter(s => s.stage === k).length; });
-  if (ui.stage !== 'all') list = list.filter(s => s.stage === ui.stage);
-  const words = foldTxt(ui.q).split(' ').filter(Boolean), dq = ui.q.replace(/\D/g, '');
-  if (words.length) list = list.filter(s => { const hay = foldTxt([s.name, s.addr, s.district, s.contact].join(' ')); return words.every(w => hay.includes(w)) || (dq.length >= 3 && String(s.phone || '').replace(/\D/g, '').includes(dq)); });
-  list.sort((a, b) => a.name.localeCompare(b.name));
+  const ui = S.ui, me = myId(), st = findState(), all = S.c.stores.filter(s => !ui.mine || s.owner === me);
+  const q = h('input', {id:'q', type:'search', autocomplete:'off', enterkeyhint:'search', placeholder: t('pick_q'), 'aria-label': t('pick_q'), value: st.q, oninput: e => { st.q = e.target.value; again(); }});
+  const ctl = h('div', {class:'pick-ctl'}), count = h('div', {class:'row small muted', id:'st-n'}), list = h('div', {class:'stack', id:'st-list'});
+  const again = () => { st.lim = LIST_N; draw(); };
+  const draw = () => {
+    const nr = narrow(all, st), row = s => storeRow(s, nr.hint(s)), top = nr.plain && nr.res.length > 12 ? recentStores(nr.res, 5) : [];
+    fill(ctl, narrowCtl('st', st, nr, again), nr.plain ? poolBtn() : null);
+    count.hidden = nr.plain; fill(count, nr.res.length ? t('pick_found', nr.res.length) : null, h('button', {class:'linkish', type:'button', id:'st-clear', onclick: () => { clearFind(st); q.value = ''; again(); }}, t('pick_clear')));
+    fill(list, !all.length ? empty(t(canWrite() ? 'no_stores_f' : 'no_stores')) : [
+      top.length ? h('div', {class:'tl-day'}, t('pick_recent')) : null, top.length ? h('div', {class:'list', id:'st-top'}, top.map(row)) : null, top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
+      nr.res.length ? h('div', {class:'list', id:'st-res'}, nr.res.slice(0, st.lim).map(row)) : noFind('st', all, st, storeRow, canWrite() ? x => recordSheet(x) : null),
+      moreBtn(nr.res.length, st.lim, () => { st.lim += LIST_N; draw(); })]);
+  };
+  draw();
   return [
     h('header', {class:'page-head'}, h('h1', null, t('nav_stores')), canWrite() ? h('button', {class:'btn pri', id:'rec-open', type:'button', onclick: () => recordSheet()}, icon('plus'), t('rec_btn')) : null),
-    h('input', {id:'q', type:'search', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.q, oninput: e => { ui.q = e.target.value; ui.slim = LIST_N; render(); }}),
-    h('div', {class:'chips'}, [['all', t('all')]].concat(STAGES.filter(k => counts[k] || ui.stage === k).map(k => [k, t('st_' + k)])).map(([k, l]) => h('button', {class:'chip', type:'button', 'aria-pressed': String(ui.stage === k), onclick: () => { ui.stage = k; render(); }}, l + ' ' + counts[k]))),
-    poolBtn(),
+    q, ctl,
     /* a rep's phone only holds the rep's own salons */
     isMgr() ? h('label', {class:'check small'}, h('input', {type:'checkbox', id:'mine', checked: ui.mine, onchange: e => { ui.mine = e.target.checked; render(); }}), t('only_mine')) : null,
-    list.length ? h('div', {class:'list'}, list.slice(0, ui.slim || LIST_N).map(storeRow)) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
-    moreBtn(list.length, ui.slim || LIST_N, () => { ui.slim = (ui.slim || LIST_N) + LIST_N; render(); })
+    count, list
   ];
 }
 const backBtn = r => h('div', null, h('button', {class:'btn sm ghost', id:'nav-back', type:'button', onclick: () => go(r)}, icon('left'), t('back')));
@@ -3266,15 +3404,17 @@ function recordSheet(pre){
     const draw = () => {
       S.sheetAsk = null;
       if (kind.v === 'new') return recNew(host, pre);
+      pre = {};
       const box = h('div', {class:'form'});
-      fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); if (s) recOld(box, s, pre); }, {open: true, noLost: true})), box);
+      fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); if (s) recOld(box, s, pre); }, {open: true, noLost: true, add: x => { pre = x; kind.set('new'); }})), box);
     };
     body.append(h('div', {class:'form'}, kind.el, host)); draw();
   });
 }
 /* ---- a new salon ---- */
+/* pre.name, pre.phone: what was typed in a search that found nothing */
 function recNew(host, pre){
-  const d = draftGet() || {}, mgr = can('stores'), f = {type: d.type || 'nail', owner: myId(), dupOk: false, dupOf: null}, err = errLine('r-err');
+  const kept = draftGet(), d = kept || {name: pre.name || '', phone: pre.phone || ''}, mgr = can('stores'), f = {type: d.type || 'nail', owner: myId(), dupOk: false, dupOf: null}, err = errLine('r-err');
   const name = inputEl('s-name', d.name, {autocomplete:'off'}), addr = inputEl('s-addr', d.addr, {autocomplete:'off'}), loc = inputEl('s-loc', d.loc, {placeholder: t('loc_ph'), autocomplete:'off'}),
     phone = inputEl('s-phone', d.phone, {type:'tel', inputmode:'tel', autocomplete:'off', placeholder: t('s_phone'), 'aria-label': t('s_phone')}), best = inputEl('s-best', d.best, {placeholder: t('s_best_ph'), autocomplete:'off'}), note = h('textarea', {id:'s-note', rows:'1', class:'short'}, d.note || '');
   const who = whoField('s', d.contact, d.callAs, phone), noteF = field(t('note'), note), day = dayPick('r-day'), pic = assets || STANDALONE ? picField('s-door', t('rec_ph_door'), at => day.photo(at)) : null;
@@ -3310,7 +3450,7 @@ function recNew(host, pre){
     doneSheet({s: Object.assign({id: sid}, up), v: Object.assign(when.row(sid), {id: out.vid, nw: 1}, visit), inn, sold: null, pay: null, owe: 0, blob: out.blob});
   }});
   add(form, [
-    filled(d) ? h('div', {class:'row small muted', id:'r-draft'}, h('span', {class:'grow'}, t('rec_draft')), h('button', {class:'btn sm ghost', type:'button', id:'r-draft-x', onclick: e => { e.stopPropagation(); draftClear(); recNew(host, pre); }}, t('rec_draft_x'))) : null,
+    kept && filled(kept) ? h('div', {class:'row small muted', id:'r-draft'}, h('span', {class:'grow'}, t('rec_draft')), h('button', {class:'btn sm ghost', type:'button', id:'r-draft-x', onclick: e => { e.stopPropagation(); draftClear(); recNew(host, pre); }}, t('rec_draft_x'))) : null,
     pic ? pic.el : null, field(t('rec_name'), name), field(t('s_addr'), addr),
     h('div', {class:'f'}, h('label', {for:'s-loc'}, t('rec_loc')), loc, hereRow(loc, 's-here')),
     who.el, mgr ? field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })) : null, lab('r-res-f', t('rec_res'), res.el), waitHint, lot.el, why.el, next.el, day.el, noteF,
@@ -3319,7 +3459,7 @@ function recNew(host, pre){
     dups, btn]);
   fill(host, form); sync();
   /* closing keeps what was typed (it is offered again next time); a tap beside the form does not close it */
-  S.sheetAsk = how => { const x = data(); if (!filled(x) && !(pic && pic.get())) return true; if (how === 'out') return false; if (filled(x)) toast(t('rec_kept')); return true; };
+  S.sheetAsk = how => { const x = data(); if (!filled(x) && !(pic && pic.get())) return true; if (how === 'out') return false; if (draftGet()) toast(t('rec_kept')); return true; };
 }
 /* ---- a salon that is already on the list ---- */
 function recOld(host, s, pre){
@@ -3703,8 +3843,7 @@ function assignSheet(){
     }}) : null;
     const listEl = h('div', {class:'picklist'});
     const draw = () => {
-      const q = f.q.trim().toLowerCase();
-      const all = S.c.stores.filter(s => !q || (s.name + ' ' + (s.district || '')).toLowerCase().includes(q)).sort((x, y) => ((y.owner === f.who) - (x.owner === f.who)) || x.name.localeCompare(y.name));
+      const fit = finder(f.q).of(S.c.stores), all = [...fit.keys()].sort((x, y) => ((y.owner === f.who) - (x.owner === f.who)) || fit.get(x) - fit.get(y) || x.name.localeCompare(y.name));
       listEl.replaceChildren(...all.map(s => h('label', {class:'check small'}, h('input', {type:'checkbox', id:'pk-' + s.id, checked: f.picked.has(s.id), onchange: e => { if (e.target.checked) f.picked.add(s.id); else f.picked.delete(s.id); }}), h('span', {class:'grow'}, s.name + (s.district ? ' · ' + s.district : '')), stagePill(s.stage))));
       if (!all.length) listEl.append(h('span', {class:'small muted'}, t('no_match')));
     };
@@ -3790,30 +3929,33 @@ function handoverSheet(){
 }
 function vMStores(){
   const ui = S.ui, ix = IX();
-  let list = S.c.stores.slice();
-  if (ui.mstage !== 'all') list = list.filter(s => s.stage === ui.mstage);
-  if (ui.mowner !== 'all') list = list.filter(s => s.owner === ui.mowner);
-  if (ui.mlate === 'late') list = list.filter(s => nextOf(s).late > 0);
-  const q = ui.mq.trim().toLowerCase(); if (q) list = list.filter(s => [s.name, s.addr, s.district, s.contact, s.phone].some(x => String(x || '').toLowerCase().includes(q)));
-  list.sort((a, b) => a.name.localeCompare(b.name));
   const owners = [...new Set(S.c.stores.map(s => s.owner).filter(Boolean))].map(id => [id, nameOf(id)]);
   const isMap = ui.mview === 'map';
   const mode = h('div', {class:'row', id:'mv-mode'}, seg([['list', t('mv_list')], ['map', t('mv_map')]], isMap ? 'map' : 'list', v => { ui.mview = v; render(); }, t('mv_map')),
     isMap ? selectEl('mowner-map', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; render(); }, {style:'width:auto', 'aria-label': t('s_owner')}) : null);
   const head = h('header', {class:'page-head'}, h('h1', null, t('nav_m-stores') + ' ' + S.c.stores.length), h('div', {class:'row'}, can('rules') ? h('button', {class:'btn', id:'ru-open', type:'button', onclick: rulesSheet}, t('rules')) : null, can('handover') ? h('button', {class:'btn', id:'ho-open', type:'button', onclick: handoverSheet}, t('handover')) : null, h('button', {class:'btn pri', type:'button', id:'ms-new', onclick: () => recordSheet({fresh: true})}, icon('plus'), t('new_store'))));
   if (isMap) return [head, mode, ...vStoreMap(S.c.stores.filter(x => ui.mowner === 'all' || x.owner === ui.mowner))];
+  /* typing and choosing redraw the table only; the search is the one the reps have (src/a2-find.js) */
+  const box = h('div', {class:'stack', id:'ms-list'}), again = () => { ui.mlim = LIST_N; draw(); };
+  const table = (rows, sub) => h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, [t('s_name'), t('s_type'), t('s_district'), t('stage'), t('pg_at'), t('pg_next'), t('s_owner'), t('col_loc'), t('col_last')].map(x => h('th', null, x)), h('th', {class:'n', style:'white-space:normal;min-width:64px;line-height:1.25'}, t('col_s30')), h('th', {class:'n'}, t('col_recv')))),
+      h('tbody', null, rows.map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
+        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), noInPill(s), flagPills(s.id), doorPill(s), missPill(s), dupPill(s.id), demoTag(s)), sub(s) ? h('div', {class:'small muted ms-sub'}, sub(s)) : null), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)),
+        (() => { const pg = pathOf(s), nx = nextOf(s, pg); return [h('td', {'data-prog': pg.key}, t('pg_' + pg.key) + ' ' + pg.n + '/' + PSTEPS.length), h('td', {'data-next': nx.k}, h('div', {class:'row'}, h('span', null, nx.txt + (nx.due ? ' · ' + fmtShort(nx.due) : '')), nx.late ? h('span', {class:'pill warn'}, t('late_n', nx.late)) : null))]; })(),
+        h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); }))));
+  const draw = () => {
+    const fd = finder(ui.mq), fit = fd.of(S.c.stores), list = [...fit.keys()].filter(s => (ui.mstage === 'all' || s.stage === ui.mstage) && (ui.mowner === 'all' || s.owner === ui.mowner) && (ui.mlate !== 'late' || nextOf(s).late > 0))
+      .sort((a, b) => fit.get(a) - fit.get(b) || a.name.localeCompare(b.name)), near = !list.length && fd.on ? nearStores(S.c.stores, ui.mq) : [], hint = hinter({q: ui.mq}, fit, streetsOf(S.c.stores).same), sub = s => [fd.on ? s.addr : '', hint(s)].filter(Boolean).join(' · ');
+    fill(box, list.length ? table(list.slice(0, ui.mlim || LIST_N), sub) : near.length ? [h('p', {class:'small muted', id:'ms-near'}, t('find_near')), table(near, sub)] : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
+      moreBtn(list.length, ui.mlim || LIST_N, () => { ui.mlim = (ui.mlim || LIST_N) + LIST_N; draw(); }));
+  };
+  draw();
   return [
     head, mode,
-    h('div', {class:'row'}, h('input', {id:'mq', class:'grow', type:'search', style:'min-width:200px', placeholder: t('search_store'), 'aria-label': t('search_store'), value: ui.mq, oninput: e => { ui.mq = e.target.value; ui.mlim = LIST_N; render(); }}),
-      selectEl('mstage', [['all', t('stage_any')]].concat(STAGES.map(s => [s, t('st_' + s)])), ui.mstage, v => { ui.mstage = v; ui.mlim = LIST_N; render(); }, {style:'width:auto', 'aria-label': t('stage')}),
-      selectEl('mowner', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; render(); }, {style:'width:auto', 'aria-label': t('s_owner')}),
-      selectEl('mlate', [['all', t('pg_any')], ['late', t('pg_late')]], ui.mlate || 'all', v => { ui.mlate = v; ui.mlim = LIST_N; render(); }, {style:'width:auto', 'aria-label': t('pg_at')})),
-    list.length ? h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, [t('s_name'), t('s_type'), t('s_district'), t('stage'), t('pg_at'), t('pg_next'), t('s_owner'), t('col_loc'), t('col_last')].map(x => h('th', null, x)), h('th', {class:'n', style:'white-space:normal;min-width:64px;line-height:1.25'}, t('col_s30')), h('th', {class:'n'}, t('col_recv')))),
-      h('tbody', null, list.slice(0, ui.mlim || LIST_N).map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
-        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), noInPill(s), flagPills(s.id), doorPill(s), missPill(s), dupPill(s.id), demoTag(s))), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)),
-        (() => { const pg = pathOf(s), nx = nextOf(s, pg); return [h('td', {'data-prog': pg.key}, t('pg_' + pg.key) + ' ' + pg.n + '/' + PSTEPS.length), h('td', {'data-next': nx.k}, h('div', {class:'row'}, h('span', null, nx.txt + (nx.due ? ' · ' + fmtShort(nx.due) : '')), nx.late ? h('span', {class:'pill warn'}, t('late_n', nx.late)) : null))]; })(),
-        h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); })))) : empty(S.c.stores.length ? t('no_match') : t('no_stores')),
-    moreBtn(list.length, ui.mlim || LIST_N, () => { ui.mlim = (ui.mlim || LIST_N) + LIST_N; render(); })
+    h('div', {class:'row'}, h('input', {id:'mq', class:'grow', type:'search', autocomplete:'off', style:'min-width:200px', placeholder: t('pick_q'), 'aria-label': t('pick_q'), value: ui.mq, oninput: e => { ui.mq = e.target.value; again(); }}),
+      selectEl('mstage', [['all', t('stage_any')]].concat(STAGES.map(s => [s, t('st_' + s)])), ui.mstage, v => { ui.mstage = v; again(); }, {style:'width:auto', 'aria-label': t('stage')}),
+      selectEl('mowner', [['all', t('owner_any')]].concat(owners), ui.mowner, v => { ui.mowner = v; again(); }, {style:'width:auto', 'aria-label': t('s_owner')}),
+      selectEl('mlate', [['all', t('pg_any')], ['late', t('pg_late')]], ui.mlate || 'all', v => { ui.mlate = v; again(); }, {style:'width:auto', 'aria-label': t('pg_at')})),
+    box
   ];
 }
 function vMOrders(){
