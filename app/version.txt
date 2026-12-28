@@ -1,1 +1,1 @@
-web build 2026-12-24 display stands counted, deliveries of testers only {"v":"4a11bc6b8c","sw":1}
+web build 2026-12-28 14-day follow-ups, 30-day counts, days left on every salon {"v":"3a3d1d48f5","sw":1}

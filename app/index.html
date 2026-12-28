@@ -479,7 +479,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '4a11bc6b8c';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '3a3d1d48f5';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -730,7 +730,7 @@ const D = {
   pick_store:['请先选择门店','Vui lòng chọn điểm bán'],
   pick_q:['搜店名、地址、区、联系人或电话','Tìm tên tiệm, địa chỉ, quận, SĐT'], pick_owed:['有欠款','Còn nợ'], pick_dist:['全部区域','Mọi quận'],
   pick_total:['共 {0} 家','Tổng {0} tiệm'], pick_found:['找到 {0} 家','Tìm thấy {0} tiệm'], pick_none:['没找到。换个字试试，或者清掉筛选。','Không tìm thấy. Thử từ khác hoặc bỏ bộ lọc.'],
-  pick_due:['该去的','Nên ghé'], pick_recent:['今天要去和最近去过的','Hôm nay sẽ ghé và mới ghé gần đây'], pick_byname:['全部（按店名）','Tất cả (theo tên tiệm)'], pick_clear:['清掉搜索和筛选','Xóa tìm kiếm và bộ lọc'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
+  pick_due:['该回访的','Cần ghé/gọi'], pick_recent:['今天要去和最近去过的','Hôm nay sẽ ghé và mới ghé gần đây'], pick_byname:['全部（按店名）','Tất cả (theo tên tiệm)'], pick_clear:['清掉搜索和筛选','Xóa tìm kiếm và bộ lọc'], store:['门店','Điểm bán'], choose:['请选择…','Chọn…'],
   purpose:['拜访目的','Mục đích'], result:['拜访结果','Kết quả'], stock:['库存情况','Tồn kho'],
   stage:['门店阶段','Giai đoạn'], note:['备注','Ghi chú'], next:['下次跟进日期','Ngày theo dõi tiếp'], photo:['现场照片','Ảnh tại tiệm'],
   wm_wait:['正在加水印…','Đang đóng dấu ảnh…'],
@@ -901,10 +901,10 @@ function IX(){
     counted = new Set(S.c.moves.filter(m => m.kind === 'sold' && m.vis).map(m => m.vis)),
     key = m => m.date + (m.kind === 'in' && m.tu && !counted.has(m.vis) ? ' 0' : ' 1') + m.at, mv = S.c.moves.map(m => [key(m), m]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]);
   for (const m of mv){
-    let k = stock.get(m.store); if (!k){ k = {on:{}, in:0, sold:0, back:0, batches:0, par:{}, f:{}, l:{}, t0:null, ls:null, s30:0, tst:{}, rack:0}; stock.set(m.store, k); }
+    let k = stock.get(m.store); if (!k){ k = {on:{}, in:0, sold:0, back:0, batches:0, par:{}, f:{}, l:{}, t0:null, li:null, ls:null, s30:0, tst:{}, rack:0}; stock.set(m.store, k); }
     const sign = m.kind === 'in' ? 1 : -1, n = qsum(m.items);
     if (m.kind !== 'sold'){ const T = tstOf(m); for (const sh in T) k.tst[sh] = (k.tst[sh] || 0) + sign * (Number(T[sh]) || 0); k.rack += sign * rackOf(m); }
-    if (m.kind === 'in'){ k.in += n; if (n){ k.batches++; if (!k.t0 || m.date < k.t0) k.t0 = m.date; } for (const sh in m.items || {}) if (!k.f[sh] || m.date < k.f[sh]) k.f[sh] = m.date; }
+    if (m.kind === 'in'){ k.in += n; if (!k.li || m.date > k.li) k.li = m.date; if (n){ k.batches++; if (!k.t0 || m.date < k.t0) k.t0 = m.date; } for (const sh in m.items || {}) if (!k.f[sh] || m.date < k.f[sh]) k.f[sh] = m.date; }
     else if (m.kind === 'sold'){ k.sold += n; if (!k.ls || m.date > k.ls) k.ls = m.date; if (m.date >= c30) k.s30 += n; for (const sh in m.items || {}) if (!k.l[sh] || m.date > k.l[sh]) k.l[sh] = m.date; } else k.back += n;
     for (const sh in m.items || {}) k.on[sh] = (k.on[sh] || 0) + sign * (Number(m.items[sh]) || 0);
     /* par = what the salon had of a shade right after its last delivery: a restock of 2 (3 again on the shelf) must not turn the target into 2 */
@@ -1366,7 +1366,8 @@ function hinter(st, fit, same){
   return s => [far(s), say(s)].filter(Boolean).join(' · ');
 }
 
-/* ---- the filters and what they leave. st: {q, stage, dist, street, owner}; o.owed: a chip for salons that owe ---- */
+/* ---- the filters and what they leave. st: {q, stage, dist, street, owner}; o.owed: a chip for salons that owe; o.due: unless something was
+   typed, the salon that is to be seen first comes first, those without a date at the end, by name ---- */
 function narrow(all, st, o){
   const ix = IX(), owes = s => (ix.recv.get(s.id) || 0) > 0, f = finder(st.q), fit = f.of(all), str = streetsOf(all);
   const tally = (l, key, label) => { const m = new Map(); for (const s of l){ const k = key(s); if (!k) continue; const x = m.get(k) || {n: 0, label: label(s, k)}; x.n++; m.set(k, x); } return m; };
@@ -1377,8 +1378,9 @@ function narrow(all, st, o){
   if (!chips.some(c => c[0] === st.stage)) st.stage = 'all';
   const res = byStreet.filter(s => st.stage === 'all' || (st.stage === 'owed' ? owes(s) : s.stage === st.stage));
   const away = st.near && S.here ? new Map(res.map(s => [s, hasXY(s) ? distM(S.here, s) : 1e9])) : null;
-  res.sort((a, b) => (away ? away.get(a) - away.get(b) : 0) || fit.get(a) - fit.get(b) || (st.stage === 'owed' ? (ix.recv.get(b.id) || 0) - (ix.recv.get(a.id) || 0) : 0) || a.name.localeCompare(b.name));
-  return {res, chips, typed: f.on, hint: hinter(st, fit, str.same), inArea: byOwner.length, inStreet: byArea.length, plain: !f.on && st.stage === 'all' && !st.dist && !st.street && !st.owner && !st.near,
+  const day = o && o.due && !f.on && !away ? new Map(res.map(s => [s, duesOf(s).at || '~'])) : null;
+  res.sort((a, b) => (away ? away.get(a) - away.get(b) : 0) || (day ? (day.get(a) < day.get(b) ? -1 : day.get(a) > day.get(b) ? 1 : 0) : 0) || fit.get(a) - fit.get(b) || (st.stage === 'owed' ? (ix.recv.get(b.id) || 0) - (ix.recv.get(a.id) || 0) : 0) || a.name.localeCompare(b.name));
+  return {res, chips, day, typed: f.on, hint: hinter(st, fit, str.same), inArea: byOwner.length, inStreet: byArea.length, plain: !f.on && st.stage === 'all' && !st.dist && !st.street && !st.owner && !st.near,
     areas: tally(byOwner, s => findKey(s).area.key, s => findKey(s).area.label), streets: tally(byArea, s => str.of.get(s.id), (s, k) => str.label.get(k)), owners: tally(byQ, s => s.owner, s => nameOf(s.owner))};
 }
 const clearFind = st => { st.q = ''; st.stage = 'all'; st.dist = ''; st.street = ''; st.owner = ''; st.near = false; };
@@ -1791,7 +1793,7 @@ function whoField(pre, contact, callAs, phone){
    back: where to go afterwards (the list of salons with something missing), else the salon's page */
 function storeForm(id, back){
   const s = storeOf(id); if (!s) return;
-  const f = Object.assign({name:'', type:'nail', district:'', addr:'', contact:'', phone:'', stage:'lead', owner: myId(), note:'', callAs:'', bestTime:'', tier:''}, s), done = () => back ? back() : storeSheet(id);
+  const f = Object.assign({name:'', type:'nail', district:'', addr:'', contact:'', phone:'', stage:'lead', owner: myId(), note:'', callAs:'', bestTime:''}, s), done = () => back ? back() : storeSheet(id);
   openSheet(t('edit_store'), body => {
     const el = {name: inputEl('s-name', f.name, {autocomplete:'off'}), district: inputEl('s-district', f.district), addr: inputEl('s-addr', f.addr), phone: inputEl('s-phone', f.phone, {type:'tel', inputmode:'tel', placeholder: t('s_phone'), 'aria-label': t('s_phone')}), bestTime: inputEl('s-best', f.bestTime, {placeholder: t('s_best_ph'), autocomplete:'off'}), loc: inputEl('s-loc', locText(s), {placeholder: t('loc_ph'), autocomplete:'off'}), note: h('textarea', {id:'s-note', rows:'2', class:'short'}, f.note || '')};
     const locWas = locText(s), map = mapBox(el.loc, {name: el.name, addr: el.addr, later: !!(hasXY(s) && String(s.addr || '').trim())}), who = whoField('s', f.contact, f.callAs, el.phone), err = errLine('s-err'), dups = h('div', {hidden: true}), pic = doorOn() && !hasDoor(s) && doorMay(s) ? picField('s-door', t('rec_ph_door')) : null;
@@ -1812,7 +1814,6 @@ function storeForm(id, back){
       if (!f.dupOk && (newPhone || newXY)){ const l = await findDups(newPhone ? el.phone.value : '', newXY ? L : null, s.id, name); if (l.length){ btn.disabled = false; f.dupOf = l[0].id;
         fill(dups, dupBox(l, 's-dups', () => { dups.hidden = true; }, () => { f.dupOk = true; dups.hidden = true; btn.click(); }, t('dup_go_edit'))); dups.hidden = false; try { dups.scrollIntoView({block:'nearest'}); } catch (z) {} return; } }
       const data = {name, type: f.type, district: el.district.value.trim() || distGuess(el.addr.value, L), addr: el.addr.value.trim(), phone: el.phone.value.trim(), stage: f.stage, owner: f.owner, note: el.note.value.trim(), bestTime: el.bestTime.value.trim()}; Object.assign(data, who.get(), kept ? null : locFields(L));
-      if (can('stores')) data.tier = TIERS.includes(f.tier) ? f.tier : '';
       if (data.stage === 'active' && !s.activeAt) data.activeAt = today();
       if (f.dupOk && f.dupOf) data.dupOf = f.dupOf;
       if (pic && pic.get()){ const st = await picStamp(pic.get(), true, name, placeTxt(data), s), fields = await doorSave(st); if (!fields){ btn.disabled = false; return toast(t('door_fail'), 'crit'); } Object.assign(data, fields); Object.assign(data, doorXY(L, st) || {}); }
@@ -1822,8 +1823,7 @@ function storeForm(id, back){
       h('div', {class:'f'}, h('label', {for:'s-loc'}, t('rec_loc')), el.loc, map.el, hereRow(el.loc, 's-here')),
       who.el, field(t('s_best'), el.bestTime),
       h('div', {class:'f2'}, field(t('stage'), selectEl('s-stage', stages.map(x => [x, t('st_' + x)]), f.stage, v => { f.stage = v; }), active ? null : t('stage_auto')), field(t('s_type'), selectEl('s-type', TYPES.map(x => [x, t('ty_' + x)]), f.type, v => { f.type = v; }))),
-      /* grading is a manager's later decision, not part of registering a salon */
-      can('stores') ? h('div', {class:'f2'}, field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })), field(t('tier'), selectEl('s-tier', [['', t('tier_none')]].concat(TIERS.map(x => [x, t('tier_n', x)])), TIERS.includes(f.tier) ? f.tier : '', v => { f.tier = v; }))) : null,
+      can('stores') ? field(t('s_owner'), selectEl('s-owner', peopleOpts(), f.owner, v => { f.owner = v; })) : null,
       field(t('note'), el.note), dups, btn));
   });
 }
@@ -1901,9 +1901,11 @@ function storeSheet(id){
     const line = (label, val) => val ? h('div', {class:'row small'}, h('span', {class:'muted', style:'min-width:' + (lang === 'zh' ? 76 : 116) + 'px'}, label), h('span', {class:'grow'}, val)) : null;
     const due = x => { const o = x.kind === 'sold' ? S.all.orders.find(o => o.move === x.id) : null; return o ? h('strong', {class:'amt'}, vnd(o.amount)) : null; };
     add(body, [
-      h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) && isMgr() ? h('span', {class:'pill warn', id:'tier-todo'}, t('tier_todo')) : null, s.type !== 'nail' ? h('span', {class:'pill'}, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))) : null, demoTag(s), dupPill(id)),
+      h('div', {class:'row'}, stagePill(s.stage), s.type !== 'nail' ? h('span', {class:'pill'}, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))) : null, demoTag(s), dupPill(id)),
       lostBanner(s),
       canWrite() && s.stage !== 'lost' && (may || s.stage === 'active') ? h('button', {class:'btn pri block big', id:'s-rec', type:'button', onclick: () => recordSheet({storeId: id, count: counts(s)})}, icon('check'), t(s.wait ? 'td_go' : counts(s) ? 'rb_cnt' : 'rec_go')) : null,
+      /* the follow-up in between: go there, or call */
+      canWrite() && s.stage !== 'lost' && !s.wait && (may || s.stage === 'active') ? h('div', {class:'row', id:'s-ways'}, counts(s) ? h('button', {class:'btn grow', id:'s-visit', type:'button', onclick: () => recordSheet({storeId: id})}, t('rec_visit')) : null, h('button', {class:'btn grow', id:'s-online', type:'button', onclick: () => contactSheet(id)}, t('ct_btn'))) : null,
       sk || recv || noIn(s) ? h('div', {class:'card', id:'s-goods', style:'padding:12px 14px;gap:8px;background:var(--sunken)'},
         noIn(s) ? h('div', {class:'row'}, h('span', {class:'pill warn', id:'s-noin'}, t('noin_pill')), h('span', {class:'grow'}), may ? h('button', {class:'btn sm', id:'s-noin-go', type:'button', onclick: () => recordSheet({storeId: id})}, t('td_fix')) : null) : null,
         sk && sk.in ? h('div', {class:'row'}, h('strong', {class:'grow', id:'sk-on'}, t('st_onhand', on)), h('span', {class:'small muted'}, t('st_sum', sk.in, sk.sold, sk.back))) : sk ? h('strong', {id:'sk-t-only'}, t('rec_on_t')) : null,
@@ -1922,7 +1924,6 @@ function storeSheet(id){
         line(t('note'), s.note)),
       hasLoc(s) ? h('div', {class:'row'}, extLink(mapUrl(s), 'btn sm grow', icon('pin'), t('s_map')), extLink(navUrl(s), 'btn sm grow', icon('route'), t('navigate'))) : null,
       h('details', {class:'more', id:'s-more', open: open || null, ontoggle: e => { open = e.currentTarget.open; }}, h('summary', null, t('s_more')), h('div', {class:'mgrid'},
-        canWrite() ? h('button', {class:'btn', id:'s-online', type:'button', onclick: () => contactSheet(id)}, t('ct_btn')) : null,
         h('button', {class:'btn', id:'s-msg', type:'button', onclick: () => msgSheet(id)}, t('tl_msg')), h('button', {class:'btn', id:'s-slip', type:'button', onclick: () => slipSheet(id)}, t('tl_slip')),
         canWrite() ? h('button', {class:'btn', id:'s-pay', type:'button', onclick: () => paySheet(id)}, t('s_payonly')) : null, (on || rest.length) && canWrite() ? h('button', {class:'btn', id:'sk-back', type:'button', onclick: () => backSheet(id)}, t('st_back')) : null,
         h('button', {class:'btn', id:'s-kb', type:'button', onclick: () => kbSheet()}, t('kb')),
@@ -1954,27 +1955,35 @@ function storeSheet(id){
 
 /* ================= field views ================= */
 /* today (12/23): one big button, where to go, what still has to be filled in, what was recorded. Nothing that is empty is shown */
-/* the rep's salons that are due: by the agreed date or the cycle; also when the owner said online that stock is running out (src/b6-follow.js) */
-function dueStores(){
-  const ix = IX(), d = today(), me = myId();
-  return S.c.stores.filter(s => s.owner === me && !s.wait).map(s => { const said = saidLow(s.id), du = dueOf(s); return {s, v: ix.last.get(s.id), said, du: said && (!du || said.date < du) ? said.date : du}; })
-    .filter(o => o.du && o.du <= d && (!o.v || o.v.date < d)).sort((a, b) => a.du < b.du ? -1 : a.du > b.du ? 1 : 0);
+/* the rep's salons for which something is coming (duesOf, src/b6-follow.js), the nearest first */
+function datedStores(){
+  const me = myId();
+  return S.c.stores.filter(s => s.owner === me && !s.wait).map(s => Object.assign(duesOf(s), {s})).filter(o => o.at).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.s.name.localeCompare(b.s.name));
+}
+/* one that is due: what for, since when, and the way to record it. The count needs a visit; a follow-up may as well be a call or a message */
+function dueRow(o){
+  const s = o.s, d = today(), b = (k, label, on) => h('button', {class:'btn sm', type:'button', 'data-do': k, onclick: on}, label);
+  return h('div', {class:'item', 'data-due': s.id}, h('div', {class:'stack grow', style:'gap:4px'},
+    h('div', {class:'row'}, h('button', {class:'linkish', type:'button', onclick: () => storeSheet(s.id)}, s.name), o.care && o.care <= d ? leftPill('care', o.care) : null, o.count && o.count <= d ? leftPill('count', o.count) : null),
+    h('div', {class:'row', style:'flex-wrap:nowrap'}, h('span', {class:'s grow' + (o.now === 'said' ? ' crit-text' : '')}, dueWhy(o)), hasLoc(s) ? extLink(navUrl(s), 'icon-btn', icon('pin'), h('span', {class:'vh'}, t('navigate'))) : null,
+      o.now !== 'care' && counts(s) ? b('count', t('rec_go_cs'), () => recordSheet({storeId: s.id, count: true})) : [b('visit', t('du_visit'), () => recordSheet({storeId: s.id})), b('online', t('du_online'), () => contactSheet(s.id))])));
 }
 function vToday(){
   const d = today(), me = myId(), ix = IX(), ui = S.ui;
   const mine = S.c.tasks.filter(x => x.date === d && x.who === me).sort((a, b) => (a.seq || 0) - (b.seq || 0)), recs = myRecs(d), paid = loosePays(d);
   let nextSeen = false;
   const stops = mine.map((x, i) => {
-    const s = ix.store.get(x.store), done = x.status === 'done', isNext = !done && !nextSeen; if (isNext) nextSeen = true;
+    const s = ix.store.get(x.store), done = x.status === 'done', isNext = !done && !nextSeen, due = s && counts(s) ? planOf(s).count : null, cs = !!due && (x.purpose === 'collect' || due <= d); if (isNext) nextSeen = true;   /* cs: the count is what this stop is for */
     return h('li', {class:'stop ' + (done ? 'done' : isNext ? 'next' : 'todo')},
       h('span', {class:'stop-no'}, done ? icon('check') : String(i + 1)),
       h('div', {class:'stop-body'},
         h('div', {class:'row'}, h('button', {class:'linkish grow', type:'button', onclick: () => storeSheet(x.store)}, s ? s.name : t('gone_store')), purposePill(x.purpose), demoTag(x)),
         placeTxt(s) ? h('span', {class:'small muted'}, placeTxt(s)) : null, x.note ? h('span', {class:'small'}, x.note) : null,
         done ? h('span', {class:'small muted'}, t('checked', fmtTime(x.doneAt || '')))
-             : h('div', {class:'row'}, s && s.stage !== 'lost' ? h('button', {class:'btn sm ' + (isNext ? 'pri' : ''), type:'button', 'data-task': x.id, onclick: () => recordSheet({storeId: x.store, taskId: x.id, count: counts(s)})}, icon('check'), t(counts(s) ? 'rec_go_cs' : 'rec_go')) : null, hasLoc(s) ? extLink(navUrl(s), 'btn sm', icon('pin'), t('navigate')) : null)));
+             : h('div', {class:'row'}, s && s.stage !== 'lost' ? h('button', {class:'btn sm ' + (isNext ? 'pri' : ''), type:'button', 'data-task': x.id, onclick: () => recordSheet({storeId: x.store, taskId: x.id, count: cs})}, icon('check'), t(cs ? 'rec_go_cs' : 'rec_go')) : null, hasLoc(s) ? extLink(navUrl(s), 'btn sm', icon('pin'), t('navigate')) : null)));
   });
-  const due = dueStores().filter(o => !mine.some(x => x.store === o.s.id));
+  /* six lines: what is due, and as long as there is room what comes next */
+  const dated = datedStores().filter(o => !mine.some(x => x.store === o.s.id)), due = dated.filter(o => o.now), soon = dated.filter(o => !o.now).slice(0, Math.max(0, 6 - due.length));
   const nt = noticeOn(), got = S.c.stores.filter(s => s.owner === me && s.handedAt && s.handedAt >= addDays(d, -7)), shown = ui.dueAll ? due : due.slice(0, 6);
   return [
     h('header', {class:'page-head'}, h('div', null, h('p', {class:'eyebrow'}, fmtDay(d)), h('h1', null, S.me.name ? t('hi', S.me.name) : t('hi0')))),
@@ -1983,8 +1992,8 @@ function vToday(){
     canWrite() ? h('div', {class:'duo'}, [['rec-open', 'plus', 'new', () => recordSheet()], ['rec-old', 'shop', 'old', () => recordSheet({old: true})], ['rec-count', 'receipt', 'cnt', () => recordSheet({old: true, count: true})], ['rec-online', 'phone', 'on', onlineSheet]].map(([id, ic, k, fn]) => h('button', {class:'btn ' + (k === 'new' ? 'pri' : 'soft'), id, type:'button', onclick: fn}, icon(ic), h('span', null, h('b', null, t('rb_' + k)), h('small', null, t('rb_' + k + '_d')))))) : null,
     S.c.stores.some(s => s.owner === me) ? h('button', {class:'findbar', id:'find-open', type:'button', onclick: openFind}, icon('find'), t('find_btn') + (lang === 'zh' ? '：' : ': ') + t('find_by')) : null,
     mine.length ? sec(t('today_route'), h('span', {class:'small muted'}, t('done_of', mine.filter(x => x.status === 'done').length, mine.length)), h('ol', {class:'route'}, stops)) : null,
-    due.length ? sec(t('due_title', due.length), null, h('div', {class:'list', id:'due-list'}, shown.map(o => h('div', {class:'item', 'data-due': o.s.id}, h('div', {class:'stack grow', style:'gap:2px'}, h('div', {class:'row'}, h('button', {class:'linkish', type:'button', onclick: () => storeSheet(o.s.id)}, o.s.name), o.du < d && !o.said ? h('span', {class:'pill warn'}, t('late_n', diffDays(d, o.du))) : null), h('span', {class:'s' + (o.said ? ' crit-text' : '')}, dueWhy(o.s))),
-        hasLoc(o.s) ? extLink(navUrl(o.s), 'icon-btn', icon('pin'), h('span', {class:'vh'}, t('navigate'))) : null, h('button', {class:'btn sm', type:'button', onclick: () => recordSheet({storeId: o.s.id, count: counts(o.s)})}, t(counts(o.s) ? 'rec_go_cs' : 'rec_go_s'))))),
+    due.length || soon.length ? sec(t(due.length ? 'due_title' : 'soon_title', due.length), h('button', {class:'btn sm', id:'due-more', type:'button', onclick: () => { clearFind(findState()); go('stores'); }}, t('soon_all')), h('div', {class:'list', id:'due-list'}, shown.map(dueRow),
+        due.length && soon.length ? h('div', {class:'tl-day'}, t('soon_title')) : null, soon.map(o => h('button', {class:'item', type:'button', 'data-soon': o.s.id, onclick: () => storeSheet(o.s.id)}, h('span', {class:'t grow'}, o.s.name), leftPill(o.care === o.at && o.count !== o.at ? 'care' : 'count', o.at)))),
       due.length > shown.length ? h('button', {class:'btn block', id:'due-all', type:'button', onclick: () => { ui.dueAll = true; render(); }}, t('td_more', due.length - shown.length)) : null) : null,
     todoCard(),
     got.length ? sec(t('ho_new'), null, h('div', {class:'list'}, got.map(s => h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)}, h('div', {class:'stack grow'}, h('span', {class:'t'}, s.name), h('span', {class:'s'}, t('ho_from_who', nameOf(s.prevOwner)))), stagePill(s.stage))))) : null,
@@ -1993,12 +2002,13 @@ function vToday(){
   ];
 }
 function storeRow(s, hint){
-  const ix = IX(), lv = ix.last.get(s.id), recv = ix.recv.get(s.id) || 0, marks = [noInPill(s), doorPill(s) || missPill(s)].filter(Boolean);
+  const ix = IX(), lv = ix.last.get(s.id), recv = ix.recv.get(s.id) || 0, marks = duePills(duesOf(s)).concat(noInPill(s), doorPill(s) || missPill(s)).filter(Boolean),
+    end = [s.stage === 'active' ? null : stagePill(s.stage), recv > 0 ? h('span', {class:'crit-text'}, t('recv', vndShort(recv))) : null].filter(Boolean);
   return h('button', {class:'item', type:'button', onclick: () => storeSheet(s.id)},
-    h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, s.name), tierPill(s), flagPills(s.id), demoTag(s)),
+    h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, s.name), flagPills(s.id), demoTag(s)),
       h('span', {class:'s'}, [placeTxt(s), hint, lv ? t('last_visit', fmtShort(lv.date)) : null].filter(Boolean).join(' · ') || '—'),
-      marks.length ? h('div', {class:'row'}, marks) : null),
-    h('div', {class:'end'}, stagePill(s.stage), recv > 0 ? h('span', {class:'crit-text'}, t('recv', vndShort(recv))) : null));
+      marks.length ? h('div', {class:'row', style:'gap:6px'}, marks) : null),
+    end.length ? h('div', {class:'end'}, end) : null);
 }
 /* the salons (12/23: found by name, street, area, contact or phone, see src/a2-find.js). Typing and choosing redraw the list only */
 function vStores(){
@@ -2007,12 +2017,12 @@ function vStores(){
   const ctl = h('div', {class:'pick-ctl'}), count = h('div', {class:'row small muted', id:'st-n'}), list = h('div', {class:'stack', id:'st-list'});
   const again = () => { st.lim = LIST_N; draw(); };
   const draw = () => {
-    const nr = narrow(all, st), row = s => storeRow(s, nr.hint(s)), top = nr.plain && nr.res.length > 12 ? recentStores(nr.res, 5) : [];
+    const nr = narrow(all, st, {due: true}), row = s => storeRow(s, nr.hint(s)), rows = nr.res.slice(0, st.lim), n = nr.day ? rows.filter(s => nr.day.get(s) !== '~').length : rows.length, here = nr.plain ? hereBtn('st', st, all, again) : null;
     fill(ctl, narrowCtl('st', st, nr, again), nr.plain ? poolBtn() : null);
     count.hidden = nr.plain; fill(count, h('span', {class:'grow row'}, nr.res.length ? t(st.near ? 'find_here_n' : 'pick_found', nr.res.length) : null, h('button', {class:'linkish', type:'button', id:'st-clear', onclick: () => { clearFind(st); q.value = ''; again(); }}, t('pick_clear'))), nr.plain ? null : hereBtn('st', st, all, again));
     fill(list, !all.length ? empty(t(canWrite() ? 'no_stores_f' : 'no_stores')) : [
-      nr.plain && nr.res.length ? h('div', {class:'row'}, h('div', {class:'tl-day grow'}, t(top.length ? 'pick_recent' : 'pick_byname')), hereBtn('st', st, all, again)) : null, top.length ? h('div', {class:'list', id:'st-top'}, top.map(row)) : null, top.length ? h('div', {class:'tl-day'}, t('pick_byname')) : null,
-      nr.res.length ? h('div', {class:'list', id:'st-res'}, nr.res.slice(0, st.lim).map(row)) : noFind('st', all, st, storeRow, canWrite() ? x => recordSheet(x) : null),
+      nr.day && rows.length ? h('div', {class:'row'}, h('div', {class:'tl-day grow'}, t(n ? 'st_left' : 'st_nodate')), here) : null,
+      rows.length ? h('div', {class:'stack', id:'st-res'}, n ? h('div', {class:'list'}, rows.slice(0, n).map(row)) : null, n && n < rows.length ? h('div', {class:'tl-day'}, t('st_nodate')) : null, n < rows.length ? h('div', {class:'list'}, rows.slice(n).map(row)) : null) : noFind('st', all, st, storeRow, canWrite() ? x => recordSheet(x) : null),
       moreBtn(nr.res.length, st.lim, () => { st.lim += LIST_N; draw(); })]);
   };
   draw();
@@ -2089,16 +2099,16 @@ Object.assign(D, {
   kb_vi:['越南语原句','Câu tiếng Việt'], kb_ask:['没找到？上报新问题','Không thấy? Báo câu hỏi mới'],
   kb_open:['进店','Vào tiệm'], kb_obj:['店主的顾虑','Băn khoăn của chủ tiệm'], kb_deal:['合作与结算','Hợp tác & thanh toán'], kb_prod:['产品','Sản phẩm'], kb_sell:['帮店里卖','Giúp tiệm bán'],
   kb_care:['回访补货','Ghé lại & bổ sung'], kb_issue:['出了问题','Khi có sự cố'], kb_local:['本地习惯','Thói quen địa phương'], kb_coach:['带教与对练','Kèm cặp & luyện tập'], kb_other:['其他','Khác'],
-  tier:['门店级别','Hạng điểm bán'], tier_n:['{0} 级','Hạng {0}'], tier_none:['未定级','Chưa xếp hạng'], tier_todo:['待定级','Chờ xếp hạng'], col_s30:['近 30 天售出','Bán 30 ngày'],
+  col_s30:['近 30 天售出','Bán 30 ngày'],
   s_call:['称呼','Cách xưng hô'], s_best:['合适的到店时间','Giờ ghé phù hợp'], s_best_ph:['例如：周二上午；中午午休','Ví dụ: sáng thứ Ba; trưa nghỉ'],
-  late_n:['逾期 {0} 天','Trễ {0} ngày'],
+  late_n:['逾期 {0} 天','Trễ {0} ngày'], left_n:['还有 {0} 天','Còn {0} ngày'], left_0:['今天','Hôm nay'], du_care:['回访 {0}','Ghé/gọi: {0}'], du_count:['对账 {0}','Đối chiếu: {0}'],
+  st_left:['离回访、对账还有几天','Còn mấy ngày đến lần ghé/gọi, đối chiếu'], st_nodate:['没定日期的，按店名','Chưa hẹn ngày (theo tên tiệm)'],
   due:['该回访的门店','Điểm bán đến hạn ghé lại'], due_on:['应在 {0} 回访','Cần ghé lại ngày {0}'], 
   fl_dorm:['{0} 天没有销售记录','{0} ngày chưa ghi nhận bán'], fl_slow:['{0} 个色号超过 {1} 天没卖','{0} mã màu hơn {1} ngày chưa bán'],
   fl_fix:['先查位置、试用装、店员有没有介绍；调整后还不动，再换色号。不靠降价。','Kiểm tra vị trí, hàng thử, nhân viên có giới thiệu không; chỉnh xong vẫn chậm thì mới đổi màu. Không giảm giá.'],
-  fl_s30:['近 30 天售出 {0} 支','30 ngày qua bán {0} cây'], 
   fl_slow_s:['滞销 {0}','Chậm {0}'], fl_dorm_s:['沉睡 {0} 天','Ngủ {0} ngày'],
-  rules:['回访规则','Quy tắc ghé lại'], ru_note:['这些天数是默认的建议值，请按公司规定修改。改了以后，“该回访的门店”和各种提示按新天数计算。','Các số ngày này là gợi ý mặc định, hãy sửa theo quy định công ty. Sau khi sửa, danh sách “đến hạn ghé lại” và các nhắc nhở sẽ tính theo số mới.'],
-  ru_cycle:['{0} 级：每几天回访','Hạng {0}: mấy ngày ghé một lần'], ru_grow:['培育期天数（期满提醒定级）','Số ngày nuôi (hết hạn nhắc xếp hạng)'], ru_slow:['色号几天没卖算滞销','Mã màu mấy ngày chưa bán là chậm'],
+  rules:['回访和对账规则','Quy tắc ghé/gọi, đối chiếu'], ru_note:['已合作的店都按这个来。回访：到店、打电话、发 Zalo 都算，从上次联系或铺货那天算起，跟店主约了日期的按约的日期。对账收款：要到店，从上次对账那天算起，还没对过的从铺货那天算起。','Áp dụng cho mọi tiệm đang hợp tác. Ghé/gọi: ghé tiệm, gọi điện hay nhắn Zalo đều tính, kể từ lần liên hệ hoặc giao hàng gần nhất; đã hẹn ngày với chủ tiệm thì theo ngày hẹn. Đối chiếu, thu tiền: phải đến tiệm, tính từ lần đối chiếu gần nhất, chưa đối chiếu lần nào thì tính từ ngày giao hàng.'],
+  ru_days:['几天回访一次','Mấy ngày ghé/gọi một lần'], ru_count:['几天对账收款一次','Mấy ngày đối chiếu một lần'], ru_slow:['色号几天没卖算滞销','Mã màu mấy ngày chưa bán là chậm'],
   ru_dorm:['门店几天没销售算沉睡','Tiệm mấy ngày chưa bán là “ngủ”'], ru_bad:['请填 1 到 365 之间的天数','Hãy nhập số ngày từ 1 đến 365'],
   slot_title:['各时段见到店主的比例（近 30 天）','Tỷ lệ gặp chủ tiệm theo khung giờ (30 ngày)'],
   slot_none:['还没有带时间的到店记录。','Chưa có lượt ghé nào có giờ cụ thể.'],
@@ -2110,21 +2120,30 @@ Object.assign(D, {
   sm_msg:['发给店主的消息','Tin nhắn gửi chủ tiệm'], sm_copy:['复制消息','Sao chép tin nhắn'],
 });
 
-/* ---- store tier and revisit cycle. The day counts are company policy: these are defaults, the manager changes them in meta/rules ---- */
-const RULE0 = {A:7, B:14, C:30, grow:90, slow:28, dorm:30}, TIERS = ['A','B','C'];
+/* ---- the rule for partner salons, the same for all of them (boss, 12/28: "暂时不需要做那么复杂，都按照14天回访就行了", then "14天一次回访，30天
+   一次对账收款，线上回访也算回访"; the levels A, B, C with a cycle each are gone). Defaults; a manager changes them in meta/rules ---- */
+const RULE0 = {days:14, count:30, slow:28, dorm:30};
 const rules = () => { const r = Object.assign({}, RULE0), x = S.rules || {}; for (const k in RULE0) if (Number(x[k]) > 0) r[k] = Number(x[k]); return r; };
-const cycleOf = s => s && s.stage === 'active' ? rules()[TIERS.includes(s.tier) ? s.tier : 'B'] : 0;
-const tierPill = s => s && TIERS.includes(s.tier) ? h('span', {class:'pill acc'}, t('tier_n', s.tier)) : null;
-/* when the store should be seen next: the date agreed at the last visit, else last visit + the cycle of its tier */
-/* a partner salon nobody has checked in at yet counts from the day it became a partner, its first delivery (boss, 12/9) */
-function dueOf(s){ if (s.stage === 'lost') return null; const lv = IX().last.get(s.id), n = cycleOf(s); if (!lv) return n && s.activeAt ? addDays(s.activeAt, n) : null; if (lv.next) return lv.next; return n ? addDays(lv.date, n) : null; }
-/* an active store past its growing period that nobody has graded yet */
-const toTier = s => s.stage === 'active' && !TIERS.includes(s.tier) && !!s.activeAt && diffDays(today(), s.activeAt) >= rules().grow;
+/* the two days of a salon, null where there is none.
+   care: the next follow-up, at the salon or online: the day agreed with the owner at the last visit or online since then; else, for a
+   partner, `days` days after the last contact, which is a visit, an online follow-up or a delivery (one nobody has been in touch with counts
+   from the day it became a partner);
+   count: the next count with the payment, for which somebody has to go there: `count` days after the last one, else after the first delivery */
+function planOf(s){
+  const r = {care: null, count: null}; if (s.stage === 'lost') return r;
+  const R = rules(), k = IX().stock.get(s.id), x = PX().get(s.id) || {}, lv = IX().last.get(s.id), partner = s.stage === 'active',
+    at = [lv && lv.date, x.c && x.c.date, k && k.li, s.activeAt].filter(Boolean).sort().pop(), hen = x.cx && (!lv || String(x.cx.at) > String(lv.at)) ? x.cx : lv && lv.next ? lv : null;
+  r.care = hen && (hen.next > at || hen.date === at) ? hen.next : partner && at ? addDays(at, R.days) : null;
+  if (partner && k && k.t0 && qsum(k.on) > 0) r.count = addDays(x.cl || k.t0, R.count);
+  return r;
+}
 /* shades in the store with no recorded sale for `slow` days; a store with stock and no recorded sale for `dorm` days.
-   Sales are recorded when the rep counts, so "no sale" can also mean nobody has counted. */
+   What was sold is known on the day of a count only, and that comes every 30 days (12/28): measured up to the last count, so that no salon
+   and no shade is called slow just because nobody has counted yet. */
 function flowOf(id){
-  const k = IX().stock.get(id), R = rules(), d = today();
+  const k = IX().stock.get(id), R = rules(), d = (PX().get(id) || {}).cl;
   if (!k || !k.t0) return {on: 0, s30: 0, dorm: 0, slow: []};
+  if (!d) return {on: qsum(k.on), s30: k.s30 || 0, dorm: 0, slow: []};
   const on = qsum(k.on), idle = diffDays(d, k.ls || k.t0);
   return {on, s30: k.s30 || 0, dorm: on > 0 && idle >= R.dorm ? idle : 0, slow: Object.keys(k.on).filter(sh => k.on[sh] > 0 && k.f[sh] && diffDays(d, k.l[sh] || k.f[sh]) >= R.slow).sort()};
 }
@@ -2186,8 +2205,7 @@ function rulesSheet(){
       for (const k in RULE0){ const n = digits(el[k].value); if (n < 1 || n > 365) return toast(t('ru_bad'), 'crit'); data[k] = n; }
       btn.disabled = true; if (await W(db.doc('meta/rules').set(data), t('saved'))) closeSheet(); else btn.disabled = false;
     }}, h('p', {class:'small muted'}, t('ru_note')),
-      h('div', {class:'f2'}, num('A', t('ru_cycle', 'A')), num('B', t('ru_cycle', 'B'))), h('div', {class:'f2'}, num('C', t('ru_cycle', 'C')), num('grow', t('ru_grow'))),
-      h('div', {class:'f2'}, num('slow', t('ru_slow')), num('dorm', t('ru_dorm'))), btn),
+      h('div', {class:'f2'}, num('days', t('ru_days')), num('count', t('ru_count'))), h('div', {class:'f2'}, num('slow', t('ru_slow')), num('dorm', t('ru_dorm'))), btn),
       h('h3', null, t('slot_title')), slotTable()]);
   });
 }
@@ -3139,7 +3157,7 @@ function msgCtx(storeId, hen){
   const low = k ? Object.keys(k.on).filter(sh => (k.on[sh] || 0) <= 1 && (k.par[sh] || 0) > 0).sort() : [], slow = st ? flowOf(st.id).slow : [];
   /* goods, testers and stands in one phrase */
   const lotVi = (m, T, r) => { const a = [qsum(m) ? qsum(m) + ' cây (' + items(m) + ')' : null, qsum(T) ? qsum(T) + ' cây hàng thử' : null, r > 0 ? r + ' kệ trưng bày' : null].filter(Boolean); return a.length > 1 ? a.slice(0, -1).join(', ') + ' và ' + a[a.length - 1] : a[0] || ''; };
-  const onN = k ? qsum(k.on) : 0, due = st ? dueOf(st) : null, o = orgOf();
+  const onN = k ? qsum(k.on) : 0, due = st ? planOf(st).care : null, o = orgOf();
   const henTxt = hen || (due ? 'ngày ' + dm(due) : '');
   const tk = o.stk ? o.stk + (o.bankName ? ' – ' + o.bankName : '') + ' – ' + (o.holder || o.name) : ph('số tài khoản');
   const info = !st ? '' : !k || !k.t0 ? (k && qsum(k.tst) ? t('rec_on_t') : t('mi_none')) : [t('mi_on', onN), low.length ? t('mi_low', low.join(', ')) : null, slow.length ? t('mi_slow', slow.join(', ')) : null, owe > 0 ? t('mi_owe', vnd(owe)) : null, due ? t('mi_next', fmtShort(due)) : null].filter(Boolean).join(' · ');
@@ -3183,16 +3201,17 @@ function msgSheet(storeId){
    Three things he asked for in one go:
    1. online follow-ups ("除了线下回访，还要有一个线上回访的功能"; "线上回访是不能顶替到店的"): a message, call or video call with
       the owner, recorded on the salon. Stored with the visits and marked `online` (zalo / call / video); a-core.js takes them
-      out of the visits (splitOnline), so they never count as a visit, never move the revisit date, and need no position or
-      on-site photo. A chat screenshot may be attached; for a message the form reminds once. If the owner says stock is low
-      or out, the salon goes onto the rep's due list.
+      out of the visits (splitOnline), so they never count as a visit to the salon and need no position or on-site photo. Since
+      12/28 they do count as the follow-up that is due every 14 days ("线上回访也算回访"); the count every 30 days needs a visit.
+      A chat screenshot may be attached; for a message the form reminds once. If the owner says stock is low or out, the salon
+      goes onto the rep's due list.
    2. a progress line per salon ("每个店是不是要做一个跟进的时间轴？这样员工和管理都能明确现在的进度"): six steps worked out
       from what is already recorded, and the next step with its date. Boss, 12/9 16:57: no "tried the shades and added
       Zalo" step and no grading step; the line only says what has happened, it is not a script to follow.
    3. the salon's history as a timeline by day, with the events that were not in it before (registered, front-door photo,
       became a partner, handed over, online follow-ups). */
 Object.assign(D, {
-  ct_title:['线上回访','Theo dõi trực tuyến'], ct_btn:['线上回访','Theo dõi online'], ct_hint:['用 Zalo、电话或视频联系了店主，在这里记一笔。它不算到店拜访，到店回访的日期不变。','Đã liên hệ chủ tiệm qua Zalo, điện thoại hoặc video thì ghi lại ở đây. Không tính là lượt ghé tiệm; ngày cần ghé lại không đổi.'],
+  ct_title:['线上回访','Theo dõi trực tuyến'], ct_btn:['线上回访','Theo dõi online'], ct_hint:['用 Zalo、电话或视频联系了店主，在这里记一笔。也算一次回访，天数重新算起；对账收款要到店。','Đã liên hệ chủ tiệm qua Zalo, điện thoại hoặc video thì ghi lại ở đây. Cũng tính là một lần ghé/gọi, số ngày tính lại từ đầu; đối chiếu, thu tiền thì phải đến tiệm.'],
   ct_ch:['联系方式','Cách liên hệ'], ct_zalo:['Zalo 消息','Tin nhắn Zalo'], ct_call:['电话','Gọi điện'], ct_video:['视频','Gọi video'],
   ct_stock:['店主说的库存情况','Tồn hàng theo lời chủ tiệm'], ct_none:['没问','Chưa hỏi'], ct_note:['店主说了什么','Chủ tiệm nói gì'], ct_note_need:['写一句店主说了什么','Hãy ghi một câu chủ tiệm đã nói gì'],
   ct_next:['约的下次时间（可不填）','Lần hẹn tới (không bắt buộc)'], ct_shot:['聊天截图（可不传）','Ảnh chụp màn hình trò chuyện (không bắt buộc)'], ct_shot_view:['聊天截图','Ảnh chụp trò chuyện'],
@@ -3202,18 +3221,18 @@ Object.assign(D, {
   pg_title:['跟进进度','Tiến độ theo dõi'], pg_reg:['登记','Đăng ký'], pg_visit:['第一次到店','Ghé lần đầu'], pg_in:['首批铺货','Giao lô đầu'], pg_tst:['放了试用装','Đã để hàng thử'],
   pg_count:['第一次对账','Đối chiếu lần đầu'], pg_pay:['第一次回款','Thu tiền lần đầu'], pg_restock:['补货','Bổ sung hàng'],
   pg_next:['下一步','Bước tiếp theo'], pg_at:['进度','Tiến độ'], pg_late:['只看逾期的','Chỉ xem tiệm trễ hạn'], pg_any:['全部进度','Mọi tiến độ'],
-  nx_visit:['去第一次拜访','Ghé tiệm lần đầu'], nx_in:['促成首批铺货','Chốt giao lô đầu'], nx_count:['到店对账（铺货后还没对过）','Đến đối chiếu (chưa đối chiếu từ khi giao hàng)'],
-  nx_pay:['收款 {0}','Thu {0}'], nx_care:['按周期回访','Ghé lại theo chu kỳ'], nx_paused:['已暂停','Đã tạm dừng'], nx_due:['{0} 前','trước {0}'],
+  nx_visit:['去第一次拜访','Ghé tiệm lần đầu'], nx_in:['促成首批铺货','Chốt giao lô đầu'], nx_count:['对账收款','Đối chiếu, thu tiền'],
+  nx_care:['回访','Ghé hoặc gọi lại'], nx_paused:['已暂停','Đã tạm dừng'], nx_due:['{0} 前','trước {0}'],
   ev_reg:['登记门店','Đăng ký tiệm'], ev_door:['加了正门照片','Thêm ảnh mặt tiền'], ev_active:['开始合作','Bắt đầu hợp tác'], ev_handed:['换负责人：{0} → {1}','Đổi người phụ trách: {0} → {1}']
 });
 const CHANNELS = ['zalo', 'call', 'video'], PSTEPS = ['reg', 'visit', 'in', 'count', 'pay', 'restock'];
 /* ---- what each salon has been through, in one pass over the records ---- */
 function progIndex(visits, moves, pays, contacts){
-  const m = new Map(), G = id => { let o = m.get(id); if (!o){ o = {ins: []}; m.set(id, o); } return o; }, min = (o, k, d) => { if (d && (!o[k] || d < o[k])) o[k] = d; };
-  for (const v of visits){ const o = G(v.store); min(o, 'visit', v.date); if (v.cnt != null) min(o, 'count', v.date); }   /* counted, even if nothing had been sold */
-  for (const x of moves){ const o = G(x.store); if (x.kind === 'in'){ if (qsum(x.items)) o.ins.push(x.date); else if (qsum(tstOf(x))) min(o, 'tst', x.date); } else if (x.kind === 'sold') min(o, 'count', x.date); }
+  const m = new Map(), G = id => { let o = m.get(id); if (!o){ o = {ins: []}; m.set(id, o); } return o; }, min = (o, k, d) => { if (d && (!o[k] || d < o[k])) o[k] = d; }, cnt = (o, d) => { min(o, 'count', d); if (d && (!o.cl || d > o.cl)) o.cl = d; };   /* cl: the last count */
+  for (const v of visits){ const o = G(v.store); min(o, 'visit', v.date); if (v.cnt != null) cnt(o, v.date); }   /* counted, even if nothing had been sold */
+  for (const x of moves){ const o = G(x.store); if (x.kind === 'in'){ if (qsum(x.items)) o.ins.push(x.date); else if (qsum(tstOf(x))) min(o, 'tst', x.date); } else if (x.kind === 'sold') cnt(o, x.date); }
   for (const p of pays) min(G(p.store), 'pay', p.date);
-  for (const c of contacts || []){ const o = G(c.store); o.cn = (o.cn || 0) + 1; if (!o.c || String(c.at) > String(o.c.at)) o.c = c; }
+  for (const c of contacts || []){ const o = G(c.store); o.cn = (o.cn || 0) + 1; if (!o.c || String(c.at) > String(o.c.at)) o.c = c; if (c.next && (!o.cx || String(c.at) > String(o.cx.at))) o.cx = c; }   /* the last one, and the last with a date for the next */
   for (const o of m.values()) o.ins.sort();
   return m;
 }
@@ -3229,25 +3248,39 @@ function pathOf(s, px){
 }
 /* the owner said online, after the last visit at the salon, that stock is low or out */
 function saidLow(id){ const o = PX().get(id), c = o && o.c, lv = IX().last.get(id); return c && (c.stock === 'low' || c.stock === 'out') && (!lv || lv.date < c.date) ? c : null; }
+/* what is coming for a salon: the two days (planOf, src/b2-flow.js) and the owner's word that stock is running out, which puts it on the list
+   at once. at: the first of them; now: what has to be done today or is late, the count before the follow-up it includes */
+function duesOf(s){
+  const p = planOf(s), d = today(), said = s.stage === 'lost' ? null : saidLow(s.id);
+  return {care: p.care, count: p.count, said, at: [p.care, p.count, said && said.date].filter(Boolean).sort()[0] || null, now: p.count && p.count <= d ? 'count' : said ? 'said' : p.care && p.care <= d ? 'care' : ''};
+}
+/* how many days are left, as the reps read it on every salon of theirs (boss, 12/28: "需要让员工能知道自己的店的情况，比如A店离回访还有3天这种") */
+const leftTxt = du => { const n = diffDays(du, today()); return n < 0 ? t('late_n', -n) : n ? t('left_n', n) : t('left_0'); };
+function leftPill(k, du, bare){ const n = diffDays(du, today()), x = leftTxt(du); return h('span', {class:'pill' + (n < 0 ? ' warn' : n ? '' : ' acc'), 'data-k': k, 'data-left': String(n)}, bare ? x : t('du_' + k, x.charAt(0).toLowerCase() + x.slice(1))); }
+const saidPill = c => c ? h('span', {class:'pill crit'}, t('ct_said_' + c.stock)) : null;
+const duePills = o => [saidPill(o.said), o.care ? leftPill('care', o.care) : null, o.count ? leftPill('count', o.count) : null].filter(Boolean);
 /* what to do next and by when (own salons and the managers' view; needs the salon in the main index) */
 function nextOf(s, pg){
-  pg = pg || pathOf(s); const lv = IX().last.get(s.id), recv = Math.max(0, IX().recv.get(s.id) || 0), du = dueOf(s), late = du && du < today() ? diffDays(today(), du) : 0;
+  pg = pg || pathOf(s); const p = planOf(s), late = du => du && du < today() ? diffDays(today(), du) : 0;
   if (s.stage === 'paused') return {k: 'paused', txt: t('nx_paused'), due: null, late: 0};
   if (s.stage === 'lost') return {k: 'lost', txt: t('nx_lost'), due: null, late: 0};
-  if (s.stage !== 'active'){ const k = !pg.d.visit ? 'visit' : 'in', nd = lv && lv.next ? lv.next : null; return {k, txt: t('nx_' + k), due: nd, late: nd && nd < today() ? diffDays(today(), nd) : 0}; }
-  const k = !pg.d.in ? (pg.tst ? 'care' : 'noin') : !pg.d.count ? 'count' : recv > 0 ? 'pay' : 'care';
-  return {k, txt: k === 'pay' ? t('nx_pay', vnd(recv)) : t('nx_' + k), due: du, late};
+  if (s.stage !== 'active'){ const k = !pg.d.visit ? 'visit' : 'in'; return {k, txt: t('nx_' + k), due: p.care, late: late(p.care)}; }
+  if (!pg.d.in && !pg.tst) return {k: 'noin', txt: t('nx_noin'), due: p.care, late: late(p.care)};
+  const k = p.count && (!p.care || p.count <= p.care) ? 'count' : 'care';   /* whichever comes first */
+  return {k, txt: t('nx_' + k), due: p[k], late: late(p[k])};
 }
 /* the block at the top of a salon's page */
 function progBlock(s){
-  const pg = pathOf(s), nx = nextOf(s, pg), said = saidLow(s.id);
+  const pg = pathOf(s), nx = nextOf(s, pg), o = duesOf(s), partner = s.stage === 'active' && nx.k !== 'noin';
+  /* a partner has two dates: the follow-up and the count */
+  const line = k => o[k] ? h('div', {class:'row', 'data-next': k}, h('span', {class:'grow', style:'font-size:14px'}, h('strong', null, t('nx_' + k)), ' · ' + t('nx_due', fmtShort(o[k]))), leftPill(k, o[k], true)) : null;
   return h('div', {class:'card', id:'s-prog', style:'padding:12px 14px;gap:8px'},
     h('div', {class:'row'}, h('strong', {class:'grow'}, t('pg_title')), h('span', {class:'small muted', id:'s-prog-n'}, pg.n + ' / ' + PSTEPS.length)),
     h('div', {class:'chips wrap', id:'s-steps'}, PSTEPS.map(k => { const v = pg.d[k] || (k === 'in' ? pg.tst : null), on = !!v;
       return h('span', {class:'pill' + (on ? ' good' : ''), 'data-step': k, 'data-on': on ? '1' : '0', style: on ? null : 'opacity:.6'}, (on ? '✓ ' : '') + t(k === 'in' && pg.tst ? 'pg_tst' : 'pg_' + k) + (on && /^\d{4}-/.test(String(v)) ? ' ' + fmtShort(v) : '')); })),
-    h('div', {class:'stack', id:'s-next', style:'gap:6px'},
-      h('div', {class:'row', style:'align-items:baseline'}, h('span', {class:'small muted'}, t('pg_next')), h('strong', {class:'grow', style:'font-size:14px'}, nx.txt + (nx.due ? ' · ' + t('nx_due', fmtShort(nx.due)) : ''))),
-      nx.late || said ? h('div', {class:'row'}, nx.late ? h('span', {class:'pill warn'}, t('late_n', nx.late)) : null, said ? h('span', {class:'pill crit'}, t('ct_said_' + said.stock)) : null) : null));
+    h('div', {class:'stack', id:'s-next', style:'gap:6px'}, partner ? [line('care'), line('count')]
+      : h('div', {class:'row'}, h('span', {class:'small muted'}, t('pg_next')), h('strong', {class:'grow', style:'font-size:14px'}, nx.txt + (nx.due ? ' · ' + t('nx_due', fmtShort(nx.due)) : '')), nx.due ? leftPill('care', nx.due, true) : null),
+      o.said ? h('div', {class:'row'}, saidPill(o.said)) : null));
 }
 /* ---- the timeline: extra events, and a day header wherever the day changes ---- */
 function tlExtra(s){
@@ -3399,8 +3432,8 @@ function poolStore(id){
    salon: wait = saved at the door, the result still to come. */
 Object.assign(D, {
   rec_btn:['新店登记','Đăng ký tiệm mới'], rec_btn_old:['老店回访','Ghé lại tiệm cũ'], rb_new:['新店登记','Tiệm mới'], rb_new_d:['第一次去的店','Lần đầu ghé'], rb_old:['老店回访','Tiệm cũ'], rb_old_d:['已经登记过的店','Đã đăng ký rồi'],
-  rb_cnt:['对账收款','Đối chiếu, thu tiền'], rb_cnt_d:['点货、收钱、补货','Đếm hàng, nhận tiền'], rb_on:['线上回访','Theo dõi online'], rb_on_d:['打电话、发 Zalo','Gọi điện, nhắn Zalo'], pick_cnt:['该对账的、还没付钱的','Cần đối chiếu, chưa trả tiền'], rec_no_partner:['还没有已合作的店。铺了货的店才能对账。','Chưa có tiệm hợp tác. Tiệm đã giao hàng mới đối chiếu được.'], rec_go_cs:['去对账','Đối chiếu'],
-  rec_go:['记到店','Ghi lượt ghé'], rec_go_s:['记到店','Đã ghé'], rec_new:['新店','Tiệm mới'], rec_which:['哪家店','Tiệm nào'],
+  rb_cnt:['对账收款','Đối chiếu, thu tiền'], rb_cnt_d:['点货、收钱、补货','Đếm hàng, nhận tiền'], rb_on:['线上回访','Theo dõi online'], rb_on_d:['打电话、发 Zalo','Gọi điện, nhắn Zalo'], pick_cnt:['该对账的、还没付钱的','Cần đối chiếu, chưa trả tiền'], rec_no_partner:['还没有已合作的店。铺了货的店才能对账。','Chưa có tiệm hợp tác. Tiệm đã giao hàng mới đối chiếu được.'], rec_go_cs:['去对账','Đối chiếu'], rec_visit:['到店回访','Ghé tiệm'], rec_also:['这次顺便对账收款','Lần này đối chiếu, thu tiền luôn'], rec_need_cnt:['填一下还剩几支；一支没卖，就点“点过了，一支没卖”','Hãy nhập số còn lại; chưa bán cây nào thì bấm “Đã đếm, chưa bán cây nào”'],
+  rec_go:['记到店','Ghi lượt ghé'], rec_new:['新店','Tiệm mới'], rec_which:['哪家店','Tiệm nào'],
   rec_ph_door:['拍门头，或从相册选','Chụp mặt tiền, hoặc chọn trong thư viện'], rec_ph_door2:['这家店还没有正门照片：拍一张，或从相册选','Tiệm này chưa có ảnh mặt tiền: chụp hoặc chọn trong thư viện'], rec_ph_visit:['加一张照片（可以不加）','Thêm ảnh (không bắt buộc)'],
   rec_ph_at:['{0} 拍的','Chụp lúc {0}'], rec_ph_ok:['照片已选','Đã chọn ảnh'], rec_ph_again:['点一下换一张','Bấm để đổi ảnh'],
   rec_name:['店名','Tên tiệm'], rec_loc:['谷歌地图链接','Link Google Maps'],
@@ -3433,7 +3466,7 @@ Object.assign(D, {
   ow_title:['还没付钱的店','Tiệm chưa trả tiền'], ms_title:['资料没填全的店','Tiệm chưa đủ thông tin'], noin_pill:['没填铺货数量','Chưa ghi số hàng giao'],
   rl_title:['今天记的 · {0} 家','Đã ghi hôm nay · {0} tiệm'], rec_late:['补录','Ghi bù'], rec_late_at:['{0} 录入','Nhập lúc {0}'],
   gx_new:['新店','tiệm mới'], gx_again:['回访','ghé lại'], gx_in0:['已铺货 {0} 支','Đã giao {0} cây'], gx_fill:['补货 {0} 支','Bổ sung {0} cây'], gx_talk:['还在谈','Đang trao đổi'], gx_away:['老板不在','Chủ tiệm vắng'], gx_no:['拒绝：{0}','Từ chối: {0}'],
-  gx_zero:['点过货，没卖出','Đã đếm hàng, chưa bán'], gx_sold:['卖出 {0} 支：{1}','Đã bán {0} cây: {1}'], gx_bank:['转账收到 {0}','Đã nhận chuyển khoản {0}'], gx_cash:['收现金 {0}','Đã nhận tiền mặt {0}'], gx_owe:['还没付 {0}','Chưa trả {0}'], gx_next:['下次 {0}','Hẹn lại {0}'], gx_note:['备注：{0}','Ghi chú: {0}'], gx_nocount:['没点货','Không đếm hàng'],
+  gx_zero:['点过货，没卖出','Đã đếm hàng, chưa bán'], gx_sold:['卖出 {0} 支：{1}','Đã bán {0} cây: {1}'], gx_bank:['转账收到 {0}','Đã nhận chuyển khoản {0}'], gx_cash:['收现金 {0}','Đã nhận tiền mặt {0}'], gx_owe:['还没付 {0}','Chưa trả {0}'], gx_next:['下次 {0}','Hẹn lại {0}'], gx_note:['备注：{0}','Ghi chú: {0}'],
   gd_head:['{0} · {1}','{0} · {1}'], gd_n:['跑了 {0} 家店，其中新店 {1} 家','Ghé {0} tiệm, trong đó {1} tiệm mới'], gd_in:['铺货 {0} 家，共 {1} 支','Giao hàng {0} tiệm, tổng {1} cây'], gd_tst:['只放试用装 {0} 家','Chỉ để hàng thử {0} tiệm'], gd_rest:['另外：{0}','Kèm theo: {0}'], gd_sold:['对账 {0} 家，卖出 {1} 支','Đối chiếu {0} tiệm, bán {1} cây'], gd_fill:['补货 {0} 支','Bổ sung {0} cây'], gd_pay:['回款 {0}','Thu {0}']
 });
 const LOT_N = 3, BACK_DAYS = 31, REC_GAP = 5 * 60000;
@@ -3488,13 +3521,14 @@ function dayPick(id){
   return {el: h('div', {class:'f day', id: id + '-f'}, h('div', {class:'row'}, h('span', {class:'lab'}, t('rec_day')), row.el), inp, hint), get: () => cur,
     photo: at => { if (!at || touched) return; const p = ymd(at); if (p > d || p < first) return; cur = p; row.set(p === d ? '0' : p === y ? '1' : 'x', true); inp.hidden = p === d || p === y; if (!inp.hidden) inp.value = p; hint.hidden = p === d; hint.textContent = t('rec_day_ph', fmtShort(p)); }};
 }
-/* the next visit: a prospect in three days unless told otherwise, a partner after the salon's cycle (kept empty: the cycle may change) */
-function nextPick(id, s){
-  const d = today(), n = cycleOf(Object.assign({}, s || {}, {stage: 'active'})); let kind = '';
+/* the next visit: a prospect in three days unless told otherwise, a partner after the usual number of days (kept empty: it may be changed)
+   or on the day its owner asked for */
+function nextPick(id){
+  const d = today(), n = rules().days; let kind = '';
   const inp = h('input', {id: id + '-date', type:'date', min: d, hidden: true, 'aria-label': t('rec_next')});
   const row = optRow(id, [], '', v => { inp.hidden = v !== 'x'; if (v === 'x' && !inp.value) inp.value = addDays(d, 3); }, t('rec_next'));
   const o = {el: lab(id + '-f', t('rec_next'), row.el, inp),
-    kind: k => { if (k === kind) return; kind = k; row.list(k === 'cycle' ? [['c', t('nd_cyc', n)], ['3', t('nd_3')], ['7', t('nd_7')], ['x', t('nd_pick')]] : [['1', t('nd_1')], ['3', t('nd_3')], ['7', t('nd_7')], ['x', t('nd_pick')]]); row.set(k === 'cycle' ? 'c' : '3'); },
+    kind: k => { if (k === kind) return; kind = k; row.list(k === 'cycle' ? [['c', t('nd_cyc', n)], ['x', t('nd_pick')]] : [['1', t('nd_1')], ['3', t('nd_3')], ['7', t('nd_7')], ['x', t('nd_pick')]]); row.set(k === 'cycle' ? 'c' : '3'); },
     get: () => row.v === 'c' ? null : row.v === 'x' ? (inp.value || null) : addDays(d, Number(row.v))};
   return o;
 }
@@ -3645,9 +3679,10 @@ function recordSheet(pre){
     fill(host, field(t('rec_which'), storeSelect('r-store', '', id => { const s = storeOf(id); S.sheetAsk = null; if (s) recOld(box, s, {picked: true, count: pre.count}); }, {open: true, noLost: true, only, first: pre.count ? firstCount : firstDue, add: x => recordSheet(x)})), box);
   });
 }
-/* the salons on top of the list: those that are due; for a count also whoever still owes */
-const firstDue = () => ({lab: 'pick_due', rows: dueStores().map(o => ({s: o.s, why: o.said ? t('ct_said_' + o.said.stock) : o.du < today() ? t('late_n', diffDays(today(), o.du)) : t('d_today')}))});
-const firstCount = () => { const l = firstDue().rows, ix = IX(); return {lab: 'pick_cnt', rows: l.concat(S.c.stores.filter(s => (ix.recv.get(s.id) || 0) > 0 && !l.some(o => o.s === s)).sort((a, b) => ix.recv.get(b.id) - ix.recv.get(a.id)).map(s => ({s})))}; };
+/* the salons on top of the list: those that are due for this; for a count also whoever still owes */
+const firstOf = k => datedStores().map(o => ({s: o.s, day: o.said ? o.said.date : o[k], why: o.said ? t('ct_said_' + o.said.stock) : o[k] ? leftTxt(o[k]) : ''})).filter(o => o.day && o.day <= today()).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
+const firstDue = () => ({lab: 'pick_due', rows: firstOf('care')});
+const firstCount = () => { const l = firstOf('count'), ix = IX(); return {lab: 'pick_cnt', rows: l.concat(S.c.stores.filter(s => (ix.recv.get(s.id) || 0) > 0 && !l.some(o => o.s === s)).sort((a, b) => ix.recv.get(b.id) - ix.recv.get(a.id)).map(s => ({s})))}; };
 /* a call or a message instead of a visit: the salon first */
 const onlineSheet = () => openSheet(t('rb_on'), body => { body.append(S.c.stores.some(s => s.stage !== 'lost') ? field(t('rec_which'), storeSelect('on-store', '', id => contactSheet(id), {open: true, noLost: true, first: firstDue})) : h('p', {id:'on-none'}, t('rec_no_old'))); });
 /* ---- a new salon ---- */
@@ -3719,7 +3754,7 @@ function recOld(host, s, pre){
   if (s.stage === 'lost') return fill(host, h('div', {class:'stack', id:'r-head'}, h('strong', null, s.name)), lostBanner(s));
   const ix = IX(), sk = ix.stock.get(s.id) || {on: {}, par: {}, batches: 0}, partner = s.stage === 'active' || qsum(sk.on) > 0, may = doorMay(s), debt = Math.max(0, ix.recv.get(s.id) || 0), noDoor = doorOn() && !hasDoor(s) && may;
   const cr = pre.carry || {};   /* typed as a new salon until it turned out to be this one */
-  const err = errLine('r-err'), day = dayPick('r-day'), next = nextPick('r-next', s), note = h('textarea', {id:'v-note', rows:'1', class:'short'}, cr.note || '');
+  const err = errLine('r-err'), day = dayPick('r-day'), next = nextPick('r-next'), note = h('textarea', {id:'v-note', rows:'1', class:'short'}, cr.note || '');
   const pic = assets || STANDALONE ? picField('v-photo', t(noDoor ? 'rec_ph_door2' : 'rec_ph_visit'), at => day.photo(at)) : null;
   const btn = h('button', {class:'btn pri block big', type:'submit', id:'r-save'}, t('save')), g = amtGuard(btn), busy = on => { btn.disabled = on; btn.textContent = t(on ? 'rec_saving' : 'save'); };
   /* what the salon still lacks can be filled in here: people learn the name and the number inside */
@@ -3768,7 +3803,9 @@ function recOld(host, s, pre){
     S.sheetAsk = null; fill(host, head, h('div', {class:'banner', id:'r-noin'}, icon('alert'), h('span', {class:'grow'}, t('rec_no_in'))), lot.el, h('p', {class:'small muted'}, t('bf_date', fmtShort(inDay(s)))), go); return;
   }
 
-  /* a partner: count, money, restock */
+  /* a partner: count, money, restock. A follow-up in between (every 14 days; the count every 30: boss, 12/28) does not ask for the count unless
+     that is due as well; one tap adds it */
+  const plan = planOf(s); let asks = !!pre.count || (plan.count && plan.count <= today());
   const had = SHADES.filter(o => (sk.on[o.s] || 0) > 0), onN = qsum(sk.on); let zero = false, edited = false, last = null;
   const sum = h('div', {class:'row', id:'r-sum'}), oldLine = h('span', {class:'small muted', id:'r-old', hidden: !debt}), amt = moneyInput('r-amt'), amtF = field(t('rec_amt'), amt), payF = lab('r-pay-f', t('rec_pay')), will = h('p', {class:'small muted', id:'r-will'});
   amt.addEventListener('input', () => { edited = true; g.reset(); calc(); });
@@ -3781,6 +3818,7 @@ function recOld(host, s, pre){
   const added = () => refill.v === 'yes' ? {items: last.need, tst: {}, rack: 0} : refill.v === 'std' ? {items: lotItems(LOT_N), tst: {}, rack: 0} : refill.v === 'diff' ? Object.assign(more.get(), {rack: moreRack.get()}) : {items: {}, tst: {}, rack: 0};
   let fillOpts = '', fillBy = '';
   const refill = optRow('r-fill', [], 'yes', v => { fillBy = v; if (v === 'diff' && !lotAny(more.get())) more.set(last ? last.need : {}, 0); moreBox.hidden = v !== 'diff'; calc(); }, t(never ? 'rf_first' : 'rec_fill'));
+  const cntF = had.length ? lab('r-cnt-f', t('rec_cnt'), h('div', {class:'opts'}, zb), grid.el) : null, also = h('button', {class:'btn block', type:'button', id:'r-also', onclick: () => { asks = true; calc(); }}, icon('receipt'), t('rec_also'));
   /* everything that follows from what was typed */
   function look(){
     const sold = {}, over = []; for (const o of had){ const v = grid.q[o.s]; if (v == null) continue; const on = sk.on[o.s] || 0; if (v > on) over.push(o.s); else if (v < on) sold[o.s] = on - v; }
@@ -3788,17 +3826,17 @@ function recOld(host, s, pre){
     return {sold, over, counted, n, due, need, needN: qsum(need)};
   }
   function calc(){
-    const x = last = look(); payF.hidden = x.due <= 0; amtF.hidden = pay.v !== 'bank' && pay.v !== 'cash'; rule.hidden = pay.v !== 'cash' || payF.hidden;
+    const x = last = look(); if (cntF) cntF.hidden = !asks; also.hidden = asks || !had.length; sum.hidden = !asks && !debt; payF.hidden = x.due <= 0; amtF.hidden = pay.v !== 'bank' && pay.v !== 'cash'; rule.hidden = pay.v !== 'cash' || payF.hidden;
     if (!edited) amt.value = x.due ? nf.format(x.due) : '';
     fill(sum, h('span', {class:'grow'}, t('rec_sold', x.n) + (lang === 'zh' ? '，' : '. ') + t('rec_due')), h('strong', {id:'r-due', style:'font-size:19px'}, vnd(x.due))); oldLine.textContent = t('rec_due_old', vnd(debt));
     const opts = never ? [['no', t('rf_none')], ['std', t('lt_std')], ['diff', t('rec_diff')]] : x.needN ? [['yes', t('rf_yes', x.needN)], ['no', t('rf_no')], ['diff', t('rec_diff')]] : [['no', t('rf_no')], ['diff', t('rf_add')]], key = JSON.stringify([opts, x.counted]);
     /* refilling is only assumed when the goods were counted this time: a visit in passing must not record a delivery */
     if (key !== fillOpts){ fillOpts = key; refill.list(opts); refill.set(opts.some(o => o[0] === fillBy) ? fillBy : x.counted && x.needN ? 'yes' : 'no', true); }
     const paid = !payF.hidden && !amtF.hidden ? digits(amt.value) : 0, a = added(), add = qsum(a.items);
-    will.textContent = t('rec_will', [x.counted || !had.length ? t('rw_visit') : t('rw_visit0'), x.n ? t('rw_sold', x.n) : x.counted ? t('rw_zero') : null, paid ? t(pay.v === 'cash' ? 'rw_cash' : 'rw_bank', vnd(paid)) : null, x.due - paid > 0 ? t('rw_owe', vnd(x.due - paid)) : null, add ? t(never ? 'rw_in' : 'rw_fill', add) : null].concat(restBits(a.tst, a.rack)).filter(Boolean).join(lang === 'zh' ? '、' : ', '));
+    will.textContent = t('rec_will', [t(asks && !x.counted && had.length ? 'rw_visit0' : 'rw_visit'), x.n ? t('rw_sold', x.n) : x.counted ? t('rw_zero') : null, paid ? t(pay.v === 'cash' ? 'rw_cash' : 'rw_bank', vnd(paid)) : null, x.due - paid > 0 ? t('rw_owe', vnd(x.due - paid)) : null, add ? t(never ? 'rw_in' : 'rw_fill', add) : null].concat(restBits(a.tst, a.rack)).filter(Boolean).join(lang === 'zh' ? '、' : ', '));
   }
   /* a visit starts with the photo, which knows the time; a count with the shades */
-  const cntF = had.length ? lab('r-cnt-f', t('rec_cnt'), h('div', {class:'opts'}, zb), grid.el) : null, photo = pic ? pic.el : null;
+  const photo = pic ? pic.el : null;
   fill(host, head, h('div', {class:'row small'}, h('span', {class:'pill acc', id:'r-on'}, never ? t('rec_on_t') : t('rec_on', onN)), debt ? h('span', {class:'pill crit', id:'r-debt'}, t('rec_debt', vnd(debt))) : null), h('form', {class:'form', id:'r-form', novalidate: true, oninput: touch, onclick: touch, onsubmit: async e => {
     e.preventDefault(); err.off(); if (map && loc.value.trim()){ busy(true); await map.ready(5000); busy(false); } calc(); const x = last, L = map ? map.get() : {empty: true};
     if (L.bad) return err.at(loc, t('loc_bad'));
@@ -3809,11 +3847,13 @@ function recOld(host, s, pre){
     if (method && !g.pass(method + n, n < AMT_MIN ? t('amt_small', vnd(n)) : n > x.due ? t('amt_over', vnd(n), vnd(x.due), vnd(n - x.due)) : '')) return;
     const a = added(), any = lotAny(a) || a.rack > 0;
     if (refill.v === 'diff' && !any) return err.at(more.el, t('lt_need2'));
+    /* opened as a count: without one, and without money or goods, it would be a mere visit, and the count would stay due */
+    if (pre.count && had.length && !x.counted && !method && !any) return err.at(cntF, t('rec_need_cnt'));
     if (pic && pic.busy()) return toast(t('wm_wait'));
     const up = extra(L); if (s.stage !== 'active' && any) up.stage = 'active';
     await finish({up, active: up.stage === 'active', sold: x.sold, pay: method ? {amount: n, method} : null, inn: any ? lotRow(a, (sk.batches || 0) + 1) : null,
       visit: {purpose: 'care', result: x.counted || method || any ? 'good' : 'follow', note: note.value.trim(), next: next.get(), cnt: x.counted ? x.n : undefined}}, {owe: x.due - n});
-  }}, pre.count ? null : photo, cntF, had.length || debt ? sum : null, oldLine, payF, lab('r-fill-f', t(never ? 'rf_first' : 'rec_fill'), refill.el, moreBox), pre.count ? photo : null, next.el, day.el, field(t('note'), note),
+  }}, pre.count ? null : photo, also, cntF, had.length || debt ? sum : null, oldLine, payF, lab('r-fill-f', t(never ? 'rf_first' : 'rec_fill'), refill.el, moreBox), pre.count ? photo : null, next.el, day.el, field(t('note'), note),
     missing.length ? h('details', {class:'more', id:'r-more'}, h('summary', null, t('miss_line', missText(['place', 'who'].filter(k => k === 'place' ? needA : needC || needP)))), h('div', {class:'form'}, missing)) : null, will, g.box, btn));
   next.kind('cycle'); calc(); if (pic && cr.pic) pic.put(cr.pic);
 }
@@ -3862,14 +3902,14 @@ function recBits(o){
   if (o.inn) a.push(...lotBits(o.inn));
   if (o.sold) a.unshift(t('rw_sold', qsum(o.sold.items))); else if (v.cnt === 0) a.unshift(t('gx_zero'));
   if (o.pay) a.push(t(o.pay.method === 'cash' ? 'gx_cash' : 'gx_bank', vnd(o.pay.amount)));
-  if (!a.length) a.push(v.purpose === 'develop' ? saidOf(v) : t(noGoods(v.store) ? 'rw_visit' : 'gx_nocount'));
+  if (!a.length) a.push(v.purpose === 'develop' ? saidOf(v) : t('rw_visit'));
   return a;
 }
 function recText(o){
   const v = o.v, L = [o.s.name + (lang === 'zh' ? '（' + t(v.nw ? 'gx_new' : 'gx_again') + '）' : ' – ' + t(v.nw ? 'gx_new' : 'gx_again'))];
   if (v.nw && placeTxt(o.s)) L.push(placeTxt(o.s));
   if (v.purpose === 'develop' && !o.inn) L.push(saidOf(v));
-  if (o.sold) L.push(t('gx_sold', qsum(o.sold.items), shLine(o.sold.items))); else if (v.cnt === 0) L.push(t('gx_zero')); else if (v.purpose !== 'develop' && !o.inn && !o.pay && !noGoods(v.store)) L.push(t('gx_nocount'));
+  if (o.sold) L.push(t('gx_sold', qsum(o.sold.items), shLine(o.sold.items))); else if (v.cnt === 0) L.push(t('gx_zero'));
   if (o.pay) L.push(t(o.pay.method === 'cash' ? 'gx_cash' : 'gx_bank', vnd(o.pay.amount))); if (o.sold && o.owe > 0) L.push(t('gx_owe', vnd(o.owe)));
   if (o.inn){ const b = lotBits(o.inn); if (o.inn.batch > 1) L.push(b.shift() + (lang === 'zh' ? '：' : ': ') + shLine(o.inn.items)); if (b.length) L.push(capFirst(b.join(lang === 'zh' ? '，' : ', '))); }
   if (v.next) L.push(t('gx_next', fmtShort(v.next)));
@@ -3935,15 +3975,18 @@ function owedSheet(){
 function missList(){ const me = myId(); return S.c.stores.filter(s => s.owner === me && !s.wait && s.stage !== 'paused' && s.stage !== 'lost' && storeMiss(s).length).sort((a, b) => String(b.createdAt || '') < String(a.createdAt || '') ? -1 : 1); }
 function missSheet(){ listSheet(t('ms_title'), missList(), s => storeForm(s.id, missSheet), s => t('miss_line', missText(storeMiss(s)))); }
 function listSheet(title, list, on, sub){ openSheet(title, body => { body.append(list.length ? h('div', {class:'list', id:'ls-list'}, list.map(s => h('button', {class:'item', type:'button', 'data-s': s.id, onclick: () => on(s)}, h('div', {class:'stack grow', style:'gap:0'}, h('span', {class:'t'}, s.name), h('span', {class:'s'}, sub ? sub(s) : placeTxt(s))), stagePill(s.stage)))) : empty(t('nothing'))); }); }
-/* why a salon is on the list of salons to visit */
-function dueWhy(s){
-  const lv = IX().last.get(s.id), k = IX().stock.get(s.id), d = today(), said = saidLow(s.id);
-  if (said) return t('ct_said_' + said.stock);
-  if (lv && lv.next) return t('dw_next', fmtShort(lv.next)) + (s.stage !== 'active' && lv.result === 'absent' ? ' · ' + t('dw_away') : '');
-  const c = k && (k.ls || k.t0); return k && k.ls ? t('dw_count', Math.max(0, diffDays(d, c))) : c ? t('dw_in', Math.max(0, diffDays(d, c))) : lv ? t('last_visit', fmtShort(lv.date)) : t('dw_active', fmtShort(s.activeAt));
+/* why a salon is on the list of salons that are due (o: duesOf) */
+function dueWhy(o){
+  const s = o.s, lv = IX().last.get(s.id), k = IX().stock.get(s.id), d = today(), x = PX().get(s.id) || {}, c = x.c;
+  if (o.now === 'said') return t('ct_said_' + o.said.stock);
+  if (o.now === 'count') return x.cl ? t('dw_count', diffDays(d, x.cl)) : t('dw_in', diffDays(d, k.t0));
+  if ([lv, x.cx].some(v => v && v.next === o.care)) return t('dw_next', fmtShort(o.care)) + (s.stage !== 'active' && lv && lv.result === 'absent' ? ' · ' + t('dw_away') : '');
+  /* the last contact: whatever came last */
+  const was = [lv && [lv.date, 'last_visit'], c && [c.date, 'dw_online'], k && k.li && [k.li, 'dw_lot'], s.activeAt && [s.activeAt, 'dw_active']].filter(Boolean).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0)[0];
+  return was ? t(was[1], fmtShort(was[0])) : '—';
 }
 Object.assign(D, {
-  dw_next:['约了 {0}','Hẹn {0}'], dw_away:['上次老板不在','lần trước chủ vắng'], dw_in:['铺货 {0} 天，该对账了','Đã giao {0} ngày, cần đối chiếu'], dw_count:['上次对账 {0} 天前','Đối chiếu {0} ngày trước'], dw_active:['{0} 开始合作','Hợp tác từ {0}'], due_title:['该去的店 · {0}','Tiệm nên ghé · {0}'],
+  dw_next:['约了 {0}','Hẹn {0}'], dw_away:['上次老板不在','lần trước chủ vắng'], dw_in:['铺货 {0} 天，还没对过账','Đã giao {0} ngày, chưa đối chiếu'], dw_count:['上次对账 {0} 天前','Đối chiếu {0} ngày trước'], dw_active:['{0} 开始合作','Hợp tác từ {0}'], dw_online:['上次线上回访 {0}','Gọi/nhắn gần nhất {0}'], dw_lot:['{0} 铺的货','Giao hàng {0}'], du_visit:['到店','Đã ghé'], du_online:['线上','Online'], due_title:['该去的店 · {0}','Tiệm nên ghé · {0}'], soon_title:['接下来要去的','Sắp tới cần ghé'], soon_all:['全部门店','Tất cả tiệm'],
   wm_rec:['录入于 {0}','Nhập lúc {0}'], s_more:['更多','Xem thêm'], s_map:['地图','Bản đồ'], it_all:['16 个色号各 {0} 支','16 mã màu, mỗi mã {0} cây'], s_payonly:['只记收款','Chỉ ghi thu tiền'], s_editinfo:['改资料','Sửa thông tin'], me_money:['对账回款明细','Chi tiết đối chiếu, thu tiền']
 });
 Object.assign(ICONS, {phone:'M6.6 3.5h3l1.5 4.2-2 1.5a12.4 12.4 0 0 0 5.7 5.7l1.5-2 4.2 1.5v3a2.1 2.1 0 0 1-2.3 2.1A16.7 16.7 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3z', send:'M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z'});
@@ -4148,8 +4191,8 @@ function vMStores(){
   const box = h('div', {class:'stack', id:'ms-list'}), again = () => { ui.mlim = LIST_N; draw(); };
   const table = (rows, sub) => h('div', {class:'table-wrap'}, h('table', null, h('thead', null, h('tr', null, [t('s_name'), t('s_type'), t('s_district'), t('stage'), t('pg_at'), t('pg_next'), t('s_owner'), t('col_loc'), t('col_last')].map(x => h('th', null, x)), h('th', {class:'n', style:'white-space:normal;min-width:64px;line-height:1.25'}, t('col_s30')), h('th', {class:'n'}, t('col_recv')))),
       h('tbody', null, rows.map(s => { const lv = ix.last.get(s.id), rv = ix.recv.get(s.id) || 0; return h('tr', {class:'click', tabindex: 0, onclick: () => storeSheet(s.id), onkeydown: e => { if (e.key === 'Enter') storeSheet(s.id); }},
-        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), noInPill(s), flagPills(s.id), doorPill(s), missPill(s), dupPill(s.id), demoTag(s)), sub(s) ? h('div', {class:'small muted ms-sub'}, sub(s)) : null), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, h('div', {class:'row'}, stagePill(s.stage), tierPill(s), toTier(s) ? h('span', {class:'pill warn'}, t('tier_todo')) : null)),
-        (() => { const pg = pathOf(s), nx = nextOf(s, pg); return [h('td', {'data-prog': pg.key}, t('pg_' + pg.key) + ' ' + pg.n + '/' + PSTEPS.length), h('td', {'data-next': nx.k}, h('div', {class:'row'}, h('span', null, nx.txt + (nx.due ? ' · ' + fmtShort(nx.due) : '')), nx.late ? h('span', {class:'pill warn'}, t('late_n', nx.late)) : null))]; })(),
+        h('td', null, h('div', {class:'row'}, h('strong', null, s.name), noInPill(s), flagPills(s.id), doorPill(s), missPill(s), dupPill(s.id), demoTag(s)), sub(s) ? h('div', {class:'small muted ms-sub'}, sub(s)) : null), h('td', null, t('ty_' + (TYPES.includes(s.type) ? s.type : 'other'))), h('td', null, s.district || '—'), h('td', null, stagePill(s.stage)),
+        (() => { const pg = pathOf(s), nx = nextOf(s, pg); return [h('td', {'data-prog': pg.key}, t('pg_' + pg.key) + ' ' + pg.n + '/' + PSTEPS.length), h('td', {'data-next': nx.k}, h('div', {class:'row'}, s.stage === 'active' && nx.k !== 'noin' ? null : h('span', null, nx.txt), duePills(duesOf(s))))]; })(),
         h('td', null, nameOf(s.owner)), h('td', null, h('span', {class:'pill ' + (hasLoc(s) ? 'good' : 'warn')}, hasLoc(s) ? t('loc_ok') : t('no_loc'))), h('td', null, lv ? fmtShort(lv.date) : '—'), h('td', {class:'n'}, ix.stock.get(s.id) ? String(flowOf(s.id).s30) : '—'), h('td', {class:'n'}, rv > 0 ? vnd(rv) : '—')); }))));
   const draw = () => {
     const fd = finder(ui.mq), fit = fd.of(S.c.stores), list = [...fit.keys()].filter(s => (ui.mstage === 'all' || s.stage === ui.mstage) && (ui.mowner === 'all' || s.owner === ui.mowner) && (ui.mlate !== 'late' || nextOf(s).late > 0))
@@ -4246,14 +4289,14 @@ Object.assign(D, {
   ms_over:['总览','Tổng quan'], ms_recv:['还没付','Còn nợ'], ms_shop:['店里的货','Tại tiệm'], ms_wh:['公司库存','Kho'], ms_tasks:['派任务','Giao việc'],
   bd_nums:['数字','Số liệu'], bt_title:['要处理的','Cần xử lý'], bt_none:['没有要处理的。','Không có việc nào cần xử lý.'], bt_kinds:['{0} 类','{0} mục'], bt_later:['不急的 {0} 类','{0} mục chưa gấp'],
   bt_cash:['现金还没转进公司','Tiền mặt chưa chuyển về công ty'], bt_nocount:['收了钱，没有对账','Đã thu tiền nhưng chưa đối chiếu'], bt_off:['负责人已停用','Người phụ trách đã nghỉ'], bt_noin:['已合作，没填铺货数量','Đang hợp tác, chưa ghi số hàng giao'],
-  bt_dev:['手机里有记录没传上来','Điện thoại còn bản ghi chưa gửi'], bt_ask:['员工报来的新问题','Câu hỏi mới từ nhân viên'], bt_out:['店里有色号卖空了','Tiệm có mã màu đã hết'], bt_late:['该回访了还没去','Đến hạn ghé mà chưa đi'], bt_recv:['店里还没付的钱','Tiệm còn chưa trả'],
-  bt_neg:['库存账面是负数','Sổ kho bị âm'], bt_dorm:['有货，很久没卖出','Có hàng nhưng lâu chưa bán'], bt_door:['缺正门照片','Thiếu ảnh mặt tiền'], bt_dup:['可能重复登记','Có thể đăng ký trùng'], bt_tier:['培育期满，待定级','Hết giai đoạn nuôi, chờ xếp hạng'],
+  bt_dev:['手机里有记录没传上来','Điện thoại còn bản ghi chưa gửi'], bt_ask:['员工报来的新问题','Câu hỏi mới từ nhân viên'], bt_out:['店里有色号卖空了','Tiệm có mã màu đã hết'], bt_count:['到期没对账收款','Đến hạn đối chiếu mà chưa làm'], bt_late:['到期没回访','Đến hạn ghé/gọi mà chưa làm'], bt_recv:['店里还没付的钱','Tiệm còn chưa trả'],
+  bt_neg:['库存账面是负数','Sổ kho bị âm'], bt_dorm:['有货，很久没卖出','Có hàng nhưng lâu chưa bán'], bt_door:['缺正门照片','Thiếu ảnh mặt tiền'], bt_dup:['可能重复登记','Có thể đăng ký trùng'],
   btd_nocount:['这些店记了回款，但对账算出来的钱没有这么多，看不出卖了哪几支。让负责人补一次对账。','Các tiệm này đã ghi thu tiền nhưng số đối chiếu không đủ, nên không biết đã bán cây nào. Nhờ người phụ trách đối chiếu bổ sung.'],
   btd_off:['这些店的负责人账号已停用，没有人跟。用“离职交接”转给别人。','Tài khoản người phụ trách các tiệm này đã khóa, không ai theo dõi. Hãy dùng “Bàn giao” để chuyển cho người khác.'],
   btd_noin:['没有铺货数量就对不了账，也不算进店数。业务员在“今日 › 要补的”里可以一次补完。','Không có số hàng giao thì không đối chiếu được và không tính vào số tiệm mới. Nhân viên bổ sung một lần ở “Hôm nay › Cần bổ sung”.'],
   btx_over:['多收 {0}','thu thừa {0}'], btx_on:['店里 {0} 支','còn {0} cây'], btx_n_ask:['{0} 条','{0} câu'], btx_n_dev:['{0} 台','{0} máy'], btx_n_neg:['{0} 处','{0} chỗ'], btx_like:['像 {0}','giống {0}'],
   mo_cut:['只列最近 {0} 条，共 {1} 条。','Chỉ hiện {0} mục gần nhất trong {1} mục.'], mm_more:['更多','Thêm'], mm_sub:['不常用的都在这里。','Những mục ít dùng nằm ở đây.'], mm_train:['培训、题库和 AI','Đào tạo, câu hỏi và AI'], mm_train_d:['改课程和题库，看谁学到哪，AI 开关','Sửa bài học và câu hỏi, xem tiến độ, bật tắt AI'],
-  mm_notice_d:['发一条通知，显示在每个人的“今日”最上面','Đăng một thông báo, hiện trên cùng trang “Hôm nay” của mọi người'], mm_rules_d:['多少天回访一次、多久没卖算沉睡','Bao nhiêu ngày ghé một lần, bao lâu không bán thì coi là ngủ'], mm_comm_d:['满多少家以后有提成、回款提成几个点','Từ bao nhiêu tiệm thì có thưởng, phần trăm trên tiền thu'],
+  mm_notice_d:['发一条通知，显示在每个人的“今日”最上面','Đăng một thông báo, hiện trên cùng trang “Hôm nay” của mọi người'], mm_rules_d:['几天回访一次、几天对账收款一次','Mấy ngày ghé/gọi một lần, mấy ngày đối chiếu một lần'], mm_comm_d:['满多少家以后有提成、回款提成几个点','Từ bao nhiêu tiệm thì có thưởng, phần trăm trên tiền thu'],
   mm_ho_d:['有人离职或换线，把门店和任务转给别人','Khi có người nghỉ hoặc đổi tuyến, chuyển tiệm và việc cho người khác'], mm_kit:['单据抬头和物料','Thông tin phiếu và tài liệu'], mm_kit_d:['铺货单抬头、收款码、合规文件、公司规定','Thông tin trên phiếu, mã QR, hồ sơ pháp lý, quy định công ty']
 });
 Object.assign(ICONS, {sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5'});
@@ -4281,13 +4324,13 @@ function todoList(){
   const dev = WEB && S.devs ? devIssues().filter(o => o.k === 'failed' || o.k === 'stuck') : []; if (dev.length) put('dev', 'warn', t('btx_n_dev', dev.length), [...new Set(dev.map(o => nameOf(o.d.uid)))].join(' · '), devSheet);
   const asks = (S.c.asks || []).filter(x => x.status === 'new'); if (asks.length) put('ask', 'warn', t('btx_n_ask', asks.length), asks[0].q, () => { S.ui.ttab = 'qa'; go('m-training'); });
   salons('out', 'warn', act.map(s => { const k = ix.stock.get(s.id), nd = k ? needOf(k) : null, said = saidLow(s.id); return nd && nd.out ? {s, x: t('st_needs', nd.n, nd.out), w: nd.out * 100 + nd.n} : said ? {s, x: t('ct_said_' + said.stock), w: 50} : null; }).filter(Boolean).sort((a, b) => b.w - a.w));
-  salons('late', 'warn', act.map(s => { const du = dueOf(s), n = du ? diffDays(d, du) : ix.last.get(s.id) ? 0 : 999; return {s, n, x: n >= 999 ? t('never') : t('late_n', n)}; }).filter(o => o.n > 0).sort((a, b) => b.n - a.n));
+  const plan = act.map(s => ({s, p: planOf(s)})), past = k => plan.filter(o => o.p[k] && o.p[k] < d).map(o => ({s: o.s, n: diffDays(d, o.p[k]), x: leftTxt(o.p[k])})).sort((a, b) => b.n - a.n);
+  salons('count', 'warn', past('count')); salons('late', 'warn', past('care'));
   const owed = all.map(s => ({s, n: ix.recv.get(s.id) || 0})).filter(o => o.n > 0).sort((a, b) => b.n - a.n); if (owed.length) put('recv', 'warn', vndShort(sum(owed, 'n')), t('bd_n', owed.length) + ' · ' + owed.slice(0, 3).map(o => o.s.name).join(' · ') + (owed.length > 3 ? ' …' : ''), () => { S.ui.motab = 'recv'; go('m-orders'); });
   if (WEB){ const k = STK(), bad = [...k.ppl.values()].filter(p => pplNeg(p, k)).map(p => nameOf(p.id)); if (whNeg(k)) bad.unshift(t('kc_wh')); if (bad.length) put('neg', 'warn', t('btx_n_neg', bad.length), bad.slice(0, 5).join(' · ') + (bad.length > 5 ? ' …' : ''), () => go('m-stock')); }
   salons('dorm', '', act.map(s => ({s, n: flowOf(s.id).dorm})).filter(o => o.n).sort((a, b) => b.n - a.n).map(o => ({s: o.s, x: t('fl_dorm', o.n)})));
   if (doorOn()) salons('door', '', all.filter(s => s.stage !== 'lost' && !hasDoor(s)).map(s => ({s})));
   const dup = dupMap(); if (dup.size) salons('dup', '', all.filter(s => dup.has(s.id)).map(s => ({s, x: t('btx_like', [...dup.get(s.id)].map(storeName).slice(0, 2).join(lang === 'zh' ? '、' : ', '))})));
-  salons('tier', '', act.filter(toTier).map(s => ({s, x: t('fl_s30', flowOf(s.id).s30)})));
   return out;
 }
 /* one of them as a list, by the person in charge */
@@ -6633,7 +6676,7 @@ const VIEWS = {today: vToday, stores: vStores, kit: vKit, orders: vOrders, train
       db = d2 || webDb(sb); assets = d2 ? d2.assets : webAssets(sb, P.id);
       if (d2){ d2.onState(() => { render(); devSoon(); }); d2.onRefused(webRefused); }
       subscribe(); webPeople(sb); versionWatch(); devWatch(); if (BOOT.offline) webVerify(sb);
-      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, STK, PX, pathOf, nextOf, dupMap, DEV, ENV, devBeat, devLoad, logClient, ai: () => sample, aiStatsLoad, toast, bump: () => { V++; render(); }};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
+      if (window.__FAKE) window.__dt = {S, db, IX, col, grouped, W, CATALOG, RATE, commAll, shadeLedger, STK, PX, pathOf, nextOf, planOf, flowOf, dupMap, DEV, ENV, devBeat, devLoad, logClient, ai: () => sample, aiStatsLoad, toast, bump: () => { V++; render(); }};   /* handle for the tests (test/fake-supabase.js sets __FAKE) */
       render();
     });
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
