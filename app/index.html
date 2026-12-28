@@ -138,6 +138,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
+.list>.tg-row{flex-wrap:wrap;gap:8px 12px}.tg-row .t{flex:1 1 120px;min-width:0}.tg-row .chip{min-height:36px;flex:none}.tg-row .chips{padding:0}
 .paper{background:#fff;color:#16181d;border:1px solid var(--line);border-radius:10px;padding:16px;font-size:13.5px;line-height:1.55;display:flex;flex-direction:column;gap:8px}
 .paper h3{font-size:16px;margin:0;text-align:center;letter-spacing:.02em}
 .paper p,.paper ol{margin:0}
@@ -299,6 +300,7 @@ th{font-size:12.5px;font-weight:600;color:var(--muted);background:var(--sunken)}
 tr:last-child td{border-bottom:0}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 td.wrap{white-space:normal;min-width:180px}
+#cm-table th,#cm-table td{padding-left:12px;padding-right:12px}#cm-table td div.small{font-size:12.5px;line-height:1.35}
 tr.click{cursor:pointer}
 tr.click:hover td{background:var(--sunken)}
 td select{min-height:32px;padding:4px 8px;width:auto}
@@ -479,7 +481,7 @@ pre.report{white-space:pre-wrap;font:14px/1.75 var(--font);background:var(--surf
 <script>
 (async () => {
 'use strict';
-const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '3a3d1d48f5';
+const WEB = {"url": "https://ozlyutbttddnghseajll.supabase.co", "key": "sb_publishable_uta0GiJWIOG0pjM540-txg_ktgUhqU0"}, BUILD = '596b3198b1';
 /* ================= web version: sign-in gate =================
    Runs before the app (web build only). Signs the person in with phone number + password against the team's Supabase project,
    asks for a new password on first sign-in, refuses accounts that are not set up or were switched off, and hands the app
@@ -1097,7 +1099,7 @@ function subscribe(){
   if (isWh()) return fieldLoad();
   db.doc('meta/demo').onSnapshot(d => { S.demo = d.exists ? d.data() : null; render(); }, () => {});
   db.doc('meta/pack').onSnapshot(d => { S.pack = d.exists ? d.data() : null; S.packSeen = true; render(); setTimeout(autoPack, 600); }, () => {});
-  col('meta').onSnapshot(snap => { const ds = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})); S.kit = ds.filter(x => x.id.indexOf('kit_') === 0); S.org = ds.find(x => x.id === 'org') || null; S.comm = ds.find(x => x.id === 'comm') || null; S.ai = ds.find(x => x.id === 'ai') || null; if (S.web) aiSync(); render(); }, () => {});
+  col('meta').onSnapshot(snap => { const ds = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})); S.kit = ds.filter(x => x.id.indexOf('kit_') === 0); S.org = ds.find(x => x.id === 'org') || null; S.comm = ds.find(x => x.id === 'comm') || null; S.teams = ds.find(x => x.id === 'teams') || null; S.ai = ds.find(x => x.id === 'ai') || null; if (S.web) aiSync(); render(); }, () => {});
   db.doc('meta/rules').onSnapshot(d => { S.rules = d.exists ? d.data() : null; V++; render(); }, () => {});
   db.doc('meta/notice').onSnapshot(d => { S.notice = d.exists ? d.data() : null; render(); }, () => {});
 }
@@ -4293,10 +4295,10 @@ Object.assign(D, {
   bt_neg:['库存账面是负数','Sổ kho bị âm'], bt_dorm:['有货，很久没卖出','Có hàng nhưng lâu chưa bán'], bt_door:['缺正门照片','Thiếu ảnh mặt tiền'], bt_dup:['可能重复登记','Có thể đăng ký trùng'],
   btd_nocount:['这些店记了回款，但对账算出来的钱没有这么多，看不出卖了哪几支。让负责人补一次对账。','Các tiệm này đã ghi thu tiền nhưng số đối chiếu không đủ, nên không biết đã bán cây nào. Nhờ người phụ trách đối chiếu bổ sung.'],
   btd_off:['这些店的负责人账号已停用，没有人跟。用“离职交接”转给别人。','Tài khoản người phụ trách các tiệm này đã khóa, không ai theo dõi. Hãy dùng “Bàn giao” để chuyển cho người khác.'],
-  btd_noin:['没有铺货数量就对不了账，也不算进店数。业务员在“今日 › 要补的”里可以一次补完。','Không có số hàng giao thì không đối chiếu được và không tính vào số tiệm mới. Nhân viên bổ sung một lần ở “Hôm nay › Cần bổ sung”.'],
+  btd_noin:['没有铺货数量就对不了账，也不算铺货家数。业务员在“今日 › 要补的”里可以一次补完。','Không có số hàng giao thì không đối chiếu được và không tính vào số tiệm mới. Nhân viên bổ sung một lần ở “Hôm nay › Cần bổ sung”.'],
   btx_over:['多收 {0}','thu thừa {0}'], btx_on:['店里 {0} 支','còn {0} cây'], btx_n_ask:['{0} 条','{0} câu'], btx_n_dev:['{0} 台','{0} máy'], btx_n_neg:['{0} 处','{0} chỗ'], btx_like:['像 {0}','giống {0}'],
   mo_cut:['只列最近 {0} 条，共 {1} 条。','Chỉ hiện {0} mục gần nhất trong {1} mục.'], mm_more:['更多','Thêm'], mm_sub:['不常用的都在这里。','Những mục ít dùng nằm ở đây.'], mm_train:['培训、题库和 AI','Đào tạo, câu hỏi và AI'], mm_train_d:['改课程和题库，看谁学到哪，AI 开关','Sửa bài học và câu hỏi, xem tiến độ, bật tắt AI'],
-  mm_notice_d:['发一条通知，显示在每个人的“今日”最上面','Đăng một thông báo, hiện trên cùng trang “Hôm nay” của mọi người'], mm_rules_d:['几天回访一次、几天对账收款一次','Mấy ngày ghé/gọi một lần, mấy ngày đối chiếu một lần'], mm_comm_d:['满多少家以后有提成、回款提成几个点','Từ bao nhiêu tiệm thì có thưởng, phần trăm trên tiền thu'],
+  mm_notice_d:['发一条通知，显示在每个人的“今日”最上面','Đăng một thông báo, hiện trên cùng trang “Hôm nay” của mọi người'], mm_rules_d:['几天回访一次、几天对账收款一次','Mấy ngày ghé/gọi một lần, mấy ngày đối chiếu một lần'], mm_comm_d:['每月要铺几家、奖多少，回款提成几个点','Mỗi tháng bao nhiêu tiệm mới, thưởng bao nhiêu, phần trăm trên tiền thu'],
   mm_ho_d:['有人离职或换线，把门店和任务转给别人','Khi có người nghỉ hoặc đổi tuyến, chuyển tiệm và việc cho người khác'], mm_kit:['单据抬头和物料','Thông tin phiếu và tài liệu'], mm_kit_d:['铺货单抬头、收款码、合规文件、公司规定','Thông tin trên phiếu, mã QR, hồ sơ pháp lý, quy định công ty']
 });
 Object.assign(ICONS, {sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5'});
@@ -4381,10 +4383,11 @@ function vMore(){
     backTo('m-board', t('nav_m-board')), h('header', {class:'page-head'}, h('div', null, h('h1', null, t('mm_more')), h('p', {class:'muted'}, t('mm_sub')))),
     h('div', {class:'list', id:'mm-list'},
       WEB && S.me.role === 'admin' ? row('mm-users', 'user', t('w_users'), t('w_users_d'), usersSheet) : null,
+      canTeams() ? row('mm-teams', 'group', t('tg'), t('mm_teams_d'), () => teamsSheet(kpiMonth(today().slice(0, 7)) || today().slice(0, 7))) : null,
       row('mm-train', 'book', t('mm_train'), t('mm_train_d'), () => go('m-training'), asks ? h('span', {class:'pill warn'}, t('btx_n_ask', asks)) : null),
       row('nt-open', 'alert', t('notice'), nt ? tx(nt) : t('mm_notice_d'), noticeSheet),
       can('rules') ? row('ru-open', 'cal', t('rules'), t('mm_rules_d'), rulesSheet) : null,
-      can('comm') ? row('mm-comm', 'bars', t('cm_rule'), t('mm_comm_d'), commRuleSheet) : null,
+      can('comm') ? row('mm-comm', 'bars', t('cm_rule'), t('mm_comm_d'), () => commRuleSheet()) : null,
       can('handover') ? row('ho-open', 'route', t('handover'), t('mm_ho_d'), handoverSheet) : null,
       row('mm-kit', 'kit', t('mm_kit'), t('mm_kit_d'), () => go('kit'))),
     devCard()
@@ -4518,12 +4521,17 @@ function vStoreMap(list){
 }
 /* ================= month-end (月结, 2026-12-06): commission, company-wide ledger by shade, the change trail, Excel for the accountant;
    plus the "is this store already registered?" check used when a store is created =================
-   Commission follows the company rule (docs: 公司规定): stores stocked for the first time in the month beyond a threshold earn a fixed
-   amount each, and payments collected earn a percentage. How they are attributed is a default the boss can overrule:
+   What holds in a month comes from the database (meta/comm, read after signing in: this page is public, the company's rules are not):
+   {m: {'2026-01': {...}, '2027-01': {...}}}, an entry for each month from which something changed, in force until the next one. Two kinds:
+     {n, bonus, pct, lead}            until December 2026: every salon beyond n earns bonus
+     {n, b1, b2, tn, tb, pct, lead}   from January 2027 (boss, 12/28): n salons earn a person b1; the one person with the most, more than n,
+                                      b2 on top; the team with the most, tn or more, tb for all of them together
+   pct: of what a person collected; lead: of what a leader's people collected. The teams: meta/teams, the same way (src/c-team.js).
+   How things are attributed is a default the boss can overrule:
    - a store counts for whoever made its first delivery ("以工作台里的铺货记录为准"), a payment for whoever recorded it;
      what the office recorded for a rep counts for the store's rep, both ways;
-   - cash counts only once it is marked as handed to the company.
-   The three numbers are kept in meta/comm and can be changed by managers. */
+   - cash counts only once it is marked as handed to the company;
+   - two people (or teams) with the same highest number: nobody gets that bonus by itself, the page says so and the boss decides. */
 Object.assign(D, {
   'nav_m-month':['月结','Chốt tháng'],
   'tab_m-stores':['门店','Tiệm'],
@@ -4531,9 +4539,20 @@ Object.assign(D, {
   mo_month:['月份','Tháng'], mo_comm:['提成','Hoa hồng'], mo_shade:['色号总账','Sổ theo mã màu'], mo_audit:['改动记录','Lịch sử thay đổi'], mo_xlsx:['导出 Excel','Xuất Excel'],
   cm_who:['业务员','Nhân viên'], cm_new:['进店（家）','Tiệm mới (tiệm)'], cm_extra:['超出 {0} 家','Vượt {0} tiệm'], cm_bonus:['进店提成','Thưởng tiệm mới'], cm_paid:['回款（已到公司）','Thu tiền (đã về công ty)'],
   cm_cut:['回款提成 {0}%','Hoa hồng thu tiền {0}%'], cm_wait:['现金未转入','Tiền mặt chưa chuyển'], cm_total:['合计','Tổng'], cm_none:['这个月还没有进店和回款记录','Tháng này chưa có tiệm mới hay khoản thu nào'],
+  cm_placed:['铺货（家）','Tiệm mới (tiệm)'], cm_gap:['还差','Còn thiếu'], cm_b1:['满 {0} 家','Đủ {0} tiệm'], cm_b2:['铺得最多','Nhiều nhất'], cm_tie:['并列第一','Đồng hạng nhất'], cm_tie_d:['有并列第一的，这一项先空着，由老板定。','Có đồng hạng nhất nên khoản này để trống, do sếp quyết định.'],
+  kp_rule:['每人铺满 {0} 家，奖 {1}；铺得最多的那个人，超过 {0} 家，再奖 {2}。一个组铺满 {3} 家而且是最多的组，全组奖 {4}。','Mỗi người đưa hàng vào đủ {0} tiệm mới: thưởng {1}. Người nhiều tiệm nhất và vượt {0} tiệm: thưởng thêm {2}. Nhóm đủ {3} tiệm và nhiều nhất trong các nhóm: thưởng cả nhóm {4}.'],
+  kp_pay:['业务员拿自己回款的 {0}%，组长另拿组员回款的 {1}%。','Nhân viên hưởng {0}% khoản mình thu; trưởng nhóm được thêm {1}% khoản thu của thành viên.'],
+  cm_how_t:['怎么算的','Cách tính'], kp_from:['{0}起：','Từ {0}: '], kp_see:['看 {0}','Xem {0}'], cm_of_paid:['回款 {0}','thu {0}'], cm_of_team:['组员回款 {0}','nhóm thu {0}'], cm_of_wait:['现金未转入 {0}','tiền mặt chưa chuyển {0}'],
+  kp_title:['本月奖金和提成（预估）','Thưởng và hoa hồng tháng này (ước tính)'], kp_mine:['铺货 {0} / {1} 家','Đưa hàng vào {0} / {1} tiệm'], kp_left:['再铺 {0} 家，奖 {1}。','Thêm {0} tiệm nữa được thưởng {1}.'], kp_done:['已经铺满 {0} 家。','Đã đủ {0} tiệm.'],
+  kp_top:['铺得最多的人','Người nhiều nhất'], kp_top_d:['超过 {0} 家而且最多，再奖 {1}。','Vượt {0} tiệm và nhiều nhất: thưởng thêm {1}.'], kp_top_now:['现在最多的人铺了 {0} 家。','Hiện người nhiều nhất có {0} tiệm.'], kp_top_me:['现在你最多。','Hiện bạn đang nhiều nhất.'], kp_top_tie:['现在你和别人并列最多。','Hiện bạn đang đồng hạng nhất.'],
+  kp_team:['{0}：{1} / {2} 家','{0}: {1} / {2} tiệm'], kp_team_d:['全组铺满 {0} 家而且是最多的组，全组奖 {1}。','Cả nhóm đủ {0} tiệm và nhiều nhất: thưởng cả nhóm {1}.'], kp_team_now:['现在最多的组铺了 {0} 家。','Hiện nhóm nhiều nhất có {0} tiệm.'], kp_team_me:['现在你们组最多。','Hiện nhóm bạn đang nhiều nhất.'],
+  kp_team_no:['还没给你分组。','Bạn chưa được xếp vào nhóm.'], kp_noin:['有 {0} 家已合作的店没填铺货数量，补上才算。','Có {0} tiệm đang hợp tác chưa ghi số hàng giao, bổ sung xong mới được tính.'], kp_total:['合计（不含全组的奖金）','Tổng (chưa gồm thưởng nhóm)'],
+  cr_from:['{0}起，一直到下次再改。','Áp dụng từ {0} cho đến lần sửa sau.'], cr_past:['{0}已经过完了，现在改会变动那个月的奖金。','{0} đã qua; sửa bây giờ sẽ làm thay đổi tiền thưởng của tháng đó.'],
+  cr_one:['每个人','Mỗi người'], cr_n:['要铺满多少家','Phải đủ bao nhiêu tiệm'], cr_b1:['铺满了，奖多少（越南盾）','Đủ thì thưởng bao nhiêu (đồng)'], cr_b2:['铺得最多的那个人，再奖多少（越南盾）','Người nhiều nhất được thưởng thêm bao nhiêu (đồng)'],
+  cr_team:['每个组','Mỗi nhóm'], cr_tb:['最多的组，全组奖多少（越南盾）','Nhóm nhiều nhất được thưởng cả nhóm bao nhiêu (đồng)'], cr_pay:['回款','Thu tiền'],
   cm_rule:['提成规则','Quy tắc hoa hồng'], cm_rule_now:['现在的规则：当月进店满 {0} 家后，每多一家 {1}；回款提成 {2}%。','Quy tắc hiện tại: sau khi đạt {0} tiệm mới trong tháng, mỗi tiệm thêm được {1}; hoa hồng thu tiền {2}%.'],
-  cm_how:['进店按“谁给这家店铺的第一批货”算；回款按“谁记的这笔回款”算；主管、助理代记的，都算给门店负责人；现金要点了“已转入公司账户”才计入。作废的记录不算。只放了试用装的店，等铺了正装那天才算进店。','Tiệm mới tính cho người giao đợt hàng đầu tiên; khoản thu tính cho người ghi nhận; quản lý, trợ lý ghi hộ thì tính cho người phụ trách tiệm; tiền mặt chỉ tính khi đã bấm “đã chuyển vào tài khoản công ty”. Bản ghi đã hủy không tính. Tiệm chỉ để hàng thử thì đến ngày giao hàng bán mới tính là tiệm mới.'],
-  cm_n:['进店满多少家以后开始算','Số tiệm mới phải đạt trước khi tính thưởng'], cm_b:['之后每多一家（越南盾）','Mỗi tiệm thêm (đồng)'], cm_p:['回款提成（%）','Hoa hồng thu tiền (%)'], cm_bad:['请填 0 以上的数字','Hãy nhập số từ 0 trở lên'],
+  cm_how:['铺货按“谁给这家店铺的第一批货”算；回款按“谁记的这笔回款”算；主管、助理代记的，都算给门店负责人；现金要点了“已转入公司账户”才计入。作废的记录不算。只放了试用装的店，等铺了正装那天才算。','Tiệm mới tính cho người giao đợt hàng đầu tiên; khoản thu tính cho người ghi nhận; quản lý, trợ lý ghi hộ thì tính cho người phụ trách tiệm; tiền mặt chỉ tính khi đã bấm “đã chuyển vào tài khoản công ty”. Bản ghi đã hủy không tính. Tiệm chỉ để hàng thử thì đến ngày giao hàng bán mới tính là tiệm mới.'],
+  cm_p:['回款提成（%）','Hoa hồng thu tiền (%)'], cm_bad:['请填 0 以上的数字','Hãy nhập số từ 0 trở lên'],
   cm_stores:['{0} 这个月进店的门店','Tiệm mới trong tháng của {0}'], cm_first:['第一批铺货 {0}','Giao đợt đầu {0}'],
   cm_mine:['本月提成（预估）','Hoa hồng tháng này (ước tính)'], cm_mine_new:['本月进店 {0} 家','Tháng này {0} tiệm mới'], cm_mine_gap:['满 {0} 家后每多一家 {1}，还差 {2} 家','Sau {0} tiệm, mỗi tiệm thêm được {1}; còn thiếu {2} tiệm'],
   cm_mine_over:['已超出 {0} 家','Đã vượt {0} tiệm'], cm_mine_paid:['回款 {0} × {1}%','Thu tiền {0} × {1}%'], cm_mine_wait:['还有现金 {0} 没转入公司，转入后才计入','Còn {0} tiền mặt chưa chuyển cho công ty, chuyển xong mới được tính'],
@@ -4552,7 +4571,7 @@ Object.assign(D, {
   dup_title:['这家店可能已经登记过了','Tiệm này có thể đã được đăng ký'], dup_d:['下面的店电话相同，或者离得近而且店名像。先确认是不是同一家；是的话找负责人，不要重复登记。','Các tiệm dưới đây trùng số điện thoại, hoặc ở gần và tên giống. Hãy kiểm tra có phải cùng một tiệm không; nếu đúng thì liên hệ người phụ trách, đừng đăng ký trùng.'], dup_d_new:['电话相同，或者店名一样、离得近。是同一家就不用再登记：点“就是这家”，填好的会带过去。同事的店，找负责人。','Trùng số điện thoại, hoặc tên giống và ở gần. Nếu là cùng một tiệm thì không cần đăng ký nữa: bấm “Đúng tiệm này”, phần đã điền sẽ được chuyển sang. Tiệm của đồng nghiệp thì liên hệ người phụ trách.'],
   dup_phone:['电话相同','Trùng số điện thoại'], dup_near:['相距 {0} 米','Cách {0} m'], dup_owner:['负责人：{0}','Phụ trách: {0}'], dup_go:['不是同一家，继续新建','Không phải cùng tiệm, vẫn tạo mới'], dup_back:['返回修改','Quay lại sửa'],
   dup_pill:['可能重复','Có thể trùng'], dup_with:['可能和这些门店重复：{0}','Có thể trùng với: {0}'],
-  x_readme:['说明','Ghi chú'], x_pays:['回款','Thu tiền'], x_orders:['对账','Đối chiếu'], x_moves:['寄卖明细','Chi tiết ký gửi'], x_comm:['提成','Hoa hồng'], x_shades:['色号总账','Sổ mã màu'], x_recv:['应收','Công nợ'], x_void:['作废记录','Bản ghi đã hủy'],
+  x_readme:['说明','Ghi chú'], x_pays:['回款','Thu tiền'], x_orders:['对账','Đối chiếu'], x_moves:['寄卖明细','Chi tiết ký gửi'], x_comm:['提成','Hoa hồng'], x_teams:['小组','Nhóm'], x_shades:['色号总账','Sổ mã màu'], x_recv:['应收','Công nợ'], x_void:['作废记录','Bản ghi đã hủy'],
   x_date:['日期','Ngày'], x_time:['时间','Giờ'], x_store:['门店','Điểm bán'], x_area:['区域','Khu vực'], x_rep:['业务员','Nhân viên'], x_method:['方式','Hình thức'], x_amount:['金额（越南盾）','Số tiền (đồng)'], x_dep:['现金转入公司','Tiền mặt chuyển công ty'],
   x_dep_no:['未转入','Chưa chuyển'], x_note:['备注','Ghi chú'], x_items:['内容','Nội dung'], x_status:['状态','Trạng thái'], x_kind:['类型','Loại'], x_batch:['批次','Đợt'], x_shade:['色号','Mã màu'], x_product:['产品','Sản phẩm'], x_qty:['数量','Số lượng'], x_tst:['试用装','Hàng thử'],
   x_price:['标价','Giá niêm yết'], x_due:['应结金额（标价 6 折）','Phải thu (60% giá niêm yết)'], x_owner:['负责人','Phụ trách'], x_recv_amt:['应收金额','Số phải thu'], x_last:['最近拜访','Lần ghé gần nhất'], x_total:['合计','Tổng'],
@@ -4565,54 +4584,116 @@ Object.assign(D, {
   x_fail:['没有生成成功','Chưa tạo được file']
 });
 Object.assign(ICONS, {cal:'M7 3v4M17 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'});
-const COMM0 = {n: 33, bonus: 200000, pct: 3, lead: 1.5};
-const commRules = () => { const r = Object.assign({}, COMM0), x = S.comm || {}; for (const k in COMM0) if (x[k] != null && x[k] !== '' && Number(x[k]) >= 0) r[k] = Number(x[k]); return r; };
+const COMM_K = ['n', 'bonus', 'pct', 'lead'], KPI_K = ['n', 'b1', 'b2', 'tn', 'tb', 'pct', 'lead'];
+/* the entry that holds in a month: the latest one up to it (meta/comm, meta/teams) */
+const inForce = (doc, ym) => { const m = (doc && doc.m) || {}, k = Object.keys(m).filter(x => x <= ym).sort().pop(); return k ? m[k] : null; };
+const commRules = ym => { const x = inForce(S.comm, ym), r = {none: !x, kpi: !!x && x.b1 != null}; for (const k of r.kpi ? KPI_K : COMM_K) r[k] = Math.max(0, Number(x && x[k]) || 0); return r; };
+/* the first month with targets, for whoever looks for them on an earlier one */
+const kpiMonth = ym => { if (commRules(ym).kpi) return ym; const m = (S.comm && S.comm.m) || {}; return Object.keys(m).filter(k => k > ym && m[k] && m[k].b1 != null).sort()[0] || null; };
+const kpiText = R => t('kp_rule', R.n, vnd(R.b1), vnd(R.b2), R.tn, vnd(R.tb));
+/* sentences one after the other: a space between them in Vietnamese only */
+const run2 = (...l) => l.filter(Boolean).join(lang === 'zh' ? '' : ' ');
 const ymOf = d => String(d || '').slice(0, 7);
+const ymAdd = (ym, n) => { const d = parseYmd(ym + '-01'); d.setMonth(d.getMonth() + n); return ymd(d).slice(0, 7); };
 const ymLabel = ym => lang === 'zh' ? ym.slice(0, 4) + ' 年 ' + Number(ym.slice(5)) + ' 月' : 'Tháng ' + ym.slice(5) + '/' + ym.slice(0, 4);
-const ymList = () => { const out = [], d = parseYmd(today()); d.setDate(1); for (let i = 0; i < 13; i++){ out.push(ymd(d).slice(0, 7)); d.setMonth(d.getMonth() - 1); } return out; };
+const ymMid = ym => lang === 'zh' ? ymLabel(ym) : ymLabel(ym).replace('Tháng', 'tháng');   /* inside a sentence */
+/* the next month too: its targets and teams can be set in advance */
+const ymList = () => { const c = today().slice(0, 7); return Array.from({length: 14}, (x, i) => ymAdd(c, 1 - i)); };
 /* each store's first delivery of goods for sale (among the entries this person can see; voided ones are already left out of S.c).
    A salon that only took testers counts from its first goods on */
 function firstIns(){ const m = new Map(); for (const x of S.c.moves) if (x.kind === 'in' && qsum(x.items)){ const c = m.get(x.store); if (!c || x.at < c.at) m.set(x.store, x); } return m; }
 const payWho = p => { const pr = (S.people || []).find(x => x.id === p.by); return pr && !isField(pr) ? ((storeOf(p.store) || {}).owner || p.by) : p.by; };
 function commAll(ym){
-  const R = commRules(), by = new Map(), get = id => { if (!by.has(id)) by.set(id, {id, stores: [], paid: 0, wait: 0}); return by.get(id); };
+  const R = commRules(ym), by = new Map(), get = id => { if (!by.has(id)) by.set(id, {id, stores: [], paid: 0, wait: 0}); return by.get(id); };
   for (const [sid, mv] of firstIns()) if (ymOf(mv.date) === ym && mv.by) get(payWho(mv)).stores.push({id: sid, date: mv.date});
   for (const p of S.c.payments) if (ymOf(p.date) === ym){ const g = get(payWho(p)), a = Number(p.amount) || 0; if (cashHeld(p)) g.wait += a; else g.paid += a; }
-  /* a leader also gets a share of what their people collected (12/7): the payments that count for the members, at R.lead % */
   const ppl = S.people || [];
-  for (const L of ppl) if (L.role === 'lead'){ const ms = ppl.filter(p => p.leader === L.id).map(p => p.id); if (ms.length) get(L.id).members = ms; }
+  /* a month with a target lists everybody who has one, also with nothing yet */
+  if (R.kpi) for (const p of ppl) if (isField(p) && p.active !== false) get(p.id);
+  /* a leader also gets a share of what their people collected (12/7): the payments that count for the members, at R.lead %; the teams of that month */
+  for (const T of teamsFor(ym)) if (T.l && T.p.length > 1) get(T.l).members = T.p.filter(id => id !== T.l);
   const out = [...by.values()];
-  for (const g of out){ g.n = g.stores.length; g.extra = Math.max(0, g.n - R.n); g.bonus = g.extra * R.bonus; g.cut = Math.round(g.paid * R.pct / 100);
-    g.team = (g.members || []).reduce((n, id) => n + ((by.get(id) || {}).paid || 0), 0); g.lead = Math.round(g.team * R.lead / 100);
-    g.total = g.bonus + g.cut + g.lead; g.stores.sort((a, b) => a.date < b.date ? -1 : 1); }
-  return out.sort((a, b) => b.total - a.total || b.n - a.n || nameOf(a.id).localeCompare(nameOf(b.id)));
+  for (const g of out){ g.n = g.stores.length; g.cut = Math.round(g.paid * R.pct / 100);
+    g.team = (g.members || []).reduce((n, id) => n + ((by.get(id) || {}).paid || 0), 0); g.lead = Math.round(g.team * R.lead / 100); g.stores.sort((a, b) => a.date < b.date ? -1 : 1); }
+  if (R.kpi){
+    /* the target is for field people; the most of all is looked for among those who still work here. The office's own salons are listed, no more */
+    const P = g => ppl.find(x => x.id === g.id), run = out.filter(g => { const p = P(g); return !p || (isField(p) && p.active !== false); }), top = topOf(run);
+    for (const g of out){ g.gap = run.includes(g) ? Math.max(0, R.n - g.n) : null; g.b1 = R.n && g.n >= R.n && (!P(g) || isField(P(g))) ? R.b1 : 0; const win = g.n > R.n && g.n === top.n && run.includes(g); g.b2 = win && top.alone ? R.b2 : 0; g.tie = win && !top.alone; g.bonus = g.b1 + g.b2; }
+  } else for (const g of out){ g.extra = Math.max(0, g.n - R.n); g.bonus = g.extra * R.bonus; }
+  for (const g of out) g.total = g.bonus + g.cut + g.lead;
+  return out.sort((a, b) => (R.kpi ? b.n - a.n || b.total - a.total : b.total - a.total || b.n - a.n) || nameOf(a.id).localeCompare(nameOf(b.id)));
+}
+const topOf = l => { const n = Math.max(0, ...l.map(x => x.n)); return {n, alone: l.filter(x => x.n === n).length === 1}; };
+/* the teams of a month with what they have so far, the most first (list: commAll of that month) */
+function teamRows(ym, list){
+  const R = commRules(ym), n = new Map((list || commAll(ym)).map(g => [g.id, g.n])), rows = teamsFor(ym).map((T, i) => ({no: i + 1, l: T.l, p: T.p.map(id => ({id, n: n.get(id) || 0})).sort((a, b) => b.n - a.n)})).filter(T => T.p.length);
+  for (const T of rows) T.n = T.p.reduce((a, x) => a + x.n, 0);
+  const top = topOf(rows); for (const T of rows){ T.gap = Math.max(0, R.tn - T.n); const win = R.tn > 0 && T.n >= R.tn && T.n === top.n; T.prize = win && top.alone ? R.tb : 0; T.tie = win && !top.alone; }
+  return rows.sort((a, b) => b.n - a.n || a.no - b.no);
+}
+/* ---- how a rep stands. The phone holds their own salons only, so the most of anybody and of any team, and the team's own numbers, come from the
+   database (kpi_board, migration 014): asked when the page is looked at, once a minute at most, kept for an opening without signal ---- */
+async function boardLoad(){
+  const ym = today().slice(0, 7); if (!WEB || isMgr() || isWh() || !commRules(ym).kpi) return;
+  if (!S.board && db && db.kv){ const c = await db.kv.get('board'); if (c && !S.board){ S.board = c; render(); } }
+  if (navigator.onLine === false || (S.boardAsk && Date.now() - S.boardAsk < 60000)) return;
+  S.boardAsk = Date.now();
+  try { const r = await BOOT.sb.rpc('kpi_board', {p_ym: ym}); if (r && !r.error && r.data){ S.board = r.data; if (db && db.kv) db.kv.set('board', r.data); render(); } } catch (e) {}
+}
+/* n: my own number on this phone, which may be ahead of the database's for a moment (a delivery not sent yet) */
+function standing(ym, R, n){
+  const B = S.board && S.board.ym === ym ? S.board : null, late = B ? Math.max(0, n - B.me) : 0, i = teamsFor(ym).findIndex(T => T.p.includes(myId())), r = {on: !!B, top: B ? Math.max(B.top, n) : n, no: i + 1};
+  r.tie = !!B && n > 0 && n === B.top && (late ? true : B.tops > 1); r.first = !!B && n > 0 && n >= B.top && !r.tie; r.b2 = r.first && n > R.n ? R.b2 : 0;
+  if (i >= 0){ const T = teamsFor(ym)[i]; r.l = T.l; r.p = T.p; if (B && B.team){ r.by = Object.assign({}, B.team.by, {[myId()]: n}); r.tn = B.team.n + late; r.ttop = Math.max(B.ttop, r.tn); r.tfirst = r.tn > 0 && r.tn >= B.ttop && !(r.tn === B.ttop && (late ? true : B.ttops > 1)); } }
+  return r;
+}
+const meterEl = (n, of) => h('div', {class:'meter', role:'img', 'aria-label': n + ' / ' + of}, h('span', {style:'width:' + Math.min(100, of ? Math.round(n / of * 100) : 100) + '%'}));
+/* the team's lines: on "我的" and on a leader's team page */
+function teamLines(ym, R, st){
+  if (!st.no) return [h('span', {class:'small muted', id:'kp-team'}, run2(t('kp_team_no'), t('kp_team_d', R.tn, vnd(R.tb))))];
+  const who = st.p.slice().sort((a, b) => (st.by ? (st.by[b] || 0) - (st.by[a] || 0) : 0)).map(id => nameOf(id) + (st.by ? ' ' + (st.by[id] || 0) : '')).join(lang === 'zh' ? '、' : ', ');
+  return [h('div', {class:'row'}, h('strong', {class:'grow', id:'kp-team'}, st.tn == null ? t('tg_no', st.no) : t('kp_team', t('tg_no', st.no), st.tn, R.tn))), st.tn == null ? null : meterEl(st.tn, R.tn),
+    h('span', {class:'small', id:'kp-mates'}, who), h('span', {class:'small muted', id:'kp-team-d'}, run2(t('kp_team_d', R.tn, vnd(R.tb)), st.tn == null || !st.ttop ? '' : st.tfirst ? t('kp_team_me') : t('kp_team_now', st.ttop)))];
 }
 /* the rep's own estimate on "我的" */
 function commCard(){
   if (isMgr() || S.standalone) return null;
-  const R = commRules(), ym = today().slice(0, 7), g = commAll(ym).find(x => x.id === myId()) || {n: 0, extra: 0, bonus: 0, paid: 0, cut: 0, wait: 0, total: 0};
+  const ym = today().slice(0, 7), R = commRules(ym), g = commAll(ym).find(x => x.id === myId()) || {n: 0, extra: 0, b1: 0, bonus: 0, paid: 0, cut: 0, wait: 0, total: 0}; if (R.none) return null;
   /* a leader's own phone has the members' payments apart (S.team), so their share is added here */
-  if (isLead()){ g.team = teamPaid(ym).paid; g.lead = Math.round(g.team * R.lead / 100); g.total = g.bonus + g.cut + g.lead; }
-  return sec(t('cm_mine'), null, h('div', {class:'card', id:'cm-mine'},
-    h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_new', g.n)), h('strong', {id:'cm-bonus'}, vnd(g.bonus))),
-    h('div', {class:'meter', role:'img', 'aria-label': g.n + ' / ' + R.n}, h('span', {style:'width:' + Math.min(100, R.n ? Math.round(g.n / R.n * 100) : 100) + '%'})),
-    h('span', {class:'small muted'}, g.extra ? t('cm_mine_over', g.extra) : t('cm_mine_gap', R.n, vnd(R.bonus), Math.max(0, R.n - g.n))),
-    h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_paid', vnd(g.paid), R.pct)), h('strong', {id:'cm-cut'}, vnd(g.cut))),
-    g.wait ? h('span', {class:'pill warn', id:'cm-wait', style:'align-self:flex-start;white-space:normal'}, t('cm_mine_wait', vnd(g.wait))) : null,
-    isLead() ? h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_team', vnd(g.team), R.lead)), h('strong', {id:'cm-lead'}, vnd(g.lead))) : null,
-    h('div', {class:'row', style:'border-top:1px solid var(--line);padding-top:8px'}, h('strong', {class:'grow'}, t('cm_total')), h('strong', {id:'cm-total', style:'font-size:17px'}, vnd(g.total))),
-    h('span', {class:'small muted'}, t('cm_mine_note'))));
+  const leads = teamsFor(ym).some(T => T.l === myId()); g.lead = 0; if (leads){ g.team = teamPaid(ym).paid; g.lead = Math.round(g.team * R.lead / 100); }
+  const st = R.kpi ? standing(ym, R, g.n) : null; if (st){ g.bonus = g.b1 + st.b2; S.after.push(boardLoad); } g.total = g.bonus + g.cut + g.lead;
+  const cut = {class:'stack', style:'gap:6px;border-top:1px solid var(--line);padding-top:10px'}, noin = st ? S.c.stores.filter(s => noIn(s) && ymOf(s.activeAt) === ym).length : 0, next = ymAdd(ym, 1), N = commRules(next);
+  return sec(t(st ? 'kp_title' : 'cm_mine'), null, h('div', {class:'card', id:'cm-mine'},
+    st ? [
+      h('div', {class:'row'}, h('strong', {class:'grow', id:'kp-n'}, t('kp_mine', g.n, R.n)), h('strong', {id:'cm-b1'}, vnd(g.b1))), meterEl(g.n, R.n), h('span', {class:'small muted'}, g.n >= R.n ? t('kp_done', R.n) : t('kp_left', R.n - g.n, vnd(R.b1))),
+      noin ? h('span', {class:'pill warn', id:'kp-noin', style:'align-self:flex-start;white-space:normal'}, t('kp_noin', noin)) : null,
+      h('div', cut, h('div', {class:'row'}, h('strong', {class:'grow'}, t('kp_top')), h('strong', {id:'cm-b2'}, vnd(st.b2))), h('span', {class:'small muted', id:'kp-top'}, run2(t('kp_top_d', R.n, vnd(R.b2)), !st.on || !st.top ? '' : st.first ? t('kp_top_me') : st.tie ? t('kp_top_tie') : t('kp_top_now', st.top)))),
+      h('div', cut, teamLines(ym, R, st))
+    ] : [
+      h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_new', g.n)), h('strong', {id:'cm-bonus'}, vnd(g.bonus))), meterEl(g.n, R.n),
+      h('span', {class:'small muted'}, g.extra ? t('cm_mine_over', g.extra) : t('cm_mine_gap', R.n, vnd(R.bonus), Math.max(0, R.n - g.n)))],
+    h('div', st ? cut : {class:'stack', style:'gap:6px'}, h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_paid', vnd(g.paid), R.pct)), h('strong', {id:'cm-cut'}, vnd(g.cut))),
+      g.wait ? h('span', {class:'pill warn', id:'cm-wait', style:'align-self:flex-start;white-space:normal'}, t('cm_mine_wait', vnd(g.wait))) : null,
+      leads ? h('div', {class:'row'}, h('span', {class:'grow'}, t('cm_mine_team', vnd(g.team), R.lead)), h('strong', {id:'cm-lead'}, vnd(g.lead))) : null),
+    h('div', {class:'row', style:'border-top:1px solid var(--line);padding-top:8px'}, h('strong', {class:'grow'}, t(st ? 'kp_total' : 'cm_total')), h('strong', {id:'cm-total', style:'font-size:17px'}, vnd(g.total))),
+    h('span', {class:'small muted'}, t('cm_mine_note')),
+    /* what changes next month is said before it begins */
+    N.kpi && JSON.stringify(N) !== JSON.stringify(R) ? h('p', {class:'small', id:'kp-next', style:'border-top:1px solid var(--line);padding-top:10px;margin:0'}, h('strong', null, t('kp_from', ymMid(next))), kpiText(N)) : null));
 }
-function commRuleSheet(){
-  const R = commRules(), el = {};
+/* the targets and bonuses from a month on (asked for on a month from before there were any: from the first one that has them) */
+function commRuleSheet(ym0){
+  const cur = today().slice(0, 7), ym = kpiMonth(ym0 || cur) || ym0 || cur, R = commRules(ym), el = {}, past = ym < cur;
   openSheet(t('cm_rule'), body => {
-    const num = (k, label) => { el[k] = inputEl('cm-' + k, String(R[k]), {inputmode:'decimal', autocomplete:'off'}); return field(label, el[k]); };
-    const btn = h('button', {class:'btn pri block', type:'submit'}, t('save'));
+    const num = (k, label) => { el[k] = k[0] === 'b' || k === 'tb' ? moneyInput('cm-' + k) : inputEl('cm-' + k, '', {inputmode: k === 'pct' || k === 'lead' ? 'decimal' : 'numeric', autocomplete:'off'}); el[k].value = R[k] == null ? '' : k[0] === 'b' || k === 'tb' ? nf.format(R[k]) : String(R[k]); return field(label, el[k]); };
+    const btn = h('button', {class:'btn pri block', type:'submit', id:'cm-save'}, t('save'));
     body.append(h('form', {class:'form', onsubmit: async e => {
       e.preventDefault(); const data = {};
-      for (const k in COMM0){ const v = Number(String(el[k].value).replace(/[\s.,](?=\d{3}\b)/g, '').replace(',', '.')); if (!(v >= 0) || ((k === 'pct' || k === 'lead') && v > 100)) return toast(t('cm_bad'), 'crit'); data[k] = v; }
-      btn.disabled = true; if (await W(db.doc('meta/comm').set(Object.assign(data, {by: myId(), at: new Date().toISOString()})), t('saved'))) closeSheet(); else btn.disabled = false;
-    }}, h('p', {class:'small muted'}, t('cm_how')), num('n', t('cm_n')), num('bonus', t('cm_b')), num('pct', t('cm_p')), num('lead', t('cm_l')), btn));
+      for (const k of KPI_K){ const v = Number(String(el[k].value || '0').replace(/[\s.,](?=\d{3}\b)/g, '').replace(',', '.')); if (!(v >= 0) || ((k === 'pct' || k === 'lead') && v > 100)) return toast(t('cm_bad'), 'crit'); data[k] = v; }
+      btn.disabled = true; const doc = Object.assign({}, S.comm, {m: Object.assign({}, (S.comm || {}).m, {[ym]: data}), by: myId(), at: new Date().toISOString()}); delete doc.id;
+      if (await W(db.doc('meta/comm').set(doc), t('saved'))) closeSheet(); else btn.disabled = false;
+    }}, h('p', {id:'cm-from'}, h('strong', null, t('cr_from', ymMid(ym)))), past ? h('div', {class:'banner', id:'cm-past'}, icon('alert'), h('span', {class:'grow'}, t('cr_past', ymLabel(ym)))) : null,
+      h('h3', null, t('cr_one')), num('n', t('cr_n')), num('b1', t('cr_b1')), num('b2', t('cr_b2')), h('h3', null, t('cr_team')), num('tn', t('cr_n')), num('tb', t('cr_tb')), h('h3', null, t('cr_pay')), num('pct', t('cm_p')), num('lead', t('cm_l')),
+      h('p', {class:'small muted'}, t('cm_how')), btn));
   });
 }
 function commStoresSheet(g){
@@ -4667,12 +4748,30 @@ async function loadAudit(ym){
   else { au.rows = voidsOf(ym); au.note = 'au_off'; }
   render();
 }
+/* the month's table from January 2027 on: everybody against the target, then the teams */
+function kpiBody(ym, R){
+  const list = commAll(ym), T = teamRows(ym, list), tot = k => list.reduce((n, g) => n + g[k], 0), led = list.some(g => g.members), ppl = S.people || [], num = v => h('td', {class:'n'}, v), money = v => num(v ? vnd(v) : '—'), under = (v, s) => num([v ? vnd(v) : '—', s ? h('div', {class:'small muted'}, s) : null]), tie = () => h('span', {class:'pill warn'}, t('cm_tie'));
+  const out = ppl.filter(p => isField(p) && p.active !== false && !T.some(x => x.p.some(y => y.id === p.id))), offPill = id => { const p = ppl.find(x => x.id === id); return p && p.active === false ? [' ', h('span', {class:'pill'}, t('tm_inactive'))] : null; };
+  /* eight columns, so that the total is on the screen: what a share is taken from stands under it */
+  return [h('div', {class:'stack', style:'gap:4px'}, h('p', {class:'small', id:'cm-rule-now', style:'margin:0'}, run2(kpiText(R), t('kp_pay', R.pct, R.lead))), h('details', {class:'small muted', id:'cm-how'}, h('summary', null, t('cm_how_t')), t('cm_how'))),
+    list.length ? tblOf([[t('cm_who')], [t('cm_placed'), 1], [t('cm_gap'), 1], [t('cm_b1', R.n), 1], [t('cm_b2'), 1], [t('cm_cut', R.pct), 1]].concat(led ? [[t('cm_lead', R.lead), 1]] : [], [[t('cm_total'), 1]]),
+      list.map(g => h('tr', {'data-who': g.id}, h('td', null, h('strong', null, nameOf(g.id)), offPill(g.id)), num(g.n ? h('button', {class:'linkish', type:'button', onclick: () => commStoresSheet(g)}, String(g.n)) : '0'), num(g.gap == null ? '—' : g.gap ? String(g.gap) : '✓'), money(g.b1), num(g.tie ? tie() : g.b2 ? vnd(g.b2) : '—'),
+        num([g.cut ? vnd(g.cut) : '—', g.paid ? h('div', {class:'small muted'}, t('cm_of_paid', vnd(g.paid))) : null, g.wait ? h('div', null, h('span', {class:'pill warn'}, t('cm_of_wait', vnd(g.wait)))) : null]), led ? (g.team ? under(g.lead, t('cm_of_team', vnd(g.team))) : num('—')) : null, num(h('strong', null, vnd(g.total)))))
+        .concat([h('tr', {class:'sum'}, h('td', null, h('strong', null, t('cm_total'))), num(String(tot('n'))), num(''), money(tot('b1')), money(tot('b2')), under(tot('cut'), tot('paid') ? t('cm_of_paid', vnd(tot('paid'))) : null), led ? money(tot('lead')) : null, num(h('strong', {id:'cm-sum'}, vnd(tot('total')))))]), 'cm-table') : empty(t('cm_none')),
+    list.some(g => g.tie) || T.some(x => x.tie) ? h('p', {class:'small', id:'cm-tie'}, t('cm_tie_d')) : null,
+    h('div', {class:'sec-head', style:'margin-top:6px'}, h('h2', null, t('tg_sec')), canTeams() ? h('button', {class:'btn', id:'tg-open', type:'button', onclick: () => teamsSheet(ym)}, icon('group'), t('tg')) : null),
+    T.length ? tblOf([[t('tg_sec')], [t('cm_placed'), 1], [t('cm_gap'), 1], [t('tg_prize'), 1], [t('tg_who')]], T.map(x => h('tr', {'data-team': String(x.no)}, h('td', null, h('strong', null, t('tg_no', x.no))), num(h('strong', null, String(x.n))), num(x.gap ? String(x.gap) : '✓'), num(x.tie ? tie() : x.prize ? h('strong', null, vnd(x.prize)) : '—'),
+      h('td', {class:'wrap'}, x.p.map(y => (y.id === x.l ? t('tg_l', nameOf(y.id)) : nameOf(y.id)) + ' ' + y.n).join(' · ')))), 'tg-table') : h('p', {class:'small muted', id:'tg-empty'}, t('tg_empty')),
+    T.length && out.length ? h('p', {class:'small', id:'tg-out'}, t('tg_out', out.map(p => p.name).join(lang === 'zh' ? '、' : ', '))) : null];
+}
 function vMonth(){
-  const ui = S.ui, ym = ui.ym || (ui.ym = today().slice(0, 7)), tab = ui.motab2 || (ui.motab2 = 'comm'), R = commRules(), Rf = rules();
+  const ui = S.ui, ym = ui.ym || (ui.ym = today().slice(0, 7)), tab = ui.motab2 || (ui.motab2 = 'comm'), R = commRules(ym), Rf = rules(), km = kpiMonth(ym);
   let body;
-  if (tab === 'comm'){
+  if (tab === 'comm' && R.kpi) body = kpiBody(ym, R);
+  else if (tab === 'comm'){
     const list = commAll(ym), tot = k => list.reduce((n, g) => n + g[k], 0), led = list.some(g => g.members);
-    body = [h('p', {class:'small muted', id:'cm-rule-now'}, t('cm_rule_now', R.n, vnd(R.bonus), R.pct) + ' ' + t('cm_how') + (led ? ' ' + t('cm_how_lead', R.lead) : '')),
+    body = [km ? h('div', {class:'banner', id:'kp-next'}, icon('cal'), h('span', {class:'grow'}, h('strong', null, t('kp_from', ymMid(km))), kpiText(commRules(km))), h('button', {class:'btn sm', type:'button', id:'kp-see', onclick: () => { ui.ym = km; render(); }}, t('kp_see', ymMid(km)))) : null,
+      h('p', {class:'small muted', id:'cm-rule-now'}, t('cm_rule_now', R.n, vnd(R.bonus), R.pct) + ' ' + t('cm_how') + (led ? ' ' + t('cm_how_lead', R.lead) : '')),
       list.length ? tblOf([[t('cm_who')], [t('cm_new'), 1], [t('cm_extra', R.n), 1], [t('cm_bonus'), 1], [t('cm_paid'), 1], [t('cm_cut', R.pct), 1], [t('cm_wait'), 1]].concat(led ? [[t('cm_team'), 1], [t('cm_lead', R.lead), 1]] : [], [[t('cm_total'), 1]]),
         list.map(g => h('tr', {'data-who': g.id}, h('td', null, h('strong', null, nameOf(g.id))), h('td', {class:'n'}, g.n ? h('button', {class:'linkish', type:'button', onclick: () => commStoresSheet(g)}, String(g.n)) : '0'), h('td', {class:'n'}, String(g.extra)), h('td', {class:'n'}, vnd(g.bonus)),
           h('td', {class:'n'}, vnd(g.paid)), h('td', {class:'n'}, vnd(g.cut)), h('td', {class:'n'}, g.wait ? h('span', {class:'pill warn'}, vnd(g.wait)) : '—'), led ? [h('td', {class:'n'}, g.members ? vnd(g.team) : '—'), h('td', {class:'n'}, g.members ? vnd(g.lead) : '—')] : null, h('td', {class:'n'}, h('strong', null, vnd(g.total)))))
@@ -4700,7 +4799,7 @@ function vMonth(){
   }
   return [
     h('header', {class:'page-head'}, h('div', null, h('h1', null, t('nav_m-month')), h('p', {class:'muted'}, t('mo_hint'))),
-      h('div', {class:'row'}, tab === 'comm' && can('comm') ? h('button', {class:'btn', id:'cm-rule', type:'button', onclick: commRuleSheet}, icon('edit'), t('cm_rule')) : null,
+      h('div', {class:'row'}, tab === 'comm' && can('comm') ? h('button', {class:'btn', id:'cm-rule', type:'button', onclick: () => commRuleSheet(ym)}, icon('edit'), t('cm_rule')) : null,
         h('button', {class:'btn pri', id:'mo-xlsx', type:'button', onclick: e => exportMonth(ym, e.currentTarget)}, icon('dl'), t('mo_xlsx')))),
     h('div', {class:'row'}, selectEl('mo-ym', ymList().map(x => [x, ymLabel(x)]), ym, v => { ui.ym = v; render(); }, {'aria-label': t('mo_month'), style:'max-width:200px'}),
       seg([['comm', t('mo_comm')], ['shade', t('mo_shade')], ['audit', t('mo_audit')]], tab, v => { ui.motab2 = v; render(); }, t('nav_m-month'))),
@@ -4752,7 +4851,7 @@ function xlsxBlob(sheets){
   return zipStore(files, XLSX_T);
 }
 function monthSheets(ym){
-  const ix = IX(), R = commRules(), inM = x => ymOf(x.date) === ym, byAt = (a, b) => a.at < b.at ? -1 : 1;
+  const ix = IX(), R = commRules(ym), inM = x => ymOf(x.date) === ym, byAt = (a, b) => a.at < b.at ? -1 : 1;
   const sName = id => { const s = storeOf(id); return s ? s.name : t('gone_store'); }, sArea = id => (storeOf(id) || {}).district || '';
   const kindName = k => t('ok_' + (['in', 'sold', 'back'].includes(k) ? k : 'in'));
   const pays = S.c.payments.filter(inM).sort(byAt), orders = S.c.orders.filter(inM).sort(byAt), moves = S.c.moves.filter(inM).sort(byAt), comm = commAll(ym), shades = shadeLedger(ym);
@@ -4760,7 +4859,7 @@ function monthSheets(ym){
   const voids = voidsOf(ym).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1);
   const C = (key, w, k) => ({h: t(key), w, k: k || 's'});
   return [
-    {name: t('x_readme'), plain: true, cols: [{h: t('x_r1', ymLabel(ym)), w: 110, k: 's'}], rows: [[t('x_r2', new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'}), nameOf(myId()))], [t('x_r3')], [t('x_r4')], [t('x_r5')], [t('cm_rule_now', R.n, vnd(R.bonus), R.pct)], [t('cm_how')], [t('x_r6')]]},
+    {name: t('x_readme'), plain: true, cols: [{h: t('x_r1', ymLabel(ym)), w: 110, k: 's'}], rows: [[t('x_r2', new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'}), nameOf(myId()))], [t('x_r3')], [t('x_r4')], [t('x_r5')], [R.kpi ? run2(kpiText(R), t('kp_pay', R.pct, R.lead)) : t('cm_rule_now', R.n, vnd(R.bonus), R.pct)], [t('cm_how')], [t('x_r6')]]},
     {name: t('x_pays'), cols: [C('x_date', 12, 'd'), C('x_time', 8), C('x_store', 28), C('x_area', 16), C('x_rep', 18), C('x_method', 12), C('x_amount', 18, 'n'), C('x_dep', 18), C('x_note', 30)], sum: [6],
       rows: pays.map(p => [p.date, fmtTime(p.at), sName(p.store), sArea(p.store), nameOf(p.by), t('me_' + (p.method === 'bank' ? 'bank' : 'cash')), Number(p.amount) || 0, p.method === 'bank' ? '' : p.dep ? ymd(new Date(p.dep)) : t('x_dep_no'), p.note || ''])},
     {name: t('x_orders'), cols: [C('x_date', 12, 'd'), C('x_time', 8), C('x_store', 28), C('x_area', 16), C('x_rep', 18), C('x_items', 44), C('x_amount', 18, 'n'), C('x_status', 12)], sum: [6],
@@ -4769,15 +4868,19 @@ function monthSheets(ym){
       rows: moves.flatMap(m => { const T = m.kind === 'sold' ? {} : tstOf(m), head = [m.date, sName(m.store), sArea(m.store), nameOf(m.by), kindName(m.kind), m.kind === 'in' && m.batch ? Number(m.batch) : ''];
         return [...new Set(Object.keys(m.items || {}).concat(Object.keys(T)))].map(sh => { const o = SHADES.find(x => x.s === sh), q = Number((m.items || {})[sh]) || 0; return head.concat([shn(sh), o ? (lang === 'zh' ? o.p.zh : o.p.vi) : '', q || '', Number(T[sh]) || '', '', o ? o.p.price : '', m.kind === 'sold' && o ? Math.round(q * o.p.price * RATE) : '']); })
           .concat(rackOf(m) ? [head.concat([t('lt_rack'), '', '', '', rackOf(m), '', ''])] : []); })},
-    {name: t('x_comm'), cols: [C('cm_who', 20), {h: t('cm_new'), w: 12, k: 'n'}, {h: t('cm_extra', R.n), w: 14, k: 'n'}, {h: t('cm_bonus'), w: 16, k: 'n'}, {h: t('cm_paid'), w: 22, k: 'n'}, {h: t('cm_cut', R.pct), w: 18, k: 'n'}, {h: t('cm_wait'), w: 18, k: 'n'}, {h: t('cm_team'), w: 18, k: 'n'}, {h: t('cm_lead', R.lead), w: 18, k: 'n'}, {h: t('cm_total'), w: 16, k: 'n'}], sum: [1, 2, 3, 4, 5, 6, 8, 9],
-      rows: comm.map(g => [nameOf(g.id), g.n, g.extra, g.bonus, g.paid, g.cut, g.wait, g.team, g.lead, g.total])},
+    R.kpi ? {name: t('x_comm'), cols: [C('cm_who', 20), C('tg_sec', 10), C('cm_placed', 12, 'n'), C('cm_gap', 10, 'n'), {h: t('cm_b1', R.n), w: 14, k: 'n'}, {h: t('cm_b2'), w: 14, k: 'n'}, C('cm_paid', 22, 'n'), {h: t('cm_cut', R.pct), w: 18, k: 'n'}, C('cm_wait', 18, 'n'), C('cm_team', 18, 'n'), {h: t('cm_lead', R.lead), w: 18, k: 'n'}, C('cm_total', 16, 'n')], sum: [2, 4, 5, 6, 7, 8, 10, 11],
+      rows: comm.map(g => { const i = teamsFor(ym).findIndex(T => T.p.includes(g.id)); return [nameOf(g.id), i < 0 ? '' : t('tg_no', i + 1), g.n, g.gap, g.b1, g.tie ? t('cm_tie') : g.b2, g.paid, g.cut, g.wait, g.team, g.lead, g.total]; })}
+    : {name: t('x_comm'), cols: [C('cm_who', 20), {h: t('cm_new'), w: 12, k: 'n'}, {h: t('cm_extra', R.n), w: 14, k: 'n'}, {h: t('cm_bonus'), w: 16, k: 'n'}, {h: t('cm_paid'), w: 22, k: 'n'}, {h: t('cm_cut', R.pct), w: 18, k: 'n'}, {h: t('cm_wait'), w: 18, k: 'n'}, {h: t('cm_team'), w: 18, k: 'n'}, {h: t('cm_lead', R.lead), w: 18, k: 'n'}, {h: t('cm_total'), w: 16, k: 'n'}], sum: [1, 2, 3, 4, 5, 6, 8, 9],
+      rows: comm.map(g => [nameOf(g.id), g.n, g.extra, g.bonus, g.paid, g.cut, g.wait, g.team, g.lead, g.total])}
+  ].concat(R.kpi ? [{name: t('x_teams'), cols: [C('tg_sec', 10), C('tg_lead', 20), C('tg_who', 60), C('cm_placed', 12, 'n'), C('cm_gap', 10, 'n'), C('tg_prize', 16, 'n')], sum: [3, 5],
+      rows: teamRows(ym, comm).map(T => [t('tg_no', T.no), T.l ? nameOf(T.l) : '', T.p.map(x => nameOf(x.id) + ' ' + x.n).join(' · '), T.n, T.gap, T.tie ? t('cm_tie') : T.prize])}] : [], [
     {name: t('x_shades'), cols: [C('x_shade', 26), C('x_product', 24), {h: t('sl_in'), w: 12, k: 'n'}, {h: t('sl_sold'), w: 12, k: 'n'}, {h: t('sl_back'), w: 12, k: 'n'}, {h: t('sl_amt'), w: 18, k: 'n'}, {h: t('sl_on'), w: 12, k: 'n'}, {h: t('sl_stores'), w: 12, k: 'n'}, {h: t('sl_last'), w: 14, k: 'd'}], sum: [2, 3, 4, 5, 6],
       rows: shades.map(r => [shn(r.s), lang === 'zh' ? r.p.zh : r.p.vi, r.in, r.sold, r.back, Math.round(r.sold * r.p.price * RATE), r.on, r.stores, r.last || ''])},
     {name: t('x_recv'), cols: [C('x_store', 28), C('x_area', 16), C('x_owner', 18), C('x_recv_amt', 18, 'n'), C('x_last', 14, 'd')], sum: [3],
       rows: owed.map(o => [o.s.name, o.s.district || '', nameOf(o.s.owner), o.n, (ix.last.get(o.s.id) || {}).date || ''])},
     {name: t('x_void'), cols: [C('x_void_at', 12, 'd'), C('x_void_by', 18), C('x_what', 14), C('x_date', 12, 'd'), C('x_store', 28), C('x_rep', 18), C('x_amount', 18, 'n'), C('x_qty', 10, 'n'), C('x_why', 40)],
       rows: voids.map(v => [ymd(new Date(v.at)), nameOf(v.by), [auType(v.tbl, v.row)].concat(v.tbl === 'moves' && v.row.kind !== 'sold' ? restBits(tstOf(v.row), rackOf(v.row)) : []).join(' · '), v.row.date, sName(v.store), nameOf(v.row.by), v.row.amount != null ? Number(v.row.amount) || 0 : '', v.tbl === 'moves' ? qsum(v.row.items) : '', (v.row.void && v.row.void.why) || ''])}
-  ];
+  ]);
 }
 async function exportMonth(ym, btn){
   if (btn) btn.disabled = true;
@@ -5173,24 +5276,66 @@ function vStock(){
 /* ================= team leaders (boss, 12/7: "地推组长能看到自己下面的 3-4 个地推人员的情况。他能分享他下面人员销售额的 1.5%") =================
    A leader is a rep who can also READ the records of the reps an admin put under them (migration 010). The phone keeps those
    records apart in S.team (teamSplit in a-core.js); this page is the only place that shows them, and it has no way to change
-   anything. The leader's share is worked out from the same payments that count for the members' own commission. */
+   anything. The leader's share is worked out from the same payments that count for the members' own commission.
+   Who is in which team is filled in on one sheet (teamsSheet; boss, 12/28: "这个你留着在工作台，我自己填写，因为也一直会变") and kept by month in
+   meta/teams (migration 014): {m: {'2027-01': [{l: leader or null, p: [people]}]}}, an entry holds until the next one, so a change leaves the
+   months before it alone. The database makes the profiles follow the current month's entry, and with them what a leader may read. */
 Object.assign(D, {
   nav_team:['小组','Nhóm'], tab_team:['小组','Nhóm'], tm_title:['我的小组','Nhóm của tôi'],
   tm_hint:['你名下组员的门店、到店、回款和库存。只能看，不能改。','Tiệm, lượt ghé, khoản thu và hàng đang giữ của các thành viên trong nhóm bạn. Chỉ xem, không sửa được.'],
-  tm_none:['还没有人分到你这一组。请管理员在“我的 › 账号管理”里给组员选你做组长。','Chưa có ai trong nhóm của bạn. Nhờ quản trị viên chọn bạn làm trưởng nhóm cho các thành viên trong “Tôi › Quản lý tài khoản”.'],
+  tm_none:['还没有人分到你这一组。请管理员在“看板 › 更多 › 分组”里填。','Chưa có ai trong nhóm của bạn. Nhờ quản trị viên điền trong “Tổng quan › Thêm › Chia nhóm”.'],
   tm_month:['本月组长提成（预估）','Hoa hồng trưởng nhóm tháng này (ước tính)'], tm_month_d:['组员回款 {0} × {1}%','Thành viên đã thu {0} × {1}%'],
   tm_wait:['组员手上还有现金 {0} 没转进公司账户，转入后才计入。','Thành viên còn giữ {0} tiền mặt chưa chuyển về công ty; chuyển xong mới được tính.'],
   tm_today:['今天：到店 {0} · 回款 {1}','Hôm nay: ghé {0} · thu {1}'], tm_mon:['本月：到店 {0} · 新开 {1} · 回款 {2}','Tháng này: ghé {0} · mở mới {1} · thu {2}'],
+  tm_mon_k:['本月：到店 {0} · 铺货 {1} 家 · 回款 {2}','Tháng này: ghé {0} · tiệm mới {1} · thu {2}'],
   tm_cash:['手上现金 {0}','Giữ tiền mặt {0}'], tm_inactive:['已停用','Đã ngừng'],
   tm_of:['{0} 的情况','Tình hình của {0}'], tm_visits:['今天到店','Lượt ghé hôm nay'], tm_no_visits:['今天还没有到店记录','Hôm nay chưa có lượt ghé nào'],
   tm_stock:['手上的货','Hàng đang giữ'], tm_stores:['门店（{0}）','Tiệm ({0})'], tm_on:['在店 {0} 支','tại tiệm {0} cây'], tm_owed:['欠 {0}','nợ {0}'], tm_no_stores:['还没有门店','Chưa có tiệm nào'],
   cm_team:['组员回款','Thành viên đã thu'], cm_lead:['组长提成 {0}%','Hoa hồng trưởng nhóm {0}%'], cm_l:['组长拿组员回款的百分之几（%）','Trưởng nhóm hưởng bao nhiêu % khoản thu của thành viên (%)'],
-  cm_how_lead:['组长另拿组员回款的 {0}%（公司额外出，不从组员的提成里扣）；按组员计入提成的同一笔回款算，以现在的分组为准。','Trưởng nhóm được thêm {0}% khoản thu của thành viên (công ty chi thêm, không trừ vào hoa hồng của thành viên); tính trên chính các khoản thu được tính hoa hồng của thành viên, theo cách chia nhóm hiện tại.'],
+  cm_how_lead:['组长另拿组员回款的 {0}%（公司额外出，不从组员的提成里扣）；按组员计入提成的同一笔回款算，以那个月的分组为准。','Trưởng nhóm được thêm {0}% khoản thu của thành viên (công ty chi thêm, không trừ vào hoa hồng của thành viên); tính trên chính các khoản thu được tính hoa hồng của thành viên, theo cách chia nhóm của tháng đó.'],
   cm_mine_team:['组员回款 {0} × {1}%','Thành viên đã thu {0} × {1}%'],
-  w_leader:['组长','Trưởng nhóm'], w_no_leader:['不分组','Không thuộc nhóm'], w_members:['组员 {0} 人','{0} thành viên'], w_led_by:['组长：{0}','Trưởng nhóm: {0}']
+  w_members:['组员 {0} 人','{0} thành viên'], w_led_by:['组长：{0}','Trưởng nhóm: {0}'],
+  tg:['分组','Chia nhóm'], tg_sec:['小组','Nhóm'], tg_no:['{0} 组','Nhóm {0}'], tg_none:['不分组','Không nhóm'], tg_add:['加一组','Thêm nhóm'], tg_lead:['组长','Trưởng nhóm'], tg_who:['组员','Thành viên'], tg_prize:['全组奖金','Thưởng cả nhóm'], tg_l:['{0}（组长）','{0} (trưởng nhóm)'],
+  tg_from:['{0}起按这个算，一直到你再改；以前的月份不变。','Áp dụng từ {0} cho đến khi bạn sửa lại; các tháng trước giữ nguyên.'], tg_past:['{0}已经过完了，现在改会变动那个月的奖金和组长提成。','{0} đã qua; sửa bây giờ sẽ làm thay đổi tiền thưởng và hoa hồng trưởng nhóm của tháng đó.'],
+  tg_hint:['点第几组，再点谁是组长。组长看得到组员的门店和记录。','Bấm chọn nhóm, rồi bấm ai là trưởng nhóm. Trưởng nhóm xem được tiệm và bản ghi của thành viên.'],
+  tg_line:['{0} · {1} 人：{2}','{0} · {1} người: {2}'], tg_nolead:['还没选组长','chưa chọn trưởng nhóm'], tg_out:['没分组：{0}','Chưa có nhóm: {0}'], tg_empty:['还没有分组。','Chưa chia nhóm.'], tg_net:['要有网才能保存分组','Cần có mạng mới lưu được'],
+  mm_teams_d:['谁和谁一组，谁是组长。换组不影响以前的月份','Ai cùng nhóm với ai, ai là trưởng nhóm. Đổi nhóm không ảnh hưởng các tháng trước']
 });
 Object.assign(ICONS, {group:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.6 3.5 2.3 3.5 5.2'});
 NAVIC.team = 'group';
+/* the teams of a month: [{l: leader or null, p: [people]}], team 1 first; none before the first entry */
+const teamsFor = ym => { const x = inForce(S.teams, ym); return Array.isArray(x) ? x.map(T => ({l: (T && T.l) || null, p: T && Array.isArray(T.p) ? T.p : []})) : []; };
+const canTeams = () => WEB && S.me.role === 'admin';
+/* filled in by an admin: a tap puts somebody into a team, another names the leader */
+function teamsSheet(ym){
+  const T0 = teamsFor(ym), no = new Map(), lead = new Set(), cur = today().slice(0, 7); T0.forEach((T, i) => { T.p.forEach(id => no.set(id, i + 1)); if (T.l) lead.add(T.l); });
+  const who = (S.people || []).filter(p => (isField(p) && p.active !== false) || no.has(p.id)).sort((a, b) => (no.get(a.id) || 99) - (no.get(b.id) || 99) || String(a.name).localeCompare(String(b.name))), nm = p => p.name || nameOf(p.id);
+  let n = Math.max(1, T0.length, Math.ceil(who.length / 3));
+  const of = i => who.filter(p => no.get(p.id) === i);
+  openSheet(t('tg'), body => {
+    const list = h('div', {class:'list', id:'tg-list'}), sum = h('div', {class:'stack', id:'tg-sum', style:'gap:6px'}), btn = h('button', {class:'btn pri block', type:'button', id:'tg-save'}, t('save'));
+    const draw = () => {
+      fill(list, who.map(p => { const k = no.get(p.id) || 0; return h('div', {class:'item tg-row', 'data-p': p.id},
+        h('span', {class:'t'}, nm(p), p.active === false ? [' ', h('span', {class:'pill'}, t('tm_inactive'))] : null), k ? h('button', {class:'chip', type:'button', 'data-lead': p.id, 'aria-pressed': String(lead.has(p.id)), onclick: () => { const on = !lead.has(p.id); of(k).forEach(x => lead.delete(x.id)); if (on) lead.add(p.id); draw(); }}, t('tg_lead')) : null,
+        h('div', {class:'chips wrap', role:'group', 'aria-label': nm(p)}, Array.from({length: n + 1}, (x, i) => (i + 1) % (n + 1)).map(i => h('button', {class:'chip', type:'button', 'data-no': String(i), 'aria-pressed': String(i === k), onclick: () => { if (i === k) return; lead.delete(p.id); if (i) no.set(p.id, i); else no.delete(p.id); draw(); }}, i ? t('tg_no', i) : t('tg_none')))));
+      }), h('button', {class:'item', type:'button', id:'tg-add', onclick: () => { n++; draw(); }}, icon('plus'), h('span', {class:'grow small'}, t('tg_add'))));
+      const rows = Array.from({length: n}, (x, i) => ({i: i + 1, l: of(i + 1)})).filter(o => o.l.length), out = who.filter(p => !no.get(p.id));
+      fill(sum, rows.map(o => h('span', {class:'small', 'data-sum': String(o.i)}, t('tg_line', t('tg_no', o.i), o.l.length, o.l.map(p => lead.has(p.id) ? t('tg_l', nm(p)) : nm(p)).join(lang === 'zh' ? '、' : ', ')), o.l.some(p => lead.has(p.id)) ? null : h('span', {class:'muted'}, ' · ' + t('tg_nolead')))),
+        rows.length && out.length ? h('span', {class:'small muted', id:'tg-left'}, t('tg_out', out.map(nm).join(lang === 'zh' ? '、' : ', '))) : null);
+    };
+    btn.onclick = async () => {
+      const st = syncState(); if (st && !st.net) return toast(t('tg_net'), 'crit');
+      const teams = Array.from({length: n}, (x, i) => { const l = of(i + 1), L = l.find(p => lead.has(p.id)); return {l: L ? L.id : null, p: l.map(p => p.id)}; }); while (teams.length && !teams[teams.length - 1].p.length) teams.pop();
+      btn.disabled = true; let r = null; try { r = await BOOT.sb.rpc('admin_set_teams', {p_ym: ym, p_teams: teams}); } catch (e) { r = {error: e}; }
+      if (r.error){ btn.disabled = false; return toast(wErr(r.error), 'crit'); }
+      /* shown at once; the copy from the server follows */
+      S.teams = Object.assign({}, S.teams, {m: Object.assign({}, (S.teams || {}).m, {[ym]: teams})}); toast(t('saved'), 'good'); closeSheet(); render(); webPeople(BOOT.sb);
+      try { if (db && db.refresh) await db.refresh(); } catch (e) {}
+    };
+    draw();
+    add(body, [h('p', {id:'tg-d'}, h('strong', null, t('tg_from', ymMid(ym))), ' ', h('span', {class:'muted'}, t('tg_hint'))), ym < cur ? h('div', {class:'banner', id:'tg-past'}, icon('alert'), h('span', {class:'grow'}, t('tg_past', ymLabel(ym)))) : null, list, sum, btn]);
+  });
+}
 const teamIds = () => { const l = (S.people || []).filter(p => p.leader === myId()).map(p => p.id); return l.length || S.people ? l : (S.me.team || []); };
 /* whose payment it is: the member who recorded it; one recorded by the office for a member's salon counts for that member */
 function tmPayWho(p, ids, owner){ if (ids.has(p.by)) return p.by; const o = owner.get(p.store), pr = (S.people || []).find(x => x.id === p.by); return o && ids.has(o) && !(pr && isField(pr)) ? o : null; }
@@ -5226,14 +5371,16 @@ function teamSheet(id){
   }, true);
 }
 function vTeam(){
-  const ids = teamIds(), ym = today().slice(0, 7), R = commRules(), tp = teamPaid(ym), ppl = S.people || [];
+  const ids = teamIds(), ym = today().slice(0, 7), R = commRules(ym), tp = teamPaid(ym), ppl = S.people || [], share = teamsFor(ym).some(T => T.l === myId());   /* teams set for next month can be looked at already, their share begins with it */
+  const st = R.kpi ? standing(ym, R, (commAll(ym).find(g => g.id === myId()) || {n: 0}).n) : null; if (st) S.after.push(boardLoad);
   return [
     h('header', {class:'page-head'}, h('div', null, h('h1', null, t('tm_title')), h('p', {class:'muted'}, t('tm_hint')))),
+    st && st.no ? h('div', {class:'card', id:'tm-kpi'}, teamLines(ym, R, st)) : null,
     ids.length ? [
-      sec(t('tm_month'), null, h('div', {class:'card', id:'tm-comm'}, h('div', {class:'row'}, h('span', {class:'grow'}, t('tm_month_d', vnd(tp.paid), R.lead)), h('strong', {id:'tm-lead', style:'font-size:17px'}, vnd(Math.round(tp.paid * R.lead / 100)))),
+      !share ? null : sec(t('tm_month'), null, h('div', {class:'card', id:'tm-comm'}, h('div', {class:'row'}, h('span', {class:'grow'}, t('tm_month_d', vnd(tp.paid), R.lead)), h('strong', {id:'tm-lead', style:'font-size:17px'}, vnd(Math.round(tp.paid * R.lead / 100)))),
         tp.wait ? h('span', {class:'pill warn', id:'tm-wait', style:'align-self:flex-start;white-space:normal'}, t('tm_wait', vnd(tp.wait))) : null)),
       h('div', {class:'list', id:'tm-list'}, ids.map(id => ({m: teamMember(id), pr: ppl.find(p => p.id === id)})).sort((a, b) => nameOf(a.m.id).localeCompare(nameOf(b.m.id))).map(({m, pr}) => h('button', {class:'item', type:'button', 'data-member': m.id, onclick: () => teamSheet(m.id)},
-        h('div', {class:'stack grow'}, h('span', {class:'t'}, nameOf(m.id)), h('span', {class:'s'}, t('tm_today', m.visitsToday.length, vndShort(m.paidToday))), h('span', {class:'s'}, t('tm_mon', m.visitsMonth, m.opened, vndShort(m.paidMonth)) + (m.online ? ' · ' + t('ct_n', m.online) : ''))),
+        h('div', {class:'stack grow'}, h('span', {class:'t'}, nameOf(m.id)), h('span', {class:'s'}, t('tm_today', m.visitsToday.length, vndShort(m.paidToday))), h('span', {class:'s'}, (st ? t('tm_mon_k', m.visitsMonth, st.by && st.by[m.id] != null ? st.by[m.id] : m.opened, vndShort(m.paidMonth)) : t('tm_mon', m.visitsMonth, m.opened, vndShort(m.paidMonth))) + (m.online ? ' · ' + t('ct_n', m.online) : ''))),
         h('div', {class:'end'}, pr && !pr.active ? h('span', {class:'pill'}, t('tm_inactive')) : null, m.cash ? h('span', {class:'pill warn'}, t('tm_cash', vndShort(m.cash))) : null))))
     ] : empty(t('tm_none'))
   ];
@@ -5699,13 +5846,14 @@ Object.assign(D, {
   w_off:['停用','Khóa'], w_on:['启用','Mở lại'],
   w_off_q:['停用 {0} 的账号？停用后马上不能登录，资料都保留。他负责的门店记得在“门店 › 离职交接”里交给别人。','Khóa tài khoản của {0}? Khóa xong không đăng nhập được nữa, dữ liệu vẫn giữ. Nhớ bàn giao các tiệm người này phụ trách ở “Điểm bán › Bàn giao khi nghỉ việc”.'],
   w_inactive:['已停用','Đã khóa'], w_first:['还没改初始密码','Chưa đổi mật khẩu ban đầu'], w_last:['上次登录 {0}','Đăng nhập lần cuối {0}'], w_never:['还没登录过','Chưa đăng nhập lần nào'],
-  w_batch:['批量建账号','Tạo nhiều tài khoản'], w_batch_d:['每行一个人：姓名, 手机号, 角色（地推 / 地推组长 / 仓库管理 / 助理 / 主管 / 管理员，不写就是地推）','Mỗi dòng một người: Họ tên, Số điện thoại, Vai trò: Thị trường / Trưởng nhóm / Thủ kho / Trợ lý / Quản lý / Quản trị (để trống là nhân viên thị trường)'],
+  w_batch:['批量建账号','Tạo nhiều tài khoản'], w_batch_d:['每行一个人：姓名, 手机号, 角色（地推 / 仓库管理 / 助理 / 主管 / 管理员，不写就是地推）','Mỗi dòng một người: Họ tên, Số điện thoại, Vai trò: Thị trường / Thủ kho / Trợ lý / Quản lý / Quản trị (để trống là nhân viên thị trường)'], w_lead_in:['组长不在这里选，在“分组”里填。','Trưởng nhóm không chọn ở đây mà điền trong “Chia nhóm”.'],
   w_batch_go:['开始建','Bắt đầu tạo'], w_batch_done:['建好 {0} 个，没建成 {1} 个','Đã tạo {0}, không tạo được {1}'], w_batch_out:['发给每个人的登录信息（复制后自己分发）：','Thông tin đăng nhập của từng người (chép rồi tự gửi):'],
   e_phone_taken:['这个手机号已经有账号了','Số điện thoại này đã có tài khoản'], e_bad_phone:['手机号格式不对','Số điện thoại không đúng'], e_no_name:['请填姓名','Hãy nhập họ tên'],
   e_self:['不能停用自己，也不能取消自己的管理员','Không thể khóa hay bỏ quyền quản trị của chính mình'], e_not_admin:['只有管理员能做这件事','Chỉ quản trị viên làm được việc này'], e_has_stores:['他名下还有门店，仓库管理看不到门店。先在“更多 › 离职交接”把门店转给别人，再改角色。','Người này còn phụ trách tiệm, mà thủ kho không xem được tiệm. Hãy vào “Thêm › Bàn giao” chuyển tiệm cho người khác trước, rồi mới đổi vai trò.'],
   w_people:['{0} 人在用，{1} 人已停用','{0} người đang dùng, {1} người đã khóa']
 });
-const WROLES = ['rep', 'lead', 'wh', 'asst', 'mgr', 'admin'], WSTAFF = ['asst', 'mgr', 'admin'];
+/* a leader is a rep; who leads whom is filled in under "teams" (teamsSheet), so it is not among the roles to choose from */
+const WROLES = ['rep', 'lead', 'wh', 'asst', 'mgr', 'admin'], WPICK = WROLES.filter(r => r !== 'lead'), WSTAFF = ['asst', 'mgr', 'admin'];
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
 /* address of an uploaded photo: the web version keeps them in Supabase Storage, the Claude team version in the page's own store */
 const blobSrc = id => WEB ? (db && db.localUrl && db.localUrl(id)) || WEB.url + '/storage/v1/object/public/photos/' + String(id).split('/').map(encodeURIComponent).join('/') : '/_blob/' + encodeURIComponent(id);
@@ -6228,29 +6376,27 @@ function usersSheet(){
         if (error) return toast(wErr(error), 'crit');
         ui.made = {name: nm.value.trim(), phone: data.phone, password: data.password}; nm.value = ''; ph.value = ''; area.value = ''; load(); webPeople(BOOT.sb);
       }}, h('strong', null, t('w_new')), h('div', {class:'f2'}, field(t('w_name'), nm), field(t('w_phone'), ph)),
-        h('div', {class:'f2'}, field(t('w_role'), selectEl('wu-role', WROLES.map(r => [r, roleName(r)]), role, v => { role = v; can.textContent = t('w_rd_' + v); })), field(t('w_area'), area)), can, h('div', null, make)),
+        h('div', {class:'f2'}, field(t('w_role'), selectEl('wu-role', WPICK.map(r => [r, roleName(r)]), role, v => { role = v; can.textContent = t('w_rd_' + v); })), field(t('w_area'), area)), can, h('div', null, make)),
       h('details', {class:'card', id:'wu-batch', open: ui.batch || null}, h('summary', null, t('w_batch')), h('p', {class:'small muted'}, t('w_batch_d')),
         h('textarea', {id:'wu-lines', rows:'5', placeholder:'Nguyễn Văn A, 0901234567, 地推', value: keep['wu-lines'] || ''}),
         h('button', {class:'btn', type:'button', id:'wu-batch-go', onclick: async e => {
           const btn = e.currentTarget, rows = $('#wu-lines').value.split('\n').map(x => x.split(/[,，\t]/).map(y => y.trim())).filter(x => x[0] && x[1]);
           if (!rows.length) return; btn.disabled = true; let ok = 0, bad = 0; const lines = [];
           for (const [n, p, r] of rows){
-            const rr = /仓库|库管|kho/i.test(r || '') ? 'wh' : /管理|admin|quản trị/i.test(r || '') ? 'admin' : /主管|mgr|quản lý/i.test(r || '') ? 'mgr' : /助理|asst|trợ lý/i.test(r || '') ? 'asst' : /组长|lead|trưởng nhóm/i.test(r || '') ? 'lead' : 'rep';
+            const rr = /仓库|库管|kho/i.test(r || '') ? 'wh' : /管理|admin|quản trị/i.test(r || '') ? 'admin' : /主管|mgr|quản lý/i.test(r || '') ? 'mgr' : /助理|asst|trợ lý/i.test(r || '') ? 'asst' : 'rep';
             const {data, error} = await BOOT.sb.rpc('admin_create_user', {p_phone: p, p_name: n, p_role: rr, p_area: null});
             if (error){ bad++; lines.push(n + ' · ' + p + ' · ✗ ' + wErr(error)); } else { ok++; lines.push(n + '\n' + loginMsg(data.phone, data.password)); }
           }
           ui.batch = true; ui.out = t('w_batch_done', ok, bad) + '\n\n' + lines.join('\n\n'); btn.disabled = false; toast(t('w_batch_done', ok, bad), bad ? 'crit' : 'good'); load(); webPeople(BOOT.sb);
         }}, t('w_batch_go')),
         ui.out ? [h('p', {class:'small'}, t('w_batch_out')), h('pre', {class:'report', id:'wu-out'}, ui.out), h('button', {class:'btn', type:'button', onclick: () => copyText(ui.out)}, icon('copy'), t('w_copy'))] : null),
-      h('h3', null, t('w_people', on, list.length - on)),
+      h('div', {class:'sec-head'}, h('h3', null, t('w_people', on, list.length - on)), h('button', {class:'btn sm', type:'button', id:'wu-teams', onclick: () => teamsSheet(kpiMonth(today().slice(0, 7)) || today().slice(0, 7))}, icon('group'), t('tg'))), h('p', {class:'small muted'}, t('w_lead_in')),
       ui.list == null ? h('div', {class:'skeleton'}) : h('div', {class:'list', id:'wu-list'}, list.map(u => h('div', {class:'item'},
         h('div', {class:'stack grow'}, h('div', {class:'row'}, h('span', {class:'t'}, u.name || '—'), h('span', {class:'pill' + (u.role === 'admin' ? ' good' : '')}, roleName(u.role)),
             !u.active ? h('span', {class:'pill crit'}, t('w_inactive')) : u.must_change ? h('span', {class:'pill warn'}, t('w_first')) : null),
-          h('span', {class:'s'}, [u.phone, u.area, u.role === 'lead' ? t('w_members', list.filter(x => x.leader === u.id).length) : null].filter(Boolean).join(' · ') + ' · ' + (u.last_sign_in_at ? t('w_last', fmtShort(String(u.last_sign_in_at).slice(0, 10))) : t('w_never'))),
+          h('span', {class:'s'}, [u.phone, u.area, u.role === 'lead' ? t('w_members', list.filter(x => x.leader === u.id).length) : u.leader ? t('w_led_by', nameOf(u.leader)) : null].filter(Boolean).join(' · ') + ' · ' + (u.last_sign_in_at ? t('w_last', fmtShort(String(u.last_sign_in_at).slice(0, 10))) : t('w_never'))),
           u.id === myId() ? h('div', {class:'row'}, h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit'))) : h('div', {class:'row'},
-            selectEl('wu-r-' + u.id, WROLES.map(r => [r, roleName(r)]), u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error){ toast(wErr(error), 'crit'); load(); } else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_role')}),
-            u.role === 'rep' && (u.leader || list.some(x => x.role === 'lead' && x.active)) ? selectEl('wu-l-' + u.id, [['', t('w_no_leader')]].concat(list.filter(x => x.role === 'lead' && (x.active || x.id === u.leader)).map(x => [x.id, t('w_led_by', x.name || '—')])), u.leader || '', async v => {
-              const {error} = await BOOT.sb.rpc('admin_set_leader', {p_id: u.id, p_leader: v || null}); if (error) toast(wErr(error), 'crit'); else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_leader')}) : null,
+            selectEl('wu-r-' + u.id, WPICK.map(r => [r, roleName(r)]), u.role === 'lead' ? 'rep' : u.role, async v => { const {error} = await BOOT.sb.rpc('admin_set_user', {p_id: u.id, p_name: null, p_role: v, p_active: null, p_area: null}); if (error){ toast(wErr(error), 'crit'); load(); } else { toast(t('saved'), 'good'); load(); webPeople(BOOT.sb); } }, {'aria-label': t('w_role')}),
             h('button', {class:'btn sm', type:'button', 'data-edit': u.id, onclick: () => editUser(u)}, icon('edit'), t('w_edit')),
             h('button', {class:'btn sm', type:'button', onclick: () => confirmSheet(t('w_reset'), t('w_reset_q', u.name), t('w_reset'), async () => {
               const {data, error} = await BOOT.sb.rpc('admin_reset_password', {p_id: u.id}); if (error) return toast(wErr(error), 'crit');

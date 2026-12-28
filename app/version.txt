@@ -1,1 +1,1 @@
-web build 2026-12-28 14-day follow-ups, 30-day counts, days left on every salon {"v":"3a3d1d48f5","sw":1}
+web build 2026-12-28 13:50 bonuses for opening salons from January 2027, teams by month {"v":"596b3198b1","sw":1}
