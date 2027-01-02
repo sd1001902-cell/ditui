@@ -1,1 +1,1 @@
-web build 2026-12-28 13:50 bonuses for opening salons from January 2027, teams by month {"v":"596b3198b1","sw":1}
+web build 2027-01-02 16:25 leave requests, the day's task, attendance page; receipt button fixed {"v":"1217a2e21b","sw":1}
